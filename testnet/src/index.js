@@ -513,6 +513,7 @@ function sharePage(id, origin, url) {
   const img = `${origin}/api/img/${id}`;
   const title = url.searchParams.get("t") || "CryptoNexus — Pi";
   const desc = url.searchParams.get("d") || "Pi price on every exchange, whale moves and news";
+  const msg = (url.searchParams.get("m") || "").slice(0, 600);
   return new Response(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escH(title)}</title>
 <meta property="og:title" content="${escH(title)}"><meta property="og:description" content="${escH(desc)}">
@@ -522,9 +523,16 @@ function sharePage(id, origin, url) {
 img{width:100%;max-width:540px;border-radius:16px}a{display:inline-block;margin-top:14px;background:#e3a63f;color:#1a1300;padding:12px 22px;border-radius:24px;font-weight:bold;text-decoration:none}
 p{color:#9a93ab;font-size:14px}</style></head><body>
 <img src="${img}" alt="CryptoNexus">
+<button id="sh" style="display:none;margin-top:14px;background:#2aa3e0;color:#04192a;border:0;padding:13px 26px;border-radius:24px;font-weight:bold;font-size:16px;font-family:inherit">📤 شارك الصورة · Share image</button>
 <p>📥 اضغط مطوّلًا على الصورة واختار حفظ · Long-press the image to save it</p>
 <a href="${MAIN_APP}">CryptoNexus ↗</a>
 <p>افتحه من تطبيق Pi Browser · Open it in Pi Browser</p>
+<script>
+(function(){var b=document.getElementById("sh"),m=${JSON.stringify(msg).replace(/</g, "\\u003c")};
+if(!navigator.share)return;b.style.display="inline-block";
+b.onclick=async function(){try{var r=await fetch("${img}"),bl=await r.blob(),f=new File([bl],"cryptonexus-pi."+(bl.type.indexOf("png")>0?"png":"jpg"),{type:bl.type});
+var d={files:[f],text:m};if(navigator.canShare&&!navigator.canShare(d))d={text:m+"\\n"+location.href};await navigator.share(d);}catch(e){}};})();
+</script>
 </body></html>`, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=3600" } });
 }
 
