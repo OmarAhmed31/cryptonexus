@@ -1,0 +1,46 @@
+# CryptoNexus — project notes (read first)
+
+Owner: Omar (speaks Egyptian Arabic — every message to him must be in Egyptian Arabic, never English).
+Goal: a useful, daily-use Pi Network app linked to the .pi domain **cryptonexus.pi** (claim deadline **2026-12-19**),
+then grow real users and, later, income.
+
+## Live URLs
+- Main app (Pi **Mainnet** app "CryptoNexus"): https://cryptonexus.omar-ahmed151000.workers.dev  ← repo root (`index.html`, `privacy.html`, `terms.html`, `validation-key.txt`)
+- Backend + test page (Pi **Testnet** app "Cryptonexus"): https://cryptonexus-test.omar-ahmed151000.workers.dev ← `testnet/` (Cloudflare Worker `cryptonexus-test`, Path `/testnet`)
+- Admin dashboard (only Pi user `oahmed11`): `/admin.html` on the test worker
+- Both Cloudflare projects auto-deploy on every push to `main`.
+
+## Domain claim conditions (Pi .pi Domains app)
+1. App setup checklist complete — the Mainnet app wallet must be approved. Pi requires the paired **Testnet** app to make App-to-User payments to **5 unique wallets** first (public counter: `GET /api/stats` on the test worker).
+2. At least **5 unique KYC'd Pioneers** engage with the Mainnet app (sign-in counts; tracked in admin `main.total`, Pi counts KYC'd only).
+3. Utility + compliance (no trading recommendations, privacy/terms pages present).
+
+## Architecture
+- `index.html` (main): single file, no build. 8 languages (ar, en, vi, id, fil, ko, zh, hi) via the `T` dictionary — every visible string must exist in ALL 8. Auto language from the phone, RTL for Arabic. Local currencies (`CUR`). Data: CoinGecko public API (Pi price, tickers, market_chart, markets). Features: Pi price, price chart (1d/7d/30d/1y), My wallet (localStorage `cn_amt`) + daily history (`cn_hist_<cur>`), since-last-visit (`cn_last`), exchanges with highest/lowest, converter, market top/gainers/losers, news, streak, leaderboard. Auto Pi sign-in on open, then `POST /api/track` to the backend.
+- `testnet/src/index.js` (backend worker): SQLite Durable Object `Stats` (users, daily, rewards). Routes: `/api/reward` (one-time 0.01 Test-Pi A2U per uid), `/api/track`, `/api/admin` (Pi token must belong to `oahmed11`), `/api/stats`, `/api/news?lang=ar|en` (RSS headlines+links only, cached 20 min), `/api/leaderboard` (masked names), `/api/health`.
+- Secrets (Cloudflare only, never in code or chat): `PI_API_KEY`, `WALLET_SEED` (Testnet app wallet). The Mainnet wallet key is Omar's only — never ask for it.
+
+## Rules
+- Push fixes straight to `main` (Omar's standing approval for CryptoNexus) — but NEW features only after Omar approves the idea in chat.
+- Never break sign-in, tracking, the test reward, or the validation-key files.
+- Before every push: `node --check` the worker (as ES module) and the extracted `<script>` blocks; headless test of `index.html` in several languages with no page errors.
+- No trading recommendations anywhere (prices and information only).
+- Commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+
+## Ideas log
+Status: ✅ done · 🟡 proposed (waiting for Omar) · ❌ rejected. Never re-propose ✅ or ❌ items.
+
+| # | Idea | Status |
+|---|------|--------|
+| 1 | Pi price on all exchanges + converter + market | ✅ |
+| 2 | My wallet value in local currency | ✅ |
+| 3 | Highest/lowest exchange price + gap | ✅ |
+| 4 | Since last visit banner | ✅ |
+| 5 | Pi price chart (day/week/month/year) | ✅ |
+| 6 | Wallet value history (daily, local) | ✅ |
+| 7 | Crypto news (ar/en) | ✅ |
+| 8 | Daily streak + most-active leaderboard | ✅ |
+| 9 | 8 languages + local currencies | ✅ |
+| 10 | Admin dashboard (users, active, daily) | ✅ |
+| 11 | Pi Ad Network (income) — needs real users first | 🟡 |
+| 12 | Paid price alert in Pi (A2U/U2A) | 🟡 |
