@@ -38,11 +38,27 @@
 </header>
 
 <main>
+  <div class="card" id="sinceCard" style="display:none;border-color:var(--pi)">
+    <div id="sinceText" style="line-height:1.9"></div>
+  </div>
+
   <div class="card">
     <h2>سعر Pi الآن</h2>
     <div class="big" id="piUsd">...</div>
     <div class="mut" id="piEgp"></div>
     <div id="piChg"></div>
+  </div>
+
+  <div class="card">
+    <h2>حركة سعر Pi</h2>
+    <div class="tabs" id="rangeTabs">
+      <button onclick="setRange(1,this)">يوم</button>
+      <button class="on" onclick="setRange(7,this)">أسبوع</button>
+      <button onclick="setRange(30,this)">شهر</button>
+      <button onclick="setRange(365,this)">سنة</button>
+    </div>
+    <div id="chart" style="height:170px"><div class="mut">جاري التحميل...</div></div>
+    <div id="chartInfo" class="mut" style="margin-top:6px;line-height:1.8"></div>
   </div>
 
   <div class="card">
@@ -52,6 +68,11 @@
       <div class="mut" id="wUsd"></div>
       <div id="wChg" style="margin-top:6px"></div>
       <div class="mut" style="margin-top:8px">رصيدك: <span id="wAmt" class="num"></span> Pi · <a href="#" onclick="editWallet();return false" style="color:var(--pi)">تعديل</a></div>
+      <div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
+        <div class="mut" style="margin-bottom:6px">قيمة محفظتك بالجنيه يوم بيوم</div>
+        <div id="wHist" style="height:110px"></div>
+        <div id="wHistInfo" class="mut" style="margin-top:4px"></div>
+      </div>
     </div>
     <div id="walletEdit">
       <div class="mut" style="margin-bottom:8px">اكتب عندك كام Pi، وكل ما تفتح هتلاقي قيمتهم بالجنيه والدولار. الرقم بيتحفظ على تليفونك بس.</div>
@@ -81,7 +102,7 @@
 
   <div class="card">
     <h2>السوق النهارده</h2>
-    <div class="tabs">
+    <div class="tabs" id="marketTabs">
       <button class="on" onclick="tab('top',this)">الأكبر</button>
       <button onclick="tab('gain',this)">الأكثر صعودًا</button>
       <button onclick="tab('lose',this)">الأكثر هبوطًا</button>
@@ -142,6 +163,8 @@ async function loadPi(){
   document.getElementById("piChg").innerHTML = "تغير 24 ساعة: " + chg(d.usd_24h_change);
   convert();
   renderWallet();
+  sinceLastVisit();
+  saveHistory();
 }
 
 // ===== My wallet (saved on this phone only) =====
@@ -152,6 +175,7 @@ function saveWallet(){
   try{ localStorage.setItem("cn_amt", String(v)); }catch(e){}
   window._amt = v;
   renderWallet();
+  saveHistory();
 }
 function editWallet(){
   document.getElementById("wInput").value = getAmt() || window._amt || "";
@@ -172,6 +196,89 @@ function renderWallet(){
     document.getElementById("wChg").innerHTML = (diff >= 0 ? "زادت " : "قلّت ") +
       `<span class="${diff >= 0 ? "up" : "dn"} num">${fmt(Math.abs(diff), 2)} جنيه</span> في آخر 24 ساعة ` + chg(pi.chg);
   }
+}
+
+
+// ===== Line chart (SVG, no libraries) =====
+function drawLine(el, vals, color){
+  const box = document.getElementById(el);
+  if(!vals || vals.length < 2){ return false; }
+  const W = 600, H = box.clientHeight || 150, P = 6;
+  const min = Math.min(...vals), max = Math.max(...vals), span = (max - min) || max * 0.01 || 1;
+  const pts = vals.map((v, i) => [P + i * (W - 2*P) / (vals.length - 1), P + (H - 2*P) * (1 - (v - min) / span)]);
+  const line = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+  const area = line + ` L${pts[pts.length-1][0].toFixed(1)},${H} L${pts[0][0].toFixed(1)},${H} Z`;
+  const id = "g" + el;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:100%;direction:ltr">
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".35"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+    <path d="${area}" fill="url(#${id})"/><path d="${line}" fill="none" stroke="${color}" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`;
+  return true;
+}
+
+// ===== Pi price chart =====
+let range = 7;
+const rangeName = {1:"آخر يوم", 7:"آخر أسبوع", 30:"آخر شهر", 365:"آخر سنة"};
+function setRange(d, b){
+  range = d;
+  document.querySelectorAll("#rangeTabs button").forEach(x => x.classList.remove("on"));
+  b.classList.add("on");
+  loadChart();
+}
+async function loadChart(){
+  try{
+    const r = await fetch(`${API}/coins/pi-network/market_chart?vs_currency=usd&days=${range}`);
+    const d = await r.json();
+    const vals = (d.prices || []).map(p => p[1]).filter(v => v > 0);
+    if(vals.length < 2){ document.getElementById("chart").innerHTML = '<div class="mut">مفيش بيانات دلوقتي</div>'; return; }
+    const first = vals[0], last = vals[vals.length - 1], c = (last - first) / first * 100;
+    drawLine("chart", vals, c >= 0 ? "#22c55e" : "#ef4444");
+    document.getElementById("chartInfo").innerHTML =
+      `${rangeName[range]}: ${chg(c)} · أعلى <span class="num">$${fmt(Math.max(...vals), 4)}</span> · أقل <span class="num">$${fmt(Math.min(...vals), 4)}</span>`;
+  }catch(e){ document.getElementById("chart").innerHTML = '<div class="mut">مش متاح دلوقتي، جرب بعد شوية</div>'; }
+}
+
+// ===== Since last visit =====
+let sinceDone = false;
+function sinceLastVisit(){
+  if(sinceDone || !pi.egp) return;
+  sinceDone = true;
+  let last = null;
+  try{ last = JSON.parse(localStorage.getItem("cn_last") || "null"); }catch(e){}
+  try{ localStorage.setItem("cn_last", JSON.stringify({t: Date.now(), egp: pi.egp, usd: pi.usd})); }catch(e){}
+  if(!last || !last.egp || Date.now() - last.t < 30 * 60000) return; // show only if 30+ min passed
+  const c = (pi.egp - last.egp) / last.egp * 100;
+  const mins = Math.round((Date.now() - last.t) / 60000);
+  const when = mins < 60 ? `${mins} دقيقة` : mins < 1440 ? `${Math.round(mins/60)} ساعة` : `${Math.round(mins/1440)} يوم`;
+  const a = getAmt() || window._amt || 0;
+  let txt = `👋 من آخر مرة دخلت (من ${when})، سعر Pi ${c >= 0 ? "زاد" : "نزل"} ${chg(c)}`;
+  if(a){
+    const diff = a * (pi.egp - last.egp);
+    txt += `<br>ومحفظتك ${diff >= 0 ? "كسبت" : "خسرت"} <b class="${diff >= 0 ? "up" : "dn"} num">${fmt(Math.abs(diff), 2)} جنيه</b>`;
+  }
+  document.getElementById("sinceText").innerHTML = txt;
+  document.getElementById("sinceCard").style.display = "block";
+}
+
+// ===== Wallet history (one point per day, saved on this phone) =====
+function saveHistory(){
+  const a = getAmt() || window._amt || 0;
+  if(!a || !pi.egp) return;
+  let h = {};
+  try{ h = JSON.parse(localStorage.getItem("cn_hist") || "{}"); }catch(e){}
+  h[new Date().toISOString().slice(0, 10)] = Math.round(a * pi.egp * 100) / 100;
+  const keys = Object.keys(h).sort().slice(-90);
+  const trimmed = {}; keys.forEach(k => trimmed[k] = h[k]);
+  try{ localStorage.setItem("cn_hist", JSON.stringify(trimmed)); }catch(e){}
+  const vals = keys.map(k => trimmed[k]);
+  if(vals.length < 2){
+    document.getElementById("wHist").innerHTML = '<div class="mut" style="padding-top:30px;text-align:center">الرسم هيظهر من بكرة، كل يوم هنسجل قيمة محفظتك</div>';
+    document.getElementById("wHistInfo").textContent = "";
+    return;
+  }
+  const diff = vals[vals.length - 1] - vals[0];
+  drawLine("wHist", vals, diff >= 0 ? "#22c55e" : "#ef4444");
+  document.getElementById("wHistInfo").innerHTML =
+    `من ${keys[0]} لحد النهارده (${vals.length} يوم): ${diff >= 0 ? "كسبت" : "خسرت"} <span class="${diff >= 0 ? "up" : "dn"} num">${fmt(Math.abs(diff), 2)} جنيه</span>`;
 }
 
 // ===== Pi on exchanges =====
@@ -221,7 +328,7 @@ async function loadMarket(){
 }
 function tab(v, b){
   view = v;
-  document.querySelectorAll(".tabs button").forEach(x => x.classList.remove("on"));
+  document.querySelectorAll("#marketTabs button").forEach(x => x.classList.remove("on"));
   b.classList.add("on");
   renderMarket();
 }
@@ -241,6 +348,7 @@ async function refresh(){
   document.getElementById("updated").textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG");
 }
 renderWallet();
+loadChart();
 refresh();
 setInterval(refresh, 120000);
 </script>
