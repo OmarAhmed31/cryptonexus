@@ -28,7 +28,12 @@
 
   <div class="card"><b>العداد:</b> <span id="count">...</span></div>
 
-  <a href="https://cryptonexus.omar-ahmed151000.workers.dev">افتح CryptoNexus الأساسي ←</a>
+  <div class="card">
+    <b>الخطوة التانية:</b> افتح الأبليكيشن الأساسي <u>لوحده</u> — انسخ اللينك والصقه في خانة البحث فوق في Pi Browser، وسجّل دخول هناك كمان.
+    <button onclick="copyMain()" style="background:#7b3fe4;color:#fff;margin-top:10px">📋 انسخ لينك الأبليكيشن الأساسي</button>
+    <div id="copied" class="ok" style="min-height:24px"></div>
+    <div style="direction:ltr;font-size:12px;color:#9a8fb8;word-break:break-all">https://cryptonexus.omar-ahmed151000.workers.dev</div>
+  </div>
 
 <script>
 const msg = (t, c) => { const m = document.getElementById("msg"); m.textContent = t; m.className = c || ""; };
@@ -69,6 +74,13 @@ async function start() {
     msg("ما قدرناش نسجل الدخول. اتأكد إنك فاتح من Pi Browser ووافقت", "err");
     retry(true);
   }
+}
+
+async function copyMain() {
+  const u = "https://cryptonexus.omar-ahmed151000.workers.dev";
+  try { await navigator.clipboard.writeText(u); }
+  catch (e) { const t = document.createElement("textarea"); t.value = u; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (x) {} t.remove(); }
+  document.getElementById("copied").textContent = "✅ اتنسخ — الصقه في خانة البحث فوق";
 }
 
 loadCount();
