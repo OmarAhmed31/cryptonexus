@@ -56,5 +56,10 @@ Status: ✅ done · 🟡 proposed (waiting for Omar) · ❌ rejected. Never re-p
 | 13 | Tabbed layout + eye-comfort theme + news per language | ✅ |
 | 14 | 🐋 Whale moves: Pi on known exchange wallets (Pi Mainnet Horizon `api.mainnet.minepi.com`), 24h/7d net flow from 30-min cron snapshots in the Durable Object, big transfers ≥100k Pi (exchange↔exchange skipped). Exchange addresses from piscan.in/cex — known wallets only (OKX keeps most Pi elsewhere). `/api/whales`, cached 5 min | ✅ |
 | 17 | 📸 Share card: canvas image (Pi price, 24h, local price, whales total, optional wallet value) + share/copy/save, 8 languages | ✅ |
-| 15 | Real P2P street price of Pi in local currency (user reports) | 🟡 |
+| 15 | Real P2P street price of Pi in local currency (user reports) — Omar: not useful, street price follows exchanges | ❌ |
 | 16 | 📅 Pi calendar: `testnet/public/events.json` (served via `/api/events` with CORS) — News tab + next 2 on Home, countdown, .ics 'add to phone calendar' with 1-day alarm. Every event needs a source URL; unlock numbers are labeled as estimates (Pi publishes no official unlock schedule). Daily job should keep events.json current (remove past, add newly announced dates with sources) | ✅ |
+| 18 | Whale move labels: receiving wallet's behaviour (trader between exchanges / holder / moved on / personal / unlabeled service) | ✅ |
+| 19 | Smoothness: instant open from saved data, gentle first-open welcome, ? explanations, loading placeholders + retry, tappable home cards | ✅ |
+| 20 | 🔍 My real balance & unlocks: public G-address (paste or from Pi sign-in `wallet_address`) → `/api/wallet` reads balance + claimable balances (lockups) from Mainnet, unlock dates + countdown; address never stored on the server | ✅ |
+| 21 | ☀️ Today in brief: 3–4 lines on Home built only from live numbers (price, whales 24h, next calendar date, next personal unlock) | ✅ |
+| 22 | 📊 Weekly whale report: every big move stored in the DO `moves` table (cron every 30 min) → `/api/weekly` (last 7 days vs the 7 before, top 5, exchange balance change) + share image | ✅ |

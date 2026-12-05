@@ -39,6 +39,31 @@ export class Stats extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS rewards(uid TEXT PRIMARY KEY, username TEXT, txid TEXT, at INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS cexsnap(ts INTEGER PRIMARY KEY, total REAL, data TEXT)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS imgs(id TEXT PRIMARY KEY, data BLOB, ts INTEGER)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS moves(hash TEXT, dir TEXT, t INTEGER, amt REAL, ex TEXT, kind TEXT, PRIMARY KEY(hash, dir))`);
+  }
+
+  // every big whale move seen (kept 60 days) -> weekly report
+  addMoves(list) {
+    for (const m of list || []) {
+      this.sql.exec(`INSERT INTO moves(hash, dir, t, amt, ex, kind) VALUES(?,?,?,?,?,?)
+        ON CONFLICT(hash, dir) DO UPDATE SET kind=COALESCE(excluded.kind, moves.kind)`, m.hash, m.dir, m.t, m.amt, m.ex, m.kind || null);
+    }
+    this.sql.exec(`DELETE FROM moves WHERE t < ?`, Date.now() - 60 * 86400000);
+    return true;
+  }
+
+  movesBetween(from, to) {
+    return this.sql.exec(`SELECT hash, dir, t, amt, ex, kind FROM moves WHERE t >= ? AND t < ? ORDER BY t DESC`, from, to).toArray();
+  }
+
+  firstMove() {
+    const r = this.sql.exec(`SELECT MIN(t) AS t FROM moves`).toArray()[0];
+    return r && r.t ? r.t : null;
+  }
+
+  latestSnap() {
+    const r = this.sql.exec(`SELECT ts, total FROM cexsnap ORDER BY ts DESC LIMIT 1`).toArray()[0];
+    return r || null;
   }
 
   putImg(id, data) {
@@ -464,7 +489,7 @@ async function bigMoves() {
     } catch (e) { /* skip */ }
   }));
   const seen = new Set();
-  return moves.filter((m) => !seen.has(m.hash + m.dir) && seen.add(m.hash + m.dir)).sort((a, b) => b.t - a.t).slice(0, 15);
+  return moves.filter((m) => !seen.has(m.hash + m.dir) && seen.add(m.hash + m.dir)).sort((a, b) => b.t - a.t);
 }
 
 // Who is on the other side of a big move? Look at that wallet's own recent payments:
@@ -510,6 +535,86 @@ async function labelMoves(moves) {
   return moves;
 }
 
+async function recordMoves(env) {
+  try { const m = await labelMoves(await bigMoves()); if (m.length) await store(env).addMoves(m); } catch (e) { /* next run */ }
+}
+
+// ---------- 📊 Weekly whale report (last 7 days, compared with the 7 days before) ----------
+function sumMoves(rows) {
+  const r = { n: rows.length, inAmt: 0, outAmt: 0, kinds: {} };
+  for (const m of rows) {
+    if (m.dir === "in") r.inAmt += m.amt; else r.outAmt += m.amt;
+    const k = m.kind || "unknown"; r.kinds[k] = (r.kinds[k] || 0) + 1;
+  }
+  return r;
+}
+async function weekly(env) {
+  const db = store(env), now = Date.now(), W = 7 * 86400000;
+  const [cur, prev, first, last, base] = await Promise.all([
+    db.movesBetween(now - W, now + 60000), db.movesBetween(now - 2 * W, now - W), db.firstMove(), db.latestSnap(), db.snapAgo(W),
+  ]);
+  const firstSnap = base ? null : await db.firstSnap();
+  const b0 = base || firstSnap;
+  const res = json({
+    ok: true, at: now, since: first ? Math.max(first, now - W) : null,
+    full: !!first && first <= now - W,                // a full 7 days of data recorded
+    week: sumMoves(cur),
+    prev: first && first <= now - 2 * W ? sumMoves(prev) : null,
+    top: [...cur].sort((a, b) => b.amt - a.amt).slice(0, 5).map(({ t, amt, ex, dir, kind }) => ({ t, amt, ex, dir, kind })),
+    net: last && b0 ? { ch: last.total - b0.total, from: b0.ts, full7: !!base } : null,
+    bigMove: BIG_MOVE,
+  });
+  res.headers.set("cache-control", "public, max-age=300");
+  return res;
+}
+
+// ---------- 🔍 A wallet's real balance and its locked Pi unlock dates (public address only, never stored) ----------
+const ADDR_RE = /^G[A-Z2-7]{55}$/;
+function unlockDate(pred) {
+  if (!pred || pred.unconditional) return 0;                      // claimable now
+  if (pred.not && pred.not.abs_before) return Date.parse(pred.not.abs_before) || 0;
+  if (pred.not && pred.not.abs_before_epoch) return Number(pred.not.abs_before_epoch) * 1000;
+  const parts = [].concat(pred.and || [], pred.or || []);       // rare combined rules -> latest date found
+  return parts.reduce((mx, p) => Math.max(mx, unlockDate(p)), 0);
+}
+async function walletInfo(url) {
+  const addr = (url.searchParams.get("addr") || "").trim().toUpperCase();
+  if (!ADDR_RE.test(addr)) return json({ ok: false, error: "bad_address" }, 400);
+  const cache = caches.default, key = new Request(`https://cache.local/wallet-v1-${addr}`);
+  const hit = await cache.match(key); if (hit) return hit;
+  const ar = await fetch(`${PI_MAIN}/accounts/${addr}`, { signal: AbortSignal.timeout(7000) });
+  if (ar.status === 404) return json({ ok: false, error: "not_found" }, 404);
+  if (!ar.ok) return json({ ok: false, error: "chain_unavailable" }, 502);
+  const acc = await ar.json();
+  const nat = (acc.balances || []).find((x) => x.asset_type === "native");
+  const now = Date.now(), byDay = {};
+  let locked = 0, claimNow = 0, next = `${PI_MAIN}/claimable_balances?claimant=${addr}&limit=200&order=asc`, pages = 0, more = false;
+  while (next && pages < 4) {
+    const r = await fetch(next, { signal: AbortSignal.timeout(7000) });
+    if (!r.ok) break;
+    const d = await r.json(), recs = d._embedded?.records || [];
+    for (const cb of recs) {
+      if ((cb.asset || "native") !== "native") continue;
+      const me = (cb.claimants || []).find((c) => c.destination === addr);
+      if (!me) continue;
+      const amt = parseFloat(cb.amount) || 0, at = unlockDate(me.predicate);
+      if (at <= now) { claimNow += amt; continue; }
+      locked += amt;
+      const day = new Date(at).toISOString().slice(0, 10);
+      byDay[day] = (byDay[day] || 0) + amt;
+    }
+    pages++;
+    if (recs.length < 200) { next = null; break; }
+    next = d._links?.next?.href || null;
+  }
+  if (next && pages >= 4) more = true;
+  const unlocks = Object.entries(byDay).sort((a, b) => a[0].localeCompare(b[0])).map(([date, amt]) => ({ date, amt }));
+  const res = json({ ok: true, addr, balance: nat ? parseFloat(nat.balance) : 0, locked, claimNow, unlocks: unlocks.slice(0, 60), unlockCount: unlocks.length, more, at: now });
+  res.headers.set("cache-control", "public, max-age=600");
+  await cache.put(key, res.clone());
+  return res;
+}
+
 async function snapshotCex(env) {
   const b = await cexBalances();
   if (b.ok) await store(env).addSnap(b.total, b.per);
@@ -518,12 +623,14 @@ async function snapshotCex(env) {
 
 async function whales(env, ctx) {
   const cache = caches.default;
-  const key = new Request("https://cache.local/whales-v2");
+  const key = new Request("https://cache.local/whales-v3");
   const hit = await cache.match(key);
   if (hit) return hit;
-  const [b, moves] = await Promise.all([cexBalances(), bigMoves().then(labelMoves)]);
+  const [b, all] = await Promise.all([cexBalances(), bigMoves().then(labelMoves)]);
+  const moves = all.slice(0, 15);
   const db = store(env);
   if (b.ok) ctx.waitUntil(db.addSnap(b.total, b.per));
+  if (all.length) ctx.waitUntil(db.addMoves(all));
   const d24 = await db.snapAgo(24 * 3600000);
   const d7 = await db.snapAgo(7 * 86400000);
   const first = await db.firstSnap();
@@ -533,7 +640,7 @@ async function whales(env, ctx) {
   const res = json({
     ok: b.ok, at: Date.now(), total: b.total, per,
     ch24: d24 ? b.total - d24.total : null, ch7: d7 ? b.total - d7.total : null,
-    since: first ? first.ts : null, moves, bigMove: BIG_MOVE,
+    since: first ? first.ts : null, moves, n24: all.length, allLabeled: all.length <= 8, bigMove: BIG_MOVE,
   });
   res.headers.set("cache-control", "public, max-age=300");
   if (b.ok) ctx.waitUntil(cache.put(key, res.clone()));
@@ -612,6 +719,7 @@ export default {
   // every 30 min: save exchange balances so 24h / 7d changes are exact
   async scheduled(event, env, ctx) {
     ctx.waitUntil(snapshotCex(env));
+    ctx.waitUntil(recordMoves(env));
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -628,6 +736,8 @@ export default {
         return new Response(r.body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=600", ...CORS } });
       }
       if (url.pathname === "/api/whales") return await whales(env, ctx);
+      if (url.pathname === "/api/weekly") return await weekly(env);
+      if (url.pathname === "/api/wallet") return await walletInfo(url);
       if (url.pathname === "/api/newsdiag") return await newsDiag();
       if (url.pathname === "/api/news") return await news(ctx, url.searchParams.get("lang") || "ar", url.searchParams.get("topic"), url.searchParams.has("debug"));
       if (url.pathname === "/api/leaderboard") {
