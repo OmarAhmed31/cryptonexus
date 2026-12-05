@@ -64,3 +64,4 @@ Status: ✅ done · 🟡 proposed (waiting for Omar) · ❌ rejected. Never re-p
 | 21 | ☀️ Today in brief: 3–4 lines on Home built only from live numbers (price, whales 24h, next calendar date, next personal unlock) | ✅ |
 | 22 | 📊 Weekly whale report: every big move stored in the DO `moves` table (cron every 30 min) → `/api/weekly` (last 7 days vs the 7 before, top 5, exchange balance change) + share image | ✅ |
 | 23 | "Profit after fees" next to the exchange price gap — Omar: not needed | ❌ |
+| 24 | 🛡️ Check before you send: paste a G/M address → checksum check (typos), Mainnet existence, known exchange (shared G needs Memo / personal M address), service with many muxed IDs, scam signs (new + many senders + drains fast) from on-chain history | ✅ |

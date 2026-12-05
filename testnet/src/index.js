@@ -615,6 +615,97 @@ async function walletInfo(url) {
   return res;
 }
 
+// ---------- StrKey (Stellar/Pi addresses): base32 + CRC16-XModem checksum, G = account, M = muxed (account + id) ----------
+const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+function b32dec(s) {
+  let bits = 0, val = 0; const out = [];
+  for (const ch of s) {
+    const i = B32.indexOf(ch); if (i < 0) return null;
+    val = (val << 5) | i; bits += 5;
+    if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; }
+  }
+  return Uint8Array.from(out);
+}
+function b32enc(bytes) {
+  let bits = 0, val = 0, out = "";
+  for (const b of bytes) { val = (val << 8) | b; bits += 8; while (bits >= 5) { out += B32[(val >>> (bits - 5)) & 31]; bits -= 5; } }
+  if (bits > 0) out += B32[(val << (5 - bits)) & 31];
+  return out;
+}
+function crc16(bytes) {
+  let crc = 0;
+  for (const b of bytes) { crc ^= b << 8; for (let i = 0; i < 8; i++) crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff; }
+  return crc;
+}
+// returns {kind:"G"|"M", base:"G...", id:"123"|null} or null when the address is invalid (typo, wrong length, bad checksum)
+function parseAddr(addr) {
+  addr = (addr || "").trim().toUpperCase();
+  const kind = addr[0], len = kind === "G" ? 56 : kind === "M" ? 69 : 0;
+  if (!len || addr.length !== len) return null;
+  const raw = b32dec(addr); if (!raw) return null;
+  const body = raw.slice(0, raw.length - 2), sum = raw[raw.length - 2] | (raw[raw.length - 1] << 8);
+  if (crc16(body) !== sum) return null;
+  if (kind === "G") { if (body[0] !== 6 << 3 || body.length !== 33) return null; return { kind, base: addr, id: null }; }
+  if (body[0] !== 12 << 3 || body.length !== 41) return null;
+  const key = body.slice(1, 33); let id = 0n;
+  for (const b of body.slice(33, 41)) id = (id << 8n) | BigInt(b);
+  const g = new Uint8Array(33); g[0] = 6 << 3; g.set(key, 1);
+  const c = crc16(g), full = new Uint8Array(35); full.set(g); full[33] = c & 255; full[34] = c >> 8;
+  return { kind, base: b32enc(full), id: id.toString() };
+}
+
+// ---------- 🛡️ Check an address before sending Pi ----------
+// Reads the destination's public history and explains it: exchange (memo needed or not), unknown/invalid, or risk signs.
+async function checkAddr(url) {
+  const raw = (url.searchParams.get("addr") || "").replace(/\s/g, "").toUpperCase();
+  const p = parseAddr(raw);
+  if (!p) return json({ ok: true, verdict: "bad" });
+  const cache = caches.default, key = new Request(`https://cache.local/check-v1-${raw}`);
+  const hit = await cache.match(key); if (hit) return hit;
+  const base = p.base, ex = CEX_OF[base] || null;
+  const ar = await fetch(`${PI_MAIN}/accounts/${base}`, { signal: AbortSignal.timeout(7000) });
+  if (ar.status === 404) return json({ ok: true, verdict: "notfound", kind: p.kind });
+  if (!ar.ok) return json({ ok: false, error: "chain_unavailable" }, 502);
+  const acc = await ar.json();
+  const nat = (acc.balances || []).find((x) => x.asset_type === "native");
+  const balance = nat ? parseFloat(nat.balance) : 0;
+  const [opsR, payR] = await Promise.all([
+    fetch(`${PI_MAIN}/accounts/${base}/operations?order=asc&limit=1`, { signal: AbortSignal.timeout(7000) }),
+    fetch(`${PI_MAIN}/accounts/${base}/payments?order=desc&limit=200`, { signal: AbortSignal.timeout(7000) }),
+  ]);
+  const first = opsR.ok ? ((await opsR.json())._embedded?.records || [])[0] : null;
+  const created = first ? Date.parse(first.created_at) : null;
+  const recs = payR.ok ? ((await payR.json())._embedded?.records || []) : [];
+  const senders = new Set(), mux = new Set(), cexTo = new Set();
+  let inSum = 0, outSum = 0, nIn = 0, nOut = 0, toCex = 0, last = null;
+  for (const x of recs) {
+    if (x.type !== "payment" || x.asset_type !== "native") continue;
+    const t = Date.parse(x.created_at); if (!last || t > last) last = t;
+    const a = parseFloat(x.amount) || 0;
+    if (x.to === base) { nIn++; inSum += a; senders.add(x.from); if (x.to_muxed_id) mux.add(x.to_muxed_id); }
+    else if (x.from === base) { nOut++; outSum += a; if (CEX_OF[x.to]) { toCex++; cexTo.add(CEX_OF[x.to]); } }
+  }
+  const ageDays = created ? Math.floor((Date.now() - created) / 86400000) : null;
+  const facts = { ageDays, nPay: nIn + nOut, nIn, nOut, senders: senders.size, inSum, outSum, balance, toCex, last, window: recs.length >= 200 };
+  let verdict, flags = [];
+  if (ex) verdict = p.kind === "M" ? "exMux" : "exShared";
+  else if (mux.size >= 10) verdict = p.kind === "M" ? "svcMux" : "svcShared";
+  else {
+    const young = ageDays != null && ageDays < 30;
+    const crowd = senders.size >= 20;
+    const drains = inSum > 0 && balance < inSum * 0.2 && outSum >= inSum * 0.5;
+    if (young) flags.push("young");
+    if (crowd) flags.push("crowd");
+    if (drains) flags.push("drain");
+    if (toCex >= 3) flags.push("sells");
+    verdict = young && crowd && drains ? "danger" : (young && drains) || (crowd && drains) || (young && crowd) ? "warn" : "ok";
+  }
+  const res = json({ ok: true, verdict, kind: p.kind, ex, flags, facts, drainPct: facts.inSum > 0 ? Math.round(balance / facts.inSum * 100) : null });
+  res.headers.set("cache-control", "public, max-age=600");
+  await cache.put(key, res.clone());
+  return res;
+}
+
 async function snapshotCex(env) {
   const b = await cexBalances();
   if (b.ok) await store(env).addSnap(b.total, b.per);
@@ -738,6 +829,7 @@ export default {
       if (url.pathname === "/api/whales") return await whales(env, ctx);
       if (url.pathname === "/api/weekly") return await weekly(env);
       if (url.pathname === "/api/wallet") return await walletInfo(url);
+      if (url.pathname === "/api/check") return await checkAddr(url);
       if (url.pathname === "/api/newsdiag") return await newsDiag();
       if (url.pathname === "/api/news") return await news(ctx, url.searchParams.get("lang") || "ar", url.searchParams.get("topic"), url.searchParams.has("debug"));
       if (url.pathname === "/api/leaderboard") {
