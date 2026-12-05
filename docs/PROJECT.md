@@ -63,3 +63,4 @@ Status: ✅ done · 🟡 proposed (waiting for Omar) · ❌ rejected. Never re-p
 | 20 | 🔍 My real balance & unlocks: public G-address (paste or from Pi sign-in `wallet_address`) → `/api/wallet` reads balance + claimable balances (lockups) from Mainnet, unlock dates + countdown; address never stored on the server | ✅ |
 | 21 | ☀️ Today in brief: 3–4 lines on Home built only from live numbers (price, whales 24h, next calendar date, next personal unlock) | ✅ |
 | 22 | 📊 Weekly whale report: every big move stored in the DO `moves` table (cron every 30 min) → `/api/weekly` (last 7 days vs the 7 before, top 5, exchange balance change) + share image | ✅ |
+| 23 | "Profit after fees" next to the exchange price gap — Omar: not needed | ❌ |
