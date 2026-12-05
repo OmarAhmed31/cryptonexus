@@ -251,18 +251,34 @@ const FALLBACK = {
   ar: ["https://ar.cointelegraph.com/rss"],
   en: ["https://cointelegraph.com/rss", "https://www.coindesk.com/arc/outboundfeeds/rss/"],
 };
-const decode = (t) => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-  .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-  .replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").trim();
-function parseRss(xml, fallbackSource) {
+const ENT = { "&amp;": "&", "&quot;": '"', "&#39;": "'", "&lt;": "<", "&gt;": ">", "&nbsp;": " " };
+const decode = (t) => {
+  if (t.startsWith("<![CDATA[")) t = t.slice(9, t.lastIndexOf("]]>"));
+  return t.replace(/&(amp|quot|#39|lt|gt|nbsp);/g, (m) => ENT[m]).replace(/<[^>]+>/g, "").trim();
+};
+// Fast tag reader using indexOf (keeps CPU low on the free Workers plan)
+function tag(it, name) {
+  const a = it.indexOf("<" + name);
+  if (a < 0) return "";
+  const b = it.indexOf(">", a);
+  const c = it.indexOf("</" + name + ">", b);
+  return c < 0 ? "" : decode(it.slice(b + 1, c));
+}
+function parseRss(xml, fallbackSource, max = 40) {
   const items = [];
-  for (const m of xml.matchAll(/<item[\s\S]*?<\/item>/g)) {
-    const it = m[0];
-    const get = (tag) => { const r = it.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`)); return r ? decode(r[1]) : ""; };
-    let title = get("title"); const link = get("link"), date = get("pubDate");
-    let source = get("source") || fallbackSource;
+  let pos = 0;
+  while (items.length < max) {
+    const a = xml.indexOf("<item", pos);
+    if (a < 0) break;
+    const b = xml.indexOf("</item>", a);
+    if (b < 0) break;
+    const it = xml.slice(a, b);
+    pos = b + 7;
+    let title = tag(it, "title");
+    const link = tag(it, "link"), date = tag(it, "pubDate");
+    const source = tag(it, "source") || fallbackSource;
     if (source && title.endsWith(" - " + source)) title = title.slice(0, -(" - " + source).length);
-    if (title && link) items.push({ title, link, date: date ? new Date(date).getTime() : 0, source });
+    if (title && link) items.push({ title, link, date: date ? Date.parse(date) || 0 : 0, source });
   }
   return items;
 }
