@@ -125,7 +125,7 @@
   </div>
 
   <div class="card tap" onclick="go('wallet')">
-    <h2><span><span data-t="myWallet"></span><span class="q" onclick="tip(event,'hWallet')">?</span><span class="q eye" onclick="toggleMine(event)" style="font-size:13px">👁</span></span><span class="link" data-t="open"></span></h2>
+    <h2><span><span data-t="myWallet"></span><span class="q" onclick="tip(event,'hWallet')">?</span><span class="q eye" onclick="toggleMine(event)"></span></span><span class="link" data-t="open"></span></h2>
     <div id="homeWallet"></div>
   </div>
 
@@ -182,7 +182,7 @@
 
 <!-- ================= WALLET ================= -->
 <section class="page" id="p-wallet">
-  <div class="ptitle"><span data-t="myWallet"></span><span class="q" onclick="tip(event,'hWallet')">?</span><span class="q eye" onclick="toggleMine(event)" style="font-size:13px">👁</span></div>
+  <div class="ptitle"><span data-t="myWallet"></span><span class="q" onclick="tip(event,'hWallet')">?</span><span class="q eye" onclick="toggleMine(event)"></span></div>
   <div class="card">
     <div id="walletView" style="display:none">
       <div class="big" id="wLoc">...</div>
@@ -732,7 +732,10 @@ function toggleMine(ev){
   hideMine = !hideMine; store.set("cn_hide", hideMine ? "1" : "0");
   renderWallet(); renderHomeWallet(); renderSince(); saveHistory(); renderChain(); renderSummary(); eyeIcons();
 }
-function eyeIcons(){ document.querySelectorAll(".eye").forEach(e => e.textContent = hideMine ? "🙈" : "👁"); }
+// plain line icons (eye / eye with a slash) instead of emoji
+const EYE_ON = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const EYE_OFF = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.6 10.6 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 5.2A9.9 9.9 0 0 1 12 5c7 0 11 7 11 7a19.9 19.9 0 0 1-2.4 3.4M14.1 14.2a3 3 0 1 1-4.2-4.2"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+function eyeIcons(){ document.querySelectorAll(".eye").forEach(e => e.innerHTML = hideMine ? EYE_OFF : EYE_ON); }
 const moneyTxt = v => `${fmt(v, CUR[CURC].dec)} ${curLabel()}`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 // ---- smooth loading: grey placeholders, friendly error with retry, last data saved on the phone ----
