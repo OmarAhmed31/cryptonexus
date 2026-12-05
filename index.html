@@ -64,6 +64,11 @@
   nav.bar button .i{display:block;font-size:20px;line-height:1.2;filter:grayscale(1);opacity:.75}
   nav.bar button.on{color:var(--pi)}
   nav.bar button.on .i{filter:none;opacity:1}
+  .sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}
+  .sheet.on{display:flex}
+  .sheet .box{background:var(--card);border:1px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-width:640px;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+  .sheet canvas{width:100%;border-radius:14px;display:block;margin:10px 0}
+  .chk{display:flex;align-items:center;gap:8px;font-size:14px;margin:6px 0}
   footer{text-align:center;color:var(--mut);font-size:11.5px;padding:6px 10px 14px;line-height:1.9}
   footer a{color:var(--mut)}
 </style>
@@ -91,6 +96,7 @@
     <div id="piChg" style="margin-top:4px"></div>
     <div id="homeChart" style="height:70px;margin-top:10px"></div>
     <button class="btn2" onclick="go('market')" data-t="seeChart"></button>
+    <button class="btn" style="width:100%;margin-top:8px" onclick="openShare()" data-t="share"></button>
   </div>
 
   <div class="card">
@@ -216,6 +222,20 @@
 </section>
 </main>
 
+<div class="sheet" id="shareSheet" onclick="if(event.target===this)closeShare()">
+  <div class="box">
+    <h2><span data-t="shareTitle"></span><span class="link" onclick="closeShare()" data-t="close"></span></h2>
+    <canvas id="shareCanvas" width="1080" height="1080"></canvas>
+    <label class="chk" id="shareWalletRow"><input type="checkbox" id="shareWallet" onchange="drawShare()"> <span data-t="shareWallet"></span></label>
+    <button class="btn" style="width:100%;margin-top:6px" onclick="doShare()" data-t="shareSend"></button>
+    <div class="grid2" style="margin-top:8px">
+      <button class="btn2" style="margin:0" onclick="copyShare()" data-t="shareCopy"></button>
+      <button class="btn2" style="margin:0" onclick="saveShare()" data-t="shareSave"></button>
+    </div>
+    <div id="shareMsg" class="mut" style="text-align:center;min-height:22px;margin-top:6px"></div>
+  </div>
+</div>
+
 <nav class="bar">
   <button data-go="home" onclick="go('home')" class="on"><span class="i">🏠</span><span data-t="tabHome"></span></button>
   <button data-go="market" onclick="go('market')"><span class="i">📊</span><span data-t="tabMarket"></span></button>
@@ -266,6 +286,7 @@ ar: {
   streakN:"🔥 إنت داخل بقالك {n} أيام ورا بعض، ما تقطعش السلسلة!", totalDays:"إجمالي أيام حضورك: {n}",
   updated:"آخر تحديث:", footer:"CryptoNexus — أسعار ومعلومات فقط، مش توصيات بيع أو شرا.",
   src:"مصدر البيانات", privacy:"سياسة الخصوصية", terms:"شروط الاستخدام",
+  share:"📤 شارك", shareTitle:"شارك سعر Pi", shareText:"سعر Pi دلوقتي {p} ({c}). شوف سعره على كل المنصات وحركة الحيتان بالعربي ومجانًا:", shareWallet:"أظهر قيمة محفظتي في الصورة", shareSend:"📤 مشاركة", shareCopy:"📋 انسخ الرسالة", shareSave:"⬇️ حفظ الصورة", shareCopied:"✅ اتنسخت — الصقها في أي محادثة", shareCardPi:"سعر Pi الآن", shareCardWh:"🐋 Pi على المنصات", shareCardWallet:"💼 محفظتي", shareCardCta:"افتحه من Pi Browser", close:"إغلاق",
   whales:"🐋 حركة الحيتان", whTotal:"Pi على محافظ المنصات", wh24:"آخر 24 ساعة", wh7:"آخر 7 أيام", whNetIn:"دخل المنصات صافي {amt}", whNetOut:"خرج من المنصات صافي {amt}", whMeanIn:"دخول Pi للمنصات غالبًا معناه إن فيه ناس بتجهّز تبيع", whMeanOut:"خروج Pi من المنصات غالبًا معناه إن فيه ناس بتسحب وتحتفظ", whCollect:"لسه بنسجّل الأرصدة — التغير هيظهر بعد ما يكمل يوم من التسجيل", whMoves:"آخر التحويلات الكبيرة (أكتر من {n} Pi)", whNoMoves:"مفيش تحويلات كبيرة في آخر 24 ساعة", whIn:"إيداع في {ex}", whOut:"سحب من {ex}", whPerEx:"رصيد كل منصة", whNote:"بنتابع المحافظ المعروفة للمنصات على بلوكتشين Pi مباشرة. بعض المنصات عندها محافظ تانية مش معروفة، فالأرقام دي للمحافظ المعروفة بس.", mU:" مليون", kU:" ألف",
   navNews:"الأخبار",
   tabHome:"الرئيسية", tabMarket:"السوق", tabMore:"المزيد", seeAll:"عرض الكل", seeChart:"عرض الرسم والتفاصيل", open:"فتح", allNews:"كل الأخبار", piNews:"أخبار Pi", showMore:"عرض أخبار أكتر", settings:"الإعدادات", language:"اللغة", currency:"العملة", walletEmpty:"سجّل رصيدك من Pi عشان تشوف قيمته كل يوم", addBalance:"أضف رصيدك",
@@ -297,6 +318,7 @@ en: {
   streakN:"🔥 {n}-day streak — don't break it!", totalDays:"Total days: {n}",
   updated:"Last updated:", footer:"CryptoNexus — prices and information only, not buy or sell advice.",
   src:"Data source", privacy:"Privacy Policy", terms:"Terms of Service",
+  share:"📤 Share", shareTitle:"Share the Pi price", shareText:"Pi is {p} right now ({c}). See its price on every exchange and whale moves, free:", shareWallet:"Show my wallet value in the image", shareSend:"📤 Share", shareCopy:"📋 Copy message", shareSave:"⬇️ Save image", shareCopied:"✅ Copied — paste it in any chat", shareCardPi:"Pi price now", shareCardWh:"🐋 Pi on exchanges", shareCardWallet:"💼 My wallet", shareCardCta:"Open it in Pi Browser", close:"Close",
   whales:"🐋 Whale moves", whTotal:"Pi on exchange wallets", wh24:"Last 24h", wh7:"Last 7 days", whNetIn:"Net {amt} moved into exchanges", whNetOut:"Net {amt} moved out of exchanges", whMeanIn:"Pi moving onto exchanges often means people are getting ready to sell", whMeanOut:"Pi leaving exchanges often means people are withdrawing to hold", whCollect:"Still recording balances — the change appears after one full day", whMoves:"Latest big transfers (over {n} Pi)", whNoMoves:"No big transfers in the last 24h", whIn:"Deposit to {ex}", whOut:"Withdrawal from {ex}", whPerEx:"Balance per exchange", whNote:"We track the known exchange wallets directly on the Pi blockchain. Some exchanges have other, unlabeled wallets, so these numbers cover known wallets only.", mU:"M", kU:"K",
   navNews:"News",
   tabHome:"Home", tabMarket:"Markets", tabMore:"More", seeAll:"See all", seeChart:"View chart & details", open:"Open", allNews:"All news", piNews:"Pi news", showMore:"Show more", settings:"Settings", language:"Language", currency:"Currency", walletEmpty:"Add your Pi balance to see its value every day", addBalance:"Add balance",
@@ -328,6 +350,7 @@ vi: {
   streakN:"🔥 Chuỗi {n} ngày liên tiếp — đừng để đứt nhé!", totalDays:"Tổng số ngày: {n}",
   updated:"Cập nhật lúc:", footer:"CryptoNexus — chỉ cung cấp giá và thông tin, không phải khuyến nghị mua bán.",
   src:"Nguồn dữ liệu", privacy:"Chính sách quyền riêng tư", terms:"Điều khoản dịch vụ",
+  share:"📤 Chia sẻ", shareTitle:"Chia sẻ giá Pi", shareText:"Giá Pi hiện tại {p} ({c}). Xem giá trên mọi sàn và biến động cá voi, miễn phí:", shareWallet:"Hiển thị giá trị ví của tôi trong ảnh", shareSend:"📤 Chia sẻ", shareCopy:"📋 Sao chép tin nhắn", shareSave:"⬇️ Lưu ảnh", shareCopied:"✅ Đã sao chép — dán vào bất kỳ cuộc trò chuyện nào", shareCardPi:"Giá Pi hiện tại", shareCardWh:"🐋 Pi trên các sàn", shareCardWallet:"💼 Ví của tôi", shareCardCta:"Mở bằng Pi Browser", close:"Đóng",
   whales:"🐋 Biến động cá voi", whTotal:"Pi trên ví sàn", wh24:"24h qua", wh7:"7 ngày qua", whNetIn:"Ròng {amt} chuyển vào sàn", whNetOut:"Ròng {amt} rút khỏi sàn", whMeanIn:"Pi chuyển vào sàn thường có nghĩa là có người chuẩn bị bán", whMeanOut:"Pi rút khỏi sàn thường có nghĩa là có người rút về để nắm giữ", whCollect:"Đang ghi nhận số dư — thay đổi sẽ hiển thị sau một ngày", whMoves:"Giao dịch lớn gần đây (trên {n} Pi)", whNoMoves:"Không có giao dịch lớn trong 24h qua", whIn:"Nạp vào {ex}", whOut:"Rút từ {ex}", whPerEx:"Số dư từng sàn", whNote:"Chúng tôi theo dõi các ví sàn đã biết trực tiếp trên blockchain Pi. Một số sàn có ví khác chưa được gắn nhãn, nên số liệu chỉ gồm các ví đã biết.", mU:"M", kU:"K",
   navNews:"Tin tức",
   tabHome:"Trang chủ", tabMarket:"Thị trường", tabMore:"Thêm", seeAll:"Xem tất cả", seeChart:"Xem biểu đồ & chi tiết", open:"Mở", allNews:"Tất cả", piNews:"Tin Pi", showMore:"Xem thêm", settings:"Cài đặt", language:"Ngôn ngữ", currency:"Tiền tệ", walletEmpty:"Thêm số dư Pi để xem giá trị mỗi ngày", addBalance:"Thêm số dư",
@@ -359,6 +382,7 @@ id: {
   streakN:"🔥 Streak {n} hari berturut-turut — jangan sampai putus!", totalDays:"Total hari: {n}",
   updated:"Terakhir diperbarui:", footer:"CryptoNexus — hanya harga dan informasi, bukan saran jual beli.",
   src:"Sumber data", privacy:"Kebijakan Privasi", terms:"Ketentuan Layanan",
+  share:"📤 Bagikan", shareTitle:"Bagikan harga Pi", shareText:"Harga Pi sekarang {p} ({c}). Lihat harganya di semua bursa dan pergerakan paus, gratis:", shareWallet:"Tampilkan nilai dompet saya di gambar", shareSend:"📤 Bagikan", shareCopy:"📋 Salin pesan", shareSave:"⬇️ Simpan gambar", shareCopied:"✅ Tersalin — tempel di obrolan mana pun", shareCardPi:"Harga Pi sekarang", shareCardWh:"🐋 Pi di bursa", shareCardWallet:"💼 Dompet saya", shareCardCta:"Buka di Pi Browser", close:"Tutup",
   whales:"🐋 Pergerakan paus", whTotal:"Pi di dompet bursa", wh24:"24 jam terakhir", wh7:"7 hari terakhir", whNetIn:"Bersih {amt} masuk ke bursa", whNetOut:"Bersih {amt} keluar dari bursa", whMeanIn:"Pi masuk ke bursa sering berarti orang bersiap menjual", whMeanOut:"Pi keluar dari bursa sering berarti orang menarik untuk disimpan", whCollect:"Masih merekam saldo — perubahan muncul setelah satu hari penuh", whMoves:"Transfer besar terbaru (di atas {n} Pi)", whNoMoves:"Tidak ada transfer besar dalam 24 jam", whIn:"Setor ke {ex}", whOut:"Tarik dari {ex}", whPerEx:"Saldo per bursa", whNote:"Kami memantau dompet bursa yang diketahui langsung di blockchain Pi. Beberapa bursa punya dompet lain yang belum dilabeli, jadi angka ini hanya dompet yang diketahui.", mU:"M", kU:"K",
   navNews:"Berita",
   tabHome:"Beranda", tabMarket:"Pasar", tabMore:"Lainnya", seeAll:"Lihat semua", seeChart:"Lihat grafik & detail", open:"Buka", allNews:"Semua berita", piNews:"Berita Pi", showMore:"Tampilkan lagi", settings:"Pengaturan", language:"Bahasa", currency:"Mata uang", walletEmpty:"Tambahkan saldo Pi untuk melihat nilainya setiap hari", addBalance:"Tambah saldo",
@@ -390,6 +414,7 @@ fil: {
   streakN:"🔥 {n} araw na sunod-sunod — huwag mong putulin!", totalDays:"Kabuuang araw: {n}",
   updated:"Huling update:", footer:"CryptoNexus — presyo at impormasyon lang, hindi payo sa pagbili o pagbenta.",
   src:"Pinagmulan ng data", privacy:"Privacy Policy", terms:"Terms of Service",
+  share:"📤 I-share", shareTitle:"I-share ang presyo ng Pi", shareText:"Ang Pi ay {p} ngayon ({c}). Tingnan ang presyo sa bawat exchange at galaw ng mga whale, libre:", shareWallet:"Ipakita ang halaga ng wallet ko sa larawan", shareSend:"📤 I-share", shareCopy:"📋 Kopyahin ang mensahe", shareSave:"⬇️ I-save ang larawan", shareCopied:"✅ Nakopya — i-paste sa kahit anong chat", shareCardPi:"Presyo ng Pi ngayon", shareCardWh:"🐋 Pi sa mga exchange", shareCardWallet:"💼 Aking wallet", shareCardCta:"Buksan sa Pi Browser", close:"Isara",
   whales:"🐋 Galaw ng mga whale", whTotal:"Pi sa mga exchange wallet", wh24:"Nakaraang 24 oras", wh7:"Nakaraang 7 araw", whNetIn:"Net {amt} pumasok sa mga exchange", whNetOut:"Net {amt} lumabas sa mga exchange", whMeanIn:"Kapag pumapasok ang Pi sa exchange, kadalasan may naghahandang magbenta", whMeanOut:"Kapag lumalabas ang Pi sa exchange, kadalasan may nagwi-withdraw para i-hold", whCollect:"Nire-record pa ang balanse — lalabas ang pagbabago pagkalipas ng isang araw", whMoves:"Pinakabagong malalaking transfer (higit {n} Pi)", whNoMoves:"Walang malaking transfer sa nakaraang 24 oras", whIn:"Deposit sa {ex}", whOut:"Withdrawal mula {ex}", whPerEx:"Balanse ng bawat exchange", whNote:"Sinusubaybayan namin ang mga kilalang exchange wallet direkta sa Pi blockchain. May ibang wallet ang ilang exchange na hindi pa kilala, kaya ang mga numerong ito ay para lang sa kilalang wallet.", mU:"M", kU:"K",
   navNews:"Balita",
   tabHome:"Home", tabMarket:"Market", tabMore:"Iba pa", seeAll:"Tingnan lahat", seeChart:"Tingnan ang chart at detalye", open:"Buksan", allNews:"Lahat ng balita", piNews:"Balita sa Pi", showMore:"Ipakita pa", settings:"Settings", language:"Wika", currency:"Currency", walletEmpty:"Idagdag ang Pi balance mo para makita ang halaga araw-araw", addBalance:"Magdagdag",
@@ -421,6 +446,7 @@ ko: {
   streakN:"🔥 {n}일 연속 출석 중 — 기록을 이어가세요!", totalDays:"총 출석일: {n}",
   updated:"마지막 업데이트:", footer:"CryptoNexus — 가격과 정보만 제공하며 매수·매도 권유가 아닙니다.",
   src:"데이터 출처", privacy:"개인정보 처리방침", terms:"이용약관",
+  share:"📤 공유", shareTitle:"Pi 가격 공유", shareText:"지금 Pi는 {p} ({c})입니다. 모든 거래소 가격과 고래 동향을 무료로 확인하세요:", shareWallet:"이미지에 내 지갑 가치 표시", shareSend:"📤 공유하기", shareCopy:"📋 메시지 복사", shareSave:"⬇️ 이미지 저장", shareCopied:"✅ 복사됨 — 아무 채팅에나 붙여넣으세요", shareCardPi:"현재 Pi 가격", shareCardWh:"🐋 거래소의 Pi", shareCardWallet:"💼 내 지갑", shareCardCta:"Pi Browser에서 열기", close:"닫기",
   whales:"🐋 고래 동향", whTotal:"거래소 지갑의 Pi", wh24:"최근 24시간", wh7:"최근 7일", whNetIn:"순 {amt} 거래소로 유입", whNetOut:"순 {amt} 거래소에서 유출", whMeanIn:"Pi가 거래소로 들어가면 매도를 준비하는 경우가 많습니다", whMeanOut:"Pi가 거래소에서 빠져나가면 보유하려고 출금하는 경우가 많습니다", whCollect:"잔액 기록 중 — 하루가 지나면 변화가 표시됩니다", whMoves:"최근 대규모 이체 ({n} Pi 이상)", whNoMoves:"최근 24시간 대규모 이체 없음", whIn:"{ex} 입금", whOut:"{ex} 출금", whPerEx:"거래소별 잔액", whNote:"Pi 블록체인에서 알려진 거래소 지갑을 직접 추적합니다. 일부 거래소는 알려지지 않은 다른 지갑도 있어 이 수치는 알려진 지갑만 포함합니다.", mU:"M", kU:"K",
   navNews:"뉴스",
   tabHome:"홈", tabMarket:"시장", tabMore:"더보기", seeAll:"전체 보기", seeChart:"차트 및 상세 보기", open:"열기", allNews:"전체 뉴스", piNews:"Pi 뉴스", showMore:"더 보기", settings:"설정", language:"언어", currency:"통화", walletEmpty:"Pi 잔액을 추가하면 매일 가치를 볼 수 있어요", addBalance:"잔액 추가",
@@ -452,6 +478,7 @@ zh: {
   streakN:"🔥 已连续 {n} 天——别断了！", totalDays:"累计天数：{n}",
   updated:"最后更新：", footer:"CryptoNexus — 仅提供价格与信息，不构成买卖建议。",
   src:"数据来源", privacy:"隐私政策", terms:"服务条款",
+  share:"📤 分享", shareTitle:"分享 Pi 价格", shareText:"Pi 当前价格 {p}（{c}）。免费查看各交易所价格和巨鲸动向：", shareWallet:"在图片中显示我的钱包价值", shareSend:"📤 分享", shareCopy:"📋 复制消息", shareSave:"⬇️ 保存图片", shareCopied:"✅ 已复制——粘贴到任意聊天", shareCardPi:"Pi 当前价格", shareCardWh:"🐋 交易所中的 Pi", shareCardWallet:"💼 我的钱包", shareCardCta:"在 Pi Browser 中打开", close:"关闭",
   whales:"🐋 巨鲸动向", whTotal:"交易所钱包中的 Pi", wh24:"近24小时", wh7:"近7天", whNetIn:"净流入交易所 {amt}", whNetOut:"净流出交易所 {amt}", whMeanIn:"Pi 流入交易所通常意味着有人准备卖出", whMeanOut:"Pi 流出交易所通常意味着有人提币持有", whCollect:"正在记录余额——满一天后显示变化", whMoves:"最近的大额转账（超过 {n} Pi）", whNoMoves:"近24小时没有大额转账", whIn:"存入 {ex}", whOut:"从 {ex} 提出", whPerEx:"各交易所余额", whNote:"我们直接在 Pi 区块链上追踪已知的交易所钱包。部分交易所还有其他未标记的钱包，因此这些数字仅包括已知钱包。", mU:"M", kU:"K",
   navNews:"新闻",
   tabHome:"首页", tabMarket:"市场", tabMore:"更多", seeAll:"查看全部", seeChart:"查看图表和详情", open:"打开", allNews:"全部新闻", piNews:"Pi 新闻", showMore:"加载更多", settings:"设置", language:"语言", currency:"货币", walletEmpty:"添加你的 Pi 余额，每天查看它的价值", addBalance:"添加余额",
@@ -483,6 +510,7 @@ hi: {
   streakN:"🔥 लगातार {n} दिन — स्ट्रीक मत तोड़िए!", totalDays:"कुल दिन: {n}",
   updated:"आख़िरी अपडेट:", footer:"CryptoNexus — सिर्फ़ कीमतें और जानकारी, खरीदने या बेचने की सलाह नहीं।",
   src:"डेटा स्रोत", privacy:"गोपनीयता नीति", terms:"सेवा की शर्तें",
+  share:"📤 शेयर", shareTitle:"Pi की कीमत शेयर करें", shareText:"Pi अभी {p} ({c}) पर है। हर एक्सचेंज पर इसकी कीमत और व्हेल गतिविधि मुफ़्त देखें:", shareWallet:"इमेज में मेरे वॉलेट की वैल्यू दिखाएँ", shareSend:"📤 शेयर करें", shareCopy:"📋 मैसेज कॉपी करें", shareSave:"⬇️ इमेज सेव करें", shareCopied:"✅ कॉपी हो गया — किसी भी चैट में पेस्ट करें", shareCardPi:"Pi की मौजूदा कीमत", shareCardWh:"🐋 एक्सचेंज पर Pi", shareCardWallet:"💼 मेरा वॉलेट", shareCardCta:"Pi Browser में खोलें", close:"बंद करें",
   whales:"🐋 व्हेल गतिविधि", whTotal:"एक्सचेंज वॉलेट में Pi", wh24:"पिछले 24 घंटे", wh7:"पिछले 7 दिन", whNetIn:"नेट {amt} एक्सचेंज में आए", whNetOut:"नेट {amt} एक्सचेंज से निकले", whMeanIn:"Pi का एक्सचेंज में जाना अक्सर बेचने की तैयारी का संकेत होता है", whMeanOut:"Pi का एक्सचेंज से निकलना अक्सर होल्ड करने के लिए निकासी का संकेत होता है", whCollect:"बैलेंस रिकॉर्ड हो रहे हैं — एक दिन बाद बदलाव दिखेगा", whMoves:"हाल के बड़े ट्रांसफ़र ({n} Pi से ज़्यादा)", whNoMoves:"पिछले 24 घंटे में कोई बड़ा ट्रांसफ़र नहीं", whIn:"{ex} में जमा", whOut:"{ex} से निकासी", whPerEx:"हर एक्सचेंज का बैलेंस", whNote:"हम Pi ब्लॉकचेन पर ज्ञात एक्सचेंज वॉलेट सीधे ट्रैक करते हैं। कुछ एक्सचेंज के दूसरे अज्ञात वॉलेट भी हैं, इसलिए ये आंकड़े सिर्फ़ ज्ञात वॉलेट के हैं।", mU:"M", kU:"K",
   navNews:"न्यूज़",
   tabHome:"होम", tabMarket:"बाज़ार", tabMore:"और", seeAll:"सब देखें", seeChart:"चार्ट और विवरण देखें", open:"खोलें", allNews:"सभी न्यूज़", piNews:"Pi न्यूज़", showMore:"और दिखाएँ", settings:"सेटिंग्स", language:"भाषा", currency:"करेंसी", walletEmpty:"अपना Pi बैलेंस जोड़ें और रोज़ उसकी वैल्यू देखें", addBalance:"बैलेंस जोड़ें",
@@ -805,6 +833,90 @@ function renderWhales(){
       (x.ch24 != null && Math.abs(x.ch24) >= 1 ? ` <span class="${x.ch24 > 0 ? "dn" : "up"}" style="font-size:12px">${x.ch24 > 0 ? "+" : "−"}${fmtPi(Math.abs(x.ch24))}</span>` : "") +
       `</span></div>`).join("") +
     `<div class="mut" style="margin-top:12px;line-height:1.7">ℹ️ ${t("whNote")}</div>`;
+}
+
+
+// ===== 📸 Share card (image drawn on a canvas) =====
+const APP_URL = "https://cryptonexus.omar-ahmed151000.workers.dev";
+function openShare(){
+  document.getElementById("shareWalletRow").style.display = getAmt() ? "flex" : "none";
+  document.getElementById("shareMsg").textContent = "";
+  document.getElementById("shareSheet").classList.add("on");
+  drawShare();
+}
+function closeShare(){ document.getElementById("shareSheet").classList.remove("on"); }
+function shareTextMsg(){
+  const c = pi.chg == null ? "" : (pi.chg >= 0 ? "▲ " : "▼ ") + Math.abs(pi.chg).toFixed(2) + "%";
+  return t("shareText", {p: "$" + fmt(pi.usd, 4), c}) + "\n" + APP_URL;
+}
+const plain = (h) => h.replace(/<[^>]+>/g, "");
+function drawShare(){
+  const cv = document.getElementById("shareCanvas"), x = cv.getContext("2d"), W = 1080, H = 1080;
+  const rtl = LANGS[LANG].dir === "rtl", side = rtl ? W - 80 : 80;
+  // background
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#1b1530"); g.addColorStop(1, "#0e0c16");
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = "rgba(125,92,240,.18)"; x.beginPath(); x.arc(W - 120, 140, 260, 0, 7); x.fill();
+  x.fillStyle = "rgba(227,166,63,.10)"; x.beginPath(); x.arc(120, H - 120, 240, 0, 7); x.fill();
+  x.direction = rtl ? "rtl" : "ltr"; x.textAlign = rtl ? "right" : "left"; x.textBaseline = "alphabetic";
+  const F = (sz, w = 600) => `${w} ${sz}px "Segoe UI", Tahoma, "Noto Sans", "Noto Sans Arabic", sans-serif`;
+  // logo
+  x.direction = "ltr"; x.textAlign = "left";
+  x.font = F(56, 800); x.fillStyle = "#e7e3ef"; x.fillText("Crypto", 80, 130);
+  const lw = x.measureText("Crypto").width; x.fillStyle = "#e3a63f"; x.fillText("Nexus", 80 + lw, 130);
+  x.direction = rtl ? "rtl" : "ltr"; x.textAlign = rtl ? "right" : "left";
+  // price
+  let y = 280;
+  x.font = F(40, 600); x.fillStyle = "#9a93ab"; x.fillText(t("shareCardPi"), side, y);
+  x.direction = "ltr"; x.textAlign = rtl ? "right" : "left";
+  x.font = F(150, 800); x.fillStyle = "#ffffff"; x.fillText("$" + fmt(pi.usd, 4), side, y + 165);
+  const up = (pi.chg || 0) >= 0;
+  x.font = F(54, 700); x.fillStyle = up ? "#3cc488" : "#ef6b73";
+  const chgTxt = pi.chg == null ? "" : (up ? "▲ " : "▼ ") + Math.abs(pi.chg).toFixed(2) + "%  24h";
+  x.fillText(chgTxt, side, y + 250);
+  x.direction = rtl ? "rtl" : "ltr";
+  if(CURC !== "usd"){ x.font = F(46, 600); x.fillStyle = "#cfc8de"; x.fillText("≈ " + moneyTxt(pi.loc), side, y + 330); }
+  // boxes
+  const boxes = [];
+  if(wh && wh.ok) boxes.push([t("shareCardWh"), plain(fmtPi(wh.total)) + " Pi"]);
+  if(document.getElementById("shareWallet").checked && getAmt() && pi.loc) boxes.push([t("shareCardWallet"), moneyTxt(getAmt() * pi.loc)]);
+  y = 720;
+  boxes.forEach((b, i) => {
+    const bw = boxes.length === 1 ? W - 160 : (W - 180) / 2, bx = rtl ? W - 80 - bw - i * (bw + 20) : 80 + i * (bw + 20);
+    x.fillStyle = "rgba(255,255,255,.06)"; x.beginPath(); x.roundRect(bx, y, bw, 150, 24); x.fill();
+    const tx = rtl ? bx + bw - 30 : bx + 30;
+    x.font = F(34, 600); x.fillStyle = "#9a93ab"; x.fillText(b[0], tx, y + 55);
+    x.font = F(50, 800); x.fillStyle = "#e7e3ef"; x.fillText(b[1], tx, y + 118);
+  });
+  // footer
+  x.fillStyle = "#e3a63f"; x.beginPath(); x.roundRect(80, H - 150, W - 160, 90, 45); x.fill();
+  x.fillStyle = "#1a1300"; x.font = F(38, 800); x.textAlign = "center"; x.direction = rtl ? "rtl" : "ltr";
+  x.fillText("📲 " + t("shareCardCta"), W / 2, H - 92);
+}
+async function shareBlob(){
+  const cv = document.getElementById("shareCanvas");
+  return await new Promise(r => cv.toBlob(r, "image/png"));
+}
+async function doShare(){
+  const msg = shareTextMsg();
+  try{
+    const blob = await shareBlob();
+    const file = new File([blob], "cryptonexus.png", {type: "image/png"});
+    if(navigator.canShare && navigator.canShare({files: [file]})){ await navigator.share({files: [file], text: msg}); return; }
+    if(navigator.share){ await navigator.share({text: msg}); return; }
+  }catch(e){ if(e && e.name === "AbortError") return; }
+  copyShare();
+}
+async function copyShare(){
+  const msg = shareTextMsg();
+  try{ await navigator.clipboard.writeText(msg); }
+  catch(e){ const ta = document.createElement("textarea"); ta.value = msg; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); }catch(x){} ta.remove(); }
+  document.getElementById("shareMsg").textContent = t("shareCopied");
+}
+async function saveShare(){
+  const blob = await shareBlob();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "cryptonexus.png";
+  document.body.appendChild(a); a.click(); a.remove();
 }
 
 // ===== Streak, leaderboard, news =====
