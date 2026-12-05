@@ -293,7 +293,7 @@ async function news(ctx, lang, topic, debug) {
   if (!BN[lang]) lang = "en";
   topic = topic === "pi" ? "pi" : "all";
   const cache = caches.default;
-  const key = new Request(`https://cache.local/news-v4-${lang}-${topic}`);
+  const key = new Request(`https://cache.local/news-v5-${lang}-${topic}`);
   if (!debug) { const hit = await cache.match(key); if (hit) return hit; }
   const diag = [];
   const dedupe = (arr) => {
