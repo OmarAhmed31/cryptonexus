@@ -294,7 +294,7 @@ async function admin(env, request) {
 // ---------- News (headlines + links only, cached 20 min) ----------
 // Bing News RSS works from Workers in every language (Google News is blocked/times out)
 const BN = {
-  ar: ["ar", "EG", "بيتكوين OR كريبتو OR عملات رقمية", "Pi Network OR باي نتورك"],
+  ar: ["ar", "EG", "بيتكوين OR العملات المشفرة OR عملات رقمية", "Pi Network OR باي نتورك OR عملة باي"],
   en: ["en-US", "US", "crypto OR bitcoin", "Pi Network"],
   vi: ["vi", "VN", "tiền điện tử OR bitcoin", "Pi Network"],
   id: ["id", "ID", "kripto OR bitcoin", "Pi Network"],
@@ -349,16 +349,28 @@ async function fetchFeed(url, diag) {
     return items;
   } catch (e) { diag.push({ url: url.slice(0, 80), error: String(e.message || e) }); return []; }
 }
+// Keep only fresh, on-topic headlines:
+//  - "كريبتو" is also an Egyptian film title -> drop cinema stories
+//  - "Pi Network" searches also return "Network International" etc. -> the title must really mention Pi
+const NOT_CRYPTO = /فيلم|سينما|السينما|إيرادات|شباك التذاكر|مسلسل|العرض الأول|box office|movie|film/i;
+const IS_PI = /(^|[^A-Za-z])pi([^A-Za-z]|$)|باي نتورك|بي نتورك|عملة باي|파이|派币|派幣/i;
+function newsOk(x, topic) {
+  const maxAge = (topic === "pi" ? 21 : 10) * 86400000;
+  if (!x.date || Date.now() - x.date > maxAge) return false;
+  if (NOT_CRYPTO.test(x.title)) return false;
+  if (topic === "pi" && !IS_PI.test(x.title)) return false;
+  return true;
+}
 async function news(ctx, lang, topic, debug) {
   if (!BN[lang]) lang = "en";
   topic = topic === "pi" ? "pi" : "all";
   const cache = caches.default;
-  const key = new Request(`https://cache.local/news-v5-${lang}-${topic}`);
+  const key = new Request(`https://cache.local/news-v6-${lang}-${topic}`);
   if (!debug) { const hit = await cache.match(key); if (hit) return hit; }
   const diag = [];
   const dedupe = (arr) => {
     const seen = new Set();
-    return arr.sort((a, b) => b.date - a.date)
+    return arr.filter((x) => newsOk(x, topic)).sort((a, b) => b.date - a.date)
       .filter((x) => { const k = x.title.slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; });
   };
   // 1) news in the user's own language (one Bing search per keyword, merged)

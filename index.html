@@ -648,10 +648,12 @@ function renderHomeEx(){
 const API = "https://api.coingecko.com/api/v3";
 const BACKEND = "https://cryptonexus-test.omar-ahmed151000.workers.dev";
 let pi = {usd:0, loc:0, chg:null}, coins = [], view = "top", lastStreak = null;
-const fmt = (n, d) => n == null ? "-" : Number(n).toLocaleString("en-US", {maximumFractionDigits: d ?? (n < 1 ? 4 : 2)});
+const autoD = n => { const a = Math.abs(n); return a >= 1 ? 2 : a === 0 ? 2 : Math.min(10, Math.max(4, 3 - Math.floor(Math.log10(a)))); };
+const fmt = (n, d) => n == null ? "-" : Number(n).toLocaleString("en-US", {maximumFractionDigits: d ?? autoD(Number(n))});
 const chg = c => c == null ? "" : `<span class="${c >= 0 ? "up" : "dn"} num">${c >= 0 ? "▲" : "▼"} ${Math.abs(c).toFixed(2)}%</span>`;
 const curLabel = () => (LANG === "ar" && CUR[CURC].ar) ? CUR[CURC].ar : CUR[CURC].sym;
-const money = (v, cls = "") => `<span class="num ${cls}">${fmt(v, CUR[CURC].dec)} ${curLabel()}</span>`;
+// number isolated as LTR, currency word outside it -> "5.44 جنيه" reads correctly in Arabic too
+const money = (v, cls = "") => `<span class="${cls}" style="white-space:nowrap"><bdi class="num">${fmt(v, CUR[CURC].dec)}</bdi> ${curLabel()}</span>`;
 const moneyTxt = v => `${fmt(v, CUR[CURC].dec)} ${curLabel()}`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const dur = mins => mins < 60 ? t("mins", {n: mins}) : mins < 1440 ? t("hrs", {n: Math.round(mins / 60)}) : t("days", {n: Math.round(mins / 1440)});
@@ -691,7 +693,7 @@ async function loadPi(){
 }
 function renderPi(){
   if(!pi.usd) return;
-  document.getElementById("piUsd").textContent = "$" + fmt(pi.usd, 4);
+  document.getElementById("piUsd").textContent = "$" + fmt(pi.usd, pxD(pi.usd));
   document.getElementById("piLoc").textContent = CURC === "usd" ? "" : "≈ " + moneyTxt(pi.loc);
   document.getElementById("piChg").innerHTML = t("chg24") + " " + chg(pi.chg);
 }
@@ -764,7 +766,7 @@ function renderChart(){
   const c = (vals[vals.length - 1] - vals[0]) / vals[0] * 100;
   drawLine("chart", vals, c >= 0 ? "#3cc488" : "#ef6b73");
   document.getElementById("chartInfo").innerHTML =
-    `${t("l" + range)}: ${chg(c)} · ${t("high")} <span class="num">$${fmt(Math.max(...vals), 4)}</span> · ${t("low")} <span class="num">$${fmt(Math.min(...vals), 4)}</span>`;
+    `${t("l" + range)}: ${chg(c)} · ${t("high")} <span class="num">$${fmt(Math.max(...vals), pxD(Math.max(...vals)))}</span> · ${t("low")} <span class="num">$${fmt(Math.min(...vals), pxD(Math.min(...vals)))}</span>`;
 }
 
 // ===== Since last visit =====
@@ -881,7 +883,7 @@ function openShare(){
 function closeShare(){ document.getElementById("shareSheet").classList.remove("on"); }
 function shareTextMsg(){
   const c = pi.chg == null ? "" : (pi.chg >= 0 ? "▲ " : "▼ ") + Math.abs(pi.chg).toFixed(2) + "%";
-  return t("shareText", {p: "$" + fmt(pi.usd, 4), c}) + "\n" + APP_URL;
+  return t("shareText", {p: "$" + fmt(pi.usd, pxD(pi.usd)), c}) + "\n" + APP_URL;
 }
 const plain = (h) => h.replace(/<[^>]+>/g, "");
 function drawShare(){
@@ -903,7 +905,7 @@ function drawShare(){
   let y = 280;
   x.font = F(40, 600); x.fillStyle = "#9a93ab"; x.fillText(t("shareCardPi"), side, y);
   x.direction = "ltr"; x.textAlign = rtl ? "right" : "left";
-  x.font = F(150, 800); x.fillStyle = "#ffffff"; x.fillText("$" + fmt(pi.usd, 4), side, y + 165);
+  x.font = F(150, 800); x.fillStyle = "#ffffff"; x.fillText("$" + fmt(pi.usd, pxD(pi.usd)), side, y + 165);
   const up = (pi.chg || 0) >= 0;
   x.font = F(54, 700); x.fillStyle = up ? "#3cc488" : "#ef6b73";
   const chgTxt = pi.chg == null ? "" : (up ? "▲ " : "▼ ") + Math.abs(pi.chg).toFixed(2) + "%  24h";
@@ -948,7 +950,7 @@ async function uploadShare(){
 }
 function sharePageUrl(d){
   const c = pi.chg == null ? "" : (pi.chg >= 0 ? "▲ " : "▼ ") + Math.abs(pi.chg).toFixed(2) + "%";
-  return d.page + "?t=" + encodeURIComponent("Pi $" + fmt(pi.usd, 4) + " " + c) + "&d=" + encodeURIComponent(t("shareTitle") + " — CryptoNexus");
+  return d.page + "?t=" + encodeURIComponent("Pi $" + fmt(pi.usd, pxD(pi.usd)) + " " + c) + "&d=" + encodeURIComponent(t("shareTitle") + " — CryptoNexus");
 }
 async function shareTo(where){
   let page;
@@ -1136,8 +1138,8 @@ function tab(v, b){
 function renderMarket(){
   if(!coins.length){ document.getElementById("market").innerHTML = `<div class="mut">${t("loading")}</div>`; return; }
   let list = [...coins];
-  if(view === "gain") list.sort((a, b) => b.price_change_percentage_24h - a.price_change_percentage_24h);
-  if(view === "lose") list.sort((a, b) => a.price_change_percentage_24h - b.price_change_percentage_24h);
+  if(view === "gain") list.sort((a, b) => (b.price_change_percentage_24h ?? -1e9) - (a.price_change_percentage_24h ?? -1e9));
+  if(view === "lose") list.sort((a, b) => (a.price_change_percentage_24h ?? 1e9) - (b.price_change_percentage_24h ?? 1e9));
   document.getElementById("market").innerHTML = list.slice(0, 10).map(c =>
     `<div class="row"><div>${esc(c.name)} <span class="mut">${esc(c.symbol.toUpperCase())}</span></div>
      <div class="end"><div class="num">$${fmt(c.current_price)}</div>${chg(c.price_change_percentage_24h)}</div></div>`).join("");
