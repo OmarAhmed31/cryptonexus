@@ -447,12 +447,55 @@ async function bigMoves() {
         if (!(amt >= BIG_MOVE)) continue;
         const fx = CEX_OF[from], tx = CEX_OF[to];
         if (fx && tx) continue; // exchange <-> exchange (internal / rebalancing)
-        moves.push({ t, amt, ex: tx || fx, dir: tx ? "in" : "out", hash: p.transaction_hash });
+        moves.push({ t, amt, ex: tx || fx, dir: tx ? "in" : "out", hash: p.transaction_hash, cp: tx ? from : to });
       }
     } catch (e) { /* skip */ }
   }));
   const seen = new Set();
   return moves.filter((m) => !seen.has(m.hash + m.dir) && seen.add(m.hash + m.dir)).sort((a, b) => b.t - a.t).slice(0, 15);
+}
+
+// Who is on the other side of a big move? Look at that wallet's own recent payments:
+//  trader  = keeps moving Pi between exchanges (arbitrage / market maker), not holding
+//  service = many customer deposit IDs (an unlabeled exchange or payment service)
+//  hold    = withdrawn to a wallet that still keeps (most of) it
+//  moved   = withdrawn, then passed on to other wallets
+//  personal= deposit came from an ordinary wallet
+async function classifyCp(m) {
+  const cache = caches.default;
+  const key = new Request(`https://cache.local/wcls-v1-${m.hash}-${m.dir}`);
+  try { const hit = await cache.match(key); if (hit) return (await hit.json()).k; } catch (e) {}
+  const r = await fetch(`${PI_MAIN}/accounts/${m.cp}/payments?order=desc&limit=100`, { signal: AbortSignal.timeout(6000) });
+  if (!r.ok) return null;
+  const recs = (await r.json())._embedded?.records || [];
+  const sent = new Set(), recv = new Set(), mux = new Set();
+  let nSent = 0, nRecv = 0, after = 0;
+  for (const p of recs) {
+    if (p.type !== "payment" || p.asset_type !== "native") continue;
+    if (p.from === m.cp) {
+      if (CEX_OF[p.to]) { sent.add(CEX_OF[p.to]); nSent++; }
+      if (Date.parse(p.created_at) > m.t) after += parseFloat(p.amount) || 0;
+    } else if (p.to === m.cp) {
+      if (CEX_OF[p.from]) { recv.add(CEX_OF[p.from]); nRecv++; }
+      if (p.to_muxed_id) mux.add(p.to_muxed_id);
+    }
+  }
+  let k;
+  if (sent.size >= 2 || (sent.size >= 1 && recv.size >= 1 && nSent + nRecv >= 4)) k = "trader";
+  else if (mux.size >= 10) k = "service";
+  else if (m.dir === "out") k = after < m.amt * 0.5 ? "hold" : "moved";
+  else k = "personal";
+  const res = new Response(JSON.stringify({ k }), { headers: { "cache-control": `public, max-age=${k === "hold" ? 1800 : 86400}` } });
+  try { await cache.put(key, res); } catch (e) {}
+  return k;
+}
+
+async function labelMoves(moves) {
+  await Promise.all(moves.slice(0, 8).map(async (m) => {
+    try { m.kind = await classifyCp(m); } catch (e) { /* leave unlabeled */ }
+  }));
+  for (const m of moves) delete m.cp;
+  return moves;
 }
 
 async function snapshotCex(env) {
@@ -463,10 +506,10 @@ async function snapshotCex(env) {
 
 async function whales(env, ctx) {
   const cache = caches.default;
-  const key = new Request("https://cache.local/whales-v1");
+  const key = new Request("https://cache.local/whales-v2");
   const hit = await cache.match(key);
   if (hit) return hit;
-  const [b, moves] = await Promise.all([cexBalances(), bigMoves()]);
+  const [b, moves] = await Promise.all([cexBalances(), bigMoves().then(labelMoves)]);
   const db = store(env);
   if (b.ok) ctx.waitUntil(db.addSnap(b.total, b.per));
   const d24 = await db.snapAgo(24 * 3600000);
