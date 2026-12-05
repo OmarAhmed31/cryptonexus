@@ -46,7 +46,25 @@
   </div>
 
   <div class="card">
+    <h2>محفظتي</h2>
+    <div id="walletView" style="display:none">
+      <div class="big" id="wEgp">...</div>
+      <div class="mut" id="wUsd"></div>
+      <div id="wChg" style="margin-top:6px"></div>
+      <div class="mut" style="margin-top:8px">رصيدك: <span id="wAmt" class="num"></span> Pi · <a href="#" onclick="editWallet();return false" style="color:var(--pi)">تعديل</a></div>
+    </div>
+    <div id="walletEdit">
+      <div class="mut" style="margin-bottom:8px">اكتب عندك كام Pi، وكل ما تفتح هتلاقي قيمتهم بالجنيه والدولار. الرقم بيتحفظ على تليفونك بس.</div>
+      <div class="conv">
+        <input type="number" id="wInput" placeholder="مثلاً 500" min="0">
+        <button onclick="saveWallet()" style="background:var(--pi);color:#000;border:0;border-radius:10px;padding:10px 16px;font-weight:bold;font-family:inherit">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
     <h2>سعر Pi على المنصات</h2>
+    <div id="spread" style="margin-bottom:8px"></div>
     <div id="exchanges"><div class="mut">جاري التحميل...</div></div>
   </div>
 
@@ -107,28 +125,71 @@ const chg = c => c == null ? "" : `<span class="${c >= 0 ? "up" : "dn"} num">${c
 async function loadPi(){
   const r = await fetch(`${API}/simple/price?ids=pi-network&vs_currencies=usd,egp&include_24hr_change=true`);
   const d = (await r.json())["pi-network"];
-  pi = {usd: d.usd, egp: d.egp};
+  pi = {usd: d.usd, egp: d.egp, chg: d.usd_24h_change};
   document.getElementById("piUsd").textContent = "$" + fmt(d.usd, 4);
   document.getElementById("piEgp").textContent = "≈ " + fmt(d.egp, 2) + " جنيه";
   document.getElementById("piChg").innerHTML = "تغير 24 ساعة: " + chg(d.usd_24h_change);
   convert();
+  renderWallet();
+}
+
+// ===== My wallet (saved on this phone only) =====
+function getAmt(){ try{ return parseFloat(localStorage.getItem("cn_amt")) || 0; }catch(e){ return 0; } }
+function saveWallet(){
+  const v = parseFloat(document.getElementById("wInput").value);
+  if(!(v > 0)){ alert("اكتب رقم صحيح"); return; }
+  try{ localStorage.setItem("cn_amt", String(v)); }catch(e){}
+  window._amt = v;
+  renderWallet();
+}
+function editWallet(){
+  document.getElementById("wInput").value = getAmt() || window._amt || "";
+  document.getElementById("walletView").style.display = "none";
+  document.getElementById("walletEdit").style.display = "block";
+}
+function renderWallet(){
+  const a = getAmt() || window._amt || 0;
+  if(!a){ return; }
+  document.getElementById("walletEdit").style.display = "none";
+  document.getElementById("walletView").style.display = "block";
+  document.getElementById("wAmt").textContent = fmt(a, 4);
+  if(!pi.usd){ return; }
+  document.getElementById("wEgp").textContent = fmt(a * pi.egp, 2) + " جنيه";
+  document.getElementById("wUsd").textContent = "≈ $" + fmt(a * pi.usd, 2);
+  if(pi.chg != null){
+    const nowEgp = a * pi.egp, beforeEgp = nowEgp / (1 + pi.chg / 100), diff = nowEgp - beforeEgp;
+    document.getElementById("wChg").innerHTML = (diff >= 0 ? "زادت " : "قلّت ") +
+      `<span class="${diff >= 0 ? "up" : "dn"} num">${fmt(Math.abs(diff), 2)} جنيه</span> في آخر 24 ساعة ` + chg(pi.chg);
+  }
 }
 
 // ===== Pi on exchanges =====
 async function loadExchanges(){
   const r = await fetch(`${API}/coins/pi-network/tickers?depth=false&order=volume_desc`);
   const d = await r.json();
-  const seen = new Set(), rows = [];
+  const seen = new Set(), list = [];
   for(const t of d.tickers || []){
     if(!["USDT","USD","USDC"].includes(t.target)) continue;
+    if(t.is_stale || t.is_anomaly) continue;
     if(seen.has(t.market.name)) continue;
     seen.add(t.market.name);
-    rows.push(`<div class="row"><div>${t.market.name}<div class="mut">${t.base}/${t.target}</div></div>
-      <div style="text-align:left"><div class="num">$${fmt(t.converted_last.usd, 4)}</div>
-      <div class="mut num">حجم: $${fmt(t.converted_volume.usd, 0)}</div></div></div>`);
-    if(rows.length >= 8) break;
+    list.push({name: t.market.name, pair: t.base + "/" + t.target, price: t.converted_last.usd, vol: t.converted_volume.usd});
+    if(list.length >= 8) break;
   }
-  document.getElementById("exchanges").innerHTML = rows.join("") || '<div class="mut">مفيش بيانات دلوقتي</div>';
+  if(!list.length){ document.getElementById("exchanges").innerHTML = '<div class="mut">مفيش بيانات دلوقتي</div>'; return; }
+  const hi = list.reduce((a, b) => b.price > a.price ? b : a);
+  const lo = list.reduce((a, b) => b.price < a.price ? b : a);
+  const gap = (hi.price - lo.price) / lo.price * 100;
+  document.getElementById("spread").innerHTML = hi.name === lo.name ? "" :
+    `<div class="mut" style="line-height:1.9">أعلى سعر دلوقتي: <b style="color:var(--up)">${hi.name}</b> · أقل سعر: <b style="color:var(--pi)">${lo.name}</b><br>الفرق بينهم: <span class="num">${gap.toFixed(2)}%</span></div>`;
+  document.getElementById("exchanges").innerHTML = list.map(x => {
+    const tag = list.length > 1 && hi.name !== lo.name
+      ? (x === hi ? ' <span style="color:var(--up);font-size:11px">⬆ الأعلى</span>' : x === lo ? ' <span style="color:var(--pi);font-size:11px">⬇ الأقل</span>' : '')
+      : '';
+    return `<div class="row"><div>${x.name}${tag}<div class="mut">${x.pair}</div></div>
+      <div style="text-align:left"><div class="num">$${fmt(x.price, 4)}</div>
+      <div class="mut num">حجم: $${fmt(x.vol, 0)}</div></div></div>`;
+  }).join("");
 }
 
 // ===== Converter =====
@@ -168,6 +229,7 @@ async function refresh(){
   await Promise.allSettled([loadPi(), loadExchanges(), loadMarket()]);
   document.getElementById("updated").textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG");
 }
+renderWallet();
 refresh();
 setInterval(refresh, 120000);
 </script>
