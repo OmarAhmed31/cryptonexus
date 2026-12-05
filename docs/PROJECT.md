@@ -48,4 +48,4 @@ Status: ✅ done · 🟡 proposed (waiting for Omar) · ❌ rejected. Never re-p
 | 14 | 🐋 Whale moves: Pi on known exchange wallets (Pi Mainnet Horizon `api.mainnet.minepi.com`), 24h/7d net flow from 30-min cron snapshots in the Durable Object, big transfers ≥100k Pi (exchange↔exchange skipped). Exchange addresses from piscan.in/cex — known wallets only (OKX keeps most Pi elsewhere). `/api/whales`, cached 5 min | ✅ |
 | 17 | 📸 Share card: canvas image (Pi price, 24h, local price, whales total, optional wallet value) + share/copy/save, 8 languages | ✅ |
 | 15 | Real P2P street price of Pi in local currency (user reports) | 🟡 |
-| 16 | Pi calendar (unlocks, updates, deadlines) with reminders | 🟡 |
+| 16 | 📅 Pi calendar: `testnet/public/events.json` (served via `/api/events` with CORS) — News tab + next 2 on Home, countdown, .ics 'add to phone calendar' with 1-day alarm. Every event needs a source URL; unlock numbers are labeled as estimates (Pi publishes no official unlock schedule). Daily job should keep events.json current (remove past, add newly announced dates with sources) | ✅ |

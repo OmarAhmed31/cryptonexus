@@ -1,0 +1,44 @@
+{
+  "updated": "2026-12-05",
+  "note": "Edit this file to add/remove events. date = ISO day (UTC). approx = shown as a period, not a day. Every event needs a source URL.",
+  "events": [
+    {
+      "date": "2026-12-19", "type": "deadline",
+      "title": {"ar": "آخر ميعاد لاستلام دومينات .pi للفايزين في المزاد", "en": ".pi domain claim deadline for auction winners", "vi": "Hạn chót nhận tên miền .pi cho người thắng đấu giá", "id": "Batas klaim domain .pi bagi pemenang lelang", "fil": "Deadline ng pag-claim ng .pi domain para sa mga nanalo", "ko": ".pi 도메인 경매 낙찰자 수령 마감", "zh": ".pi 域名拍卖得主认领截止", "hi": ".pi डोमेन नीलामी विजेताओं के लिए क्लेम की आख़िरी तारीख़"},
+      "src": "https://minepi.com/blog/pi-domains-auction-concludes/"
+    },
+    {
+      "date": "2026-12-31", "approx": "month", "type": "unlock",
+      "title": {"ar": "فك تجميد Pi في ديسمبر (تقدير)", "en": "Pi unlocks in December (estimate)", "vi": "Pi được mở khóa trong tháng 12 (ước tính)", "id": "Pembukaan kunci Pi di Desember (perkiraan)", "fil": "Pag-unlock ng Pi sa Disyembre (tantya)", "ko": "12월 Pi 언락 (추정)", "zh": "12月 Pi 解锁（估计）", "hi": "दिसंबर में Pi अनलॉक (अनुमान)"},
+      "amount": 170000000,
+      "note": {"ar": "رقم تقديري من مصادر مجتمعية (PiScan)، وPi مش بتنشر جدول رسمي لفك التجميد", "en": "Community estimate (PiScan); Pi does not publish an official unlock schedule"},
+      "src": "https://www.gate.com/news/detail/12267628"
+    },
+    {
+      "date": "2027-01-05", "type": "deadline",
+      "title": {"ar": "آخر ميعاد لتسليم مشاريع هاكاثون Pi Next (جوايز 200 ألف دولار)", "en": "Pi Next Hackathon submission deadline ($200K prizes)", "vi": "Hạn nộp bài Pi Next Hackathon (giải 200.000 USD)", "id": "Batas pengumpulan Pi Next Hackathon (hadiah $200 ribu)", "fil": "Deadline ng pagsumite sa Pi Next Hackathon ($200K na premyo)", "ko": "Pi Next 해커톤 제출 마감 (상금 20만 달러)", "zh": "Pi Next 黑客松提交截止（奖金 20 万美元）", "hi": "Pi Next हैकाथॉन सबमिशन की आख़िरी तारीख़ ($200K इनाम)"},
+      "src": "https://www.hokanews.com/2026/11/pi-network-announces-200000-hackathon.html"
+    },
+    {
+      "date": "2027-02-20", "type": "event",
+      "title": {"ar": "الذكرى التانية لإطلاق الشبكة المفتوحة (Open Network)", "en": "2nd anniversary of Pi Open Network", "vi": "Kỷ niệm 2 năm Mạng Mở của Pi", "id": "Ulang tahun ke-2 Open Network Pi", "fil": "Ika-2 anibersaryo ng Pi Open Network", "ko": "Pi 오픈 네트워크 2주년", "zh": "Pi 开放网络两周年", "hi": "Pi ओपन नेटवर्क की दूसरी सालगिरह"},
+      "src": "https://crypto.news/pi-price-prediction-as-300k-tokens-exit-exchanges/"
+    },
+    {
+      "date": "2027-03-31", "approx": "quarter", "type": "launch",
+      "title": {"ar": "إطلاق DEX وAMM وLaunchpad على الـ Mainnet (الربع الأول 2027)", "en": "DEX, AMM and Launchpad on Mainnet (Q1 2027)", "vi": "DEX, AMM và Launchpad lên Mainnet (Q1 2027)", "id": "DEX, AMM dan Launchpad di Mainnet (Q1 2027)", "fil": "DEX, AMM at Launchpad sa Mainnet (Q1 2027)", "ko": "메인넷 DEX·AMM·런치패드 출시 (2027년 1분기)", "zh": "主网上线 DEX、AMM 和 Launchpad（2027年第一季度）", "hi": "मेननेट पर DEX, AMM और लॉन्चपैड (Q1 2027)"},
+      "note": {"ar": "معاد مبدئي أعلنته Pi في قمة الـ Ecosystem (17 نوفمبر 2026)", "en": "Tentative window announced at the Pi Ecosystem Summit (Nov 17, 2026)"},
+      "src": "https://bsc.news/post/pi-ecosystem-summit-recap"
+    },
+    {
+      "date": "2027-03-14", "type": "event",
+      "title": {"ar": "يوم Pi (Pi Day) — غالبًا فيه إعلانات كبيرة", "en": "Pi Day — usually brings big announcements", "vi": "Ngày Pi — thường có thông báo lớn", "id": "Pi Day — biasanya ada pengumuman besar", "fil": "Pi Day — kadalasang may malalaking anunsyo", "ko": "파이 데이 — 보통 큰 발표가 있음", "zh": "Pi Day——通常有重大公告", "hi": "Pi डे — अक्सर बड़ी घोषणाएँ होती हैं"},
+      "src": "https://minepi.com/blog/pi-day-2025/"
+    },
+    {
+      "date": "2027-06-28", "type": "event",
+      "title": {"ar": "يوم Pi التاني (Pi2Day)", "en": "Pi2Day", "vi": "Ngày Pi2Day", "id": "Pi2Day", "fil": "Pi2Day", "ko": "파이2데이 (Pi2Day)", "zh": "Pi2Day", "hi": "Pi2Day"},
+      "src": "https://minepi.com/blog/pi2day2025/"
+    }
+  ]
+}

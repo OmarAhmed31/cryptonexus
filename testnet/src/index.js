@@ -486,6 +486,10 @@ export default {
       if (url.pathname === "/api/reward" && request.method === "POST") return await reward(env, request);
       if (url.pathname === "/api/track" && request.method === "POST") return await track(env, request);
       if (url.pathname === "/api/admin" && request.method === "POST") return await admin(env, request);
+      if (url.pathname === "/api/events") {
+        const r = await env.ASSETS.fetch(new Request(new URL("/events.json", url)));
+        return new Response(r.body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=600", ...CORS } });
+      }
       if (url.pathname === "/api/whales") return await whales(env, ctx);
       if (url.pathname === "/api/newsdiag") return await newsDiag();
       if (url.pathname === "/api/news") return await news(ctx, url.searchParams.get("lang") || "ar", url.searchParams.get("topic"), url.searchParams.has("debug"));
