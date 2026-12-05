@@ -29,8 +29,10 @@
   <div class="card"><b>العداد:</b> <span id="count">...</span></div>
 
   <div class="card">
-    <b>الخطوة التانية:</b> افتح الأبليكيشن الأساسي <u>لوحده</u> — انسخ اللينك والصقه في خانة البحث فوق في Pi Browser، وسجّل دخول هناك كمان.
-    <button onclick="copyMain()" style="background:#7b3fe4;color:#fff;margin-top:10px">📋 انسخ لينك الأبليكيشن الأساسي</button>
+    <b>الخطوة التانية:</b> افتح الأبليكيشن الأساسي وسجّل دخول فيه كمان.
+    <button onclick="openMain()" style="margin-top:10px">🚀 افتح الأبليكيشن الأساسي</button>
+    <div style="font-size:13px;color:#9a8fb8;margin-top:6px">لو فتح ومسجّلش دخول: انسخ اللينك والصقه في خانة البحث فوق في Pi Browser</div>
+    <button onclick="copyMain()" style="background:#7b3fe4;color:#fff">📋 انسخ اللينك</button>
     <div id="copied" class="ok" style="min-height:24px"></div>
     <div style="direction:ltr;font-size:12px;color:#9a8fb8;word-break:break-all">https://cryptonexus.omar-ahmed151000.workers.dev</div>
   </div>
@@ -76,6 +78,11 @@ async function start() {
   }
 }
 
+function openMain() {
+  // a NEW tab starts a fresh Pi app context (same-tab navigation keeps the Testnet app and breaks sign-in)
+  const w = window.open("https://cryptonexus.omar-ahmed151000.workers.dev/?from=test", "_blank");
+  if (!w) copyMain();
+}
 async function copyMain() {
   const u = "https://cryptonexus.omar-ahmed151000.workers.dev";
   try { await navigator.clipboard.writeText(u); }
