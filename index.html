@@ -94,6 +94,11 @@
   </div>
 
   <div class="card">
+    <h2><span data-t="whales"></span><span class="link" onclick="go('market')" data-t="seeAll"></span></h2>
+    <div id="homeWhales"></div>
+  </div>
+
+  <div class="card">
     <h2><span data-t="myWallet"></span><span class="link" onclick="go('wallet')" data-t="open"></span></h2>
     <div id="homeWallet"></div>
   </div>
@@ -112,6 +117,10 @@
 <!-- ================= MARKET ================= -->
 <section class="page" id="p-market">
   <div class="ptitle" data-t="tabMarket"></div>
+  <div class="card" id="whaleCard">
+    <h2><span data-t="whales"></span></h2>
+    <div id="whales"></div>
+  </div>
   <div class="card">
     <h2><span data-t="piMove"></span></h2>
     <div class="tabs" id="rangeTabs">
@@ -257,6 +266,7 @@ ar: {
   streakN:"🔥 إنت داخل بقالك {n} أيام ورا بعض، ما تقطعش السلسلة!", totalDays:"إجمالي أيام حضورك: {n}",
   updated:"آخر تحديث:", footer:"CryptoNexus — أسعار ومعلومات فقط، مش توصيات بيع أو شرا.",
   src:"مصدر البيانات", privacy:"سياسة الخصوصية", terms:"شروط الاستخدام",
+  whales:"🐋 حركة الحيتان", whTotal:"Pi على محافظ المنصات", wh24:"آخر 24 ساعة", wh7:"آخر 7 أيام", whNetIn:"دخل المنصات صافي {amt}", whNetOut:"خرج من المنصات صافي {amt}", whMeanIn:"دخول Pi للمنصات غالبًا معناه إن فيه ناس بتجهّز تبيع", whMeanOut:"خروج Pi من المنصات غالبًا معناه إن فيه ناس بتسحب وتحتفظ", whCollect:"لسه بنسجّل الأرصدة — التغير هيظهر بعد ما يكمل يوم من التسجيل", whMoves:"آخر التحويلات الكبيرة (أكتر من {n} Pi)", whNoMoves:"مفيش تحويلات كبيرة في آخر 24 ساعة", whIn:"إيداع في {ex}", whOut:"سحب من {ex}", whPerEx:"رصيد كل منصة", whNote:"بنتابع المحافظ المعروفة للمنصات على بلوكتشين Pi مباشرة. بعض المنصات عندها محافظ تانية مش معروفة، فالأرقام دي للمحافظ المعروفة بس.", mU:" مليون", kU:" ألف",
   navNews:"الأخبار",
   tabHome:"الرئيسية", tabMarket:"السوق", tabMore:"المزيد", seeAll:"عرض الكل", seeChart:"عرض الرسم والتفاصيل", open:"فتح", allNews:"كل الأخبار", piNews:"أخبار Pi", showMore:"عرض أخبار أكتر", settings:"الإعدادات", language:"اللغة", currency:"العملة", walletEmpty:"سجّل رصيدك من Pi عشان تشوف قيمته كل يوم", addBalance:"أضف رصيدك",
 },
@@ -287,6 +297,7 @@ en: {
   streakN:"🔥 {n}-day streak — don't break it!", totalDays:"Total days: {n}",
   updated:"Last updated:", footer:"CryptoNexus — prices and information only, not buy or sell advice.",
   src:"Data source", privacy:"Privacy Policy", terms:"Terms of Service",
+  whales:"🐋 Whale moves", whTotal:"Pi on exchange wallets", wh24:"Last 24h", wh7:"Last 7 days", whNetIn:"Net {amt} moved into exchanges", whNetOut:"Net {amt} moved out of exchanges", whMeanIn:"Pi moving onto exchanges often means people are getting ready to sell", whMeanOut:"Pi leaving exchanges often means people are withdrawing to hold", whCollect:"Still recording balances — the change appears after one full day", whMoves:"Latest big transfers (over {n} Pi)", whNoMoves:"No big transfers in the last 24h", whIn:"Deposit to {ex}", whOut:"Withdrawal from {ex}", whPerEx:"Balance per exchange", whNote:"We track the known exchange wallets directly on the Pi blockchain. Some exchanges have other, unlabeled wallets, so these numbers cover known wallets only.", mU:"M", kU:"K",
   navNews:"News",
   tabHome:"Home", tabMarket:"Markets", tabMore:"More", seeAll:"See all", seeChart:"View chart & details", open:"Open", allNews:"All news", piNews:"Pi news", showMore:"Show more", settings:"Settings", language:"Language", currency:"Currency", walletEmpty:"Add your Pi balance to see its value every day", addBalance:"Add balance",
 },
@@ -317,6 +328,7 @@ vi: {
   streakN:"🔥 Chuỗi {n} ngày liên tiếp — đừng để đứt nhé!", totalDays:"Tổng số ngày: {n}",
   updated:"Cập nhật lúc:", footer:"CryptoNexus — chỉ cung cấp giá và thông tin, không phải khuyến nghị mua bán.",
   src:"Nguồn dữ liệu", privacy:"Chính sách quyền riêng tư", terms:"Điều khoản dịch vụ",
+  whales:"🐋 Biến động cá voi", whTotal:"Pi trên ví sàn", wh24:"24h qua", wh7:"7 ngày qua", whNetIn:"Ròng {amt} chuyển vào sàn", whNetOut:"Ròng {amt} rút khỏi sàn", whMeanIn:"Pi chuyển vào sàn thường có nghĩa là có người chuẩn bị bán", whMeanOut:"Pi rút khỏi sàn thường có nghĩa là có người rút về để nắm giữ", whCollect:"Đang ghi nhận số dư — thay đổi sẽ hiển thị sau một ngày", whMoves:"Giao dịch lớn gần đây (trên {n} Pi)", whNoMoves:"Không có giao dịch lớn trong 24h qua", whIn:"Nạp vào {ex}", whOut:"Rút từ {ex}", whPerEx:"Số dư từng sàn", whNote:"Chúng tôi theo dõi các ví sàn đã biết trực tiếp trên blockchain Pi. Một số sàn có ví khác chưa được gắn nhãn, nên số liệu chỉ gồm các ví đã biết.", mU:"M", kU:"K",
   navNews:"Tin tức",
   tabHome:"Trang chủ", tabMarket:"Thị trường", tabMore:"Thêm", seeAll:"Xem tất cả", seeChart:"Xem biểu đồ & chi tiết", open:"Mở", allNews:"Tất cả", piNews:"Tin Pi", showMore:"Xem thêm", settings:"Cài đặt", language:"Ngôn ngữ", currency:"Tiền tệ", walletEmpty:"Thêm số dư Pi để xem giá trị mỗi ngày", addBalance:"Thêm số dư",
 },
@@ -347,6 +359,7 @@ id: {
   streakN:"🔥 Streak {n} hari berturut-turut — jangan sampai putus!", totalDays:"Total hari: {n}",
   updated:"Terakhir diperbarui:", footer:"CryptoNexus — hanya harga dan informasi, bukan saran jual beli.",
   src:"Sumber data", privacy:"Kebijakan Privasi", terms:"Ketentuan Layanan",
+  whales:"🐋 Pergerakan paus", whTotal:"Pi di dompet bursa", wh24:"24 jam terakhir", wh7:"7 hari terakhir", whNetIn:"Bersih {amt} masuk ke bursa", whNetOut:"Bersih {amt} keluar dari bursa", whMeanIn:"Pi masuk ke bursa sering berarti orang bersiap menjual", whMeanOut:"Pi keluar dari bursa sering berarti orang menarik untuk disimpan", whCollect:"Masih merekam saldo — perubahan muncul setelah satu hari penuh", whMoves:"Transfer besar terbaru (di atas {n} Pi)", whNoMoves:"Tidak ada transfer besar dalam 24 jam", whIn:"Setor ke {ex}", whOut:"Tarik dari {ex}", whPerEx:"Saldo per bursa", whNote:"Kami memantau dompet bursa yang diketahui langsung di blockchain Pi. Beberapa bursa punya dompet lain yang belum dilabeli, jadi angka ini hanya dompet yang diketahui.", mU:"M", kU:"K",
   navNews:"Berita",
   tabHome:"Beranda", tabMarket:"Pasar", tabMore:"Lainnya", seeAll:"Lihat semua", seeChart:"Lihat grafik & detail", open:"Buka", allNews:"Semua berita", piNews:"Berita Pi", showMore:"Tampilkan lagi", settings:"Pengaturan", language:"Bahasa", currency:"Mata uang", walletEmpty:"Tambahkan saldo Pi untuk melihat nilainya setiap hari", addBalance:"Tambah saldo",
 },
@@ -377,6 +390,7 @@ fil: {
   streakN:"🔥 {n} araw na sunod-sunod — huwag mong putulin!", totalDays:"Kabuuang araw: {n}",
   updated:"Huling update:", footer:"CryptoNexus — presyo at impormasyon lang, hindi payo sa pagbili o pagbenta.",
   src:"Pinagmulan ng data", privacy:"Privacy Policy", terms:"Terms of Service",
+  whales:"🐋 Galaw ng mga whale", whTotal:"Pi sa mga exchange wallet", wh24:"Nakaraang 24 oras", wh7:"Nakaraang 7 araw", whNetIn:"Net {amt} pumasok sa mga exchange", whNetOut:"Net {amt} lumabas sa mga exchange", whMeanIn:"Kapag pumapasok ang Pi sa exchange, kadalasan may naghahandang magbenta", whMeanOut:"Kapag lumalabas ang Pi sa exchange, kadalasan may nagwi-withdraw para i-hold", whCollect:"Nire-record pa ang balanse — lalabas ang pagbabago pagkalipas ng isang araw", whMoves:"Pinakabagong malalaking transfer (higit {n} Pi)", whNoMoves:"Walang malaking transfer sa nakaraang 24 oras", whIn:"Deposit sa {ex}", whOut:"Withdrawal mula {ex}", whPerEx:"Balanse ng bawat exchange", whNote:"Sinusubaybayan namin ang mga kilalang exchange wallet direkta sa Pi blockchain. May ibang wallet ang ilang exchange na hindi pa kilala, kaya ang mga numerong ito ay para lang sa kilalang wallet.", mU:"M", kU:"K",
   navNews:"Balita",
   tabHome:"Home", tabMarket:"Market", tabMore:"Iba pa", seeAll:"Tingnan lahat", seeChart:"Tingnan ang chart at detalye", open:"Buksan", allNews:"Lahat ng balita", piNews:"Balita sa Pi", showMore:"Ipakita pa", settings:"Settings", language:"Wika", currency:"Currency", walletEmpty:"Idagdag ang Pi balance mo para makita ang halaga araw-araw", addBalance:"Magdagdag",
 },
@@ -407,6 +421,7 @@ ko: {
   streakN:"🔥 {n}일 연속 출석 중 — 기록을 이어가세요!", totalDays:"총 출석일: {n}",
   updated:"마지막 업데이트:", footer:"CryptoNexus — 가격과 정보만 제공하며 매수·매도 권유가 아닙니다.",
   src:"데이터 출처", privacy:"개인정보 처리방침", terms:"이용약관",
+  whales:"🐋 고래 동향", whTotal:"거래소 지갑의 Pi", wh24:"최근 24시간", wh7:"최근 7일", whNetIn:"순 {amt} 거래소로 유입", whNetOut:"순 {amt} 거래소에서 유출", whMeanIn:"Pi가 거래소로 들어가면 매도를 준비하는 경우가 많습니다", whMeanOut:"Pi가 거래소에서 빠져나가면 보유하려고 출금하는 경우가 많습니다", whCollect:"잔액 기록 중 — 하루가 지나면 변화가 표시됩니다", whMoves:"최근 대규모 이체 ({n} Pi 이상)", whNoMoves:"최근 24시간 대규모 이체 없음", whIn:"{ex} 입금", whOut:"{ex} 출금", whPerEx:"거래소별 잔액", whNote:"Pi 블록체인에서 알려진 거래소 지갑을 직접 추적합니다. 일부 거래소는 알려지지 않은 다른 지갑도 있어 이 수치는 알려진 지갑만 포함합니다.", mU:"M", kU:"K",
   navNews:"뉴스",
   tabHome:"홈", tabMarket:"시장", tabMore:"더보기", seeAll:"전체 보기", seeChart:"차트 및 상세 보기", open:"열기", allNews:"전체 뉴스", piNews:"Pi 뉴스", showMore:"더 보기", settings:"설정", language:"언어", currency:"통화", walletEmpty:"Pi 잔액을 추가하면 매일 가치를 볼 수 있어요", addBalance:"잔액 추가",
 },
@@ -437,6 +452,7 @@ zh: {
   streakN:"🔥 已连续 {n} 天——别断了！", totalDays:"累计天数：{n}",
   updated:"最后更新：", footer:"CryptoNexus — 仅提供价格与信息，不构成买卖建议。",
   src:"数据来源", privacy:"隐私政策", terms:"服务条款",
+  whales:"🐋 巨鲸动向", whTotal:"交易所钱包中的 Pi", wh24:"近24小时", wh7:"近7天", whNetIn:"净流入交易所 {amt}", whNetOut:"净流出交易所 {amt}", whMeanIn:"Pi 流入交易所通常意味着有人准备卖出", whMeanOut:"Pi 流出交易所通常意味着有人提币持有", whCollect:"正在记录余额——满一天后显示变化", whMoves:"最近的大额转账（超过 {n} Pi）", whNoMoves:"近24小时没有大额转账", whIn:"存入 {ex}", whOut:"从 {ex} 提出", whPerEx:"各交易所余额", whNote:"我们直接在 Pi 区块链上追踪已知的交易所钱包。部分交易所还有其他未标记的钱包，因此这些数字仅包括已知钱包。", mU:"M", kU:"K",
   navNews:"新闻",
   tabHome:"首页", tabMarket:"市场", tabMore:"更多", seeAll:"查看全部", seeChart:"查看图表和详情", open:"打开", allNews:"全部新闻", piNews:"Pi 新闻", showMore:"加载更多", settings:"设置", language:"语言", currency:"货币", walletEmpty:"添加你的 Pi 余额，每天查看它的价值", addBalance:"添加余额",
 },
@@ -467,6 +483,7 @@ hi: {
   streakN:"🔥 लगातार {n} दिन — स्ट्रीक मत तोड़िए!", totalDays:"कुल दिन: {n}",
   updated:"आख़िरी अपडेट:", footer:"CryptoNexus — सिर्फ़ कीमतें और जानकारी, खरीदने या बेचने की सलाह नहीं।",
   src:"डेटा स्रोत", privacy:"गोपनीयता नीति", terms:"सेवा की शर्तें",
+  whales:"🐋 व्हेल गतिविधि", whTotal:"एक्सचेंज वॉलेट में Pi", wh24:"पिछले 24 घंटे", wh7:"पिछले 7 दिन", whNetIn:"नेट {amt} एक्सचेंज में आए", whNetOut:"नेट {amt} एक्सचेंज से निकले", whMeanIn:"Pi का एक्सचेंज में जाना अक्सर बेचने की तैयारी का संकेत होता है", whMeanOut:"Pi का एक्सचेंज से निकलना अक्सर होल्ड करने के लिए निकासी का संकेत होता है", whCollect:"बैलेंस रिकॉर्ड हो रहे हैं — एक दिन बाद बदलाव दिखेगा", whMoves:"हाल के बड़े ट्रांसफ़र ({n} Pi से ज़्यादा)", whNoMoves:"पिछले 24 घंटे में कोई बड़ा ट्रांसफ़र नहीं", whIn:"{ex} में जमा", whOut:"{ex} से निकासी", whPerEx:"हर एक्सचेंज का बैलेंस", whNote:"हम Pi ब्लॉकचेन पर ज्ञात एक्सचेंज वॉलेट सीधे ट्रैक करते हैं। कुछ एक्सचेंज के दूसरे अज्ञात वॉलेट भी हैं, इसलिए ये आंकड़े सिर्फ़ ज्ञात वॉलेट के हैं।", mU:"M", kU:"K",
   navNews:"न्यूज़",
   tabHome:"होम", tabMarket:"बाज़ार", tabMore:"और", seeAll:"सब देखें", seeChart:"चार्ट और विवरण देखें", open:"खोलें", allNews:"सभी न्यूज़", piNews:"Pi न्यूज़", showMore:"और दिखाएँ", settings:"सेटिंग्स", language:"भाषा", currency:"करेंसी", walletEmpty:"अपना Pi बैलेंस जोड़ें और रोज़ उसकी वैल्यू देखें", addBalance:"बैलेंस जोड़ें",
 },
@@ -743,6 +760,53 @@ function saveHistory(){
     dir: diff >= 0 ? t("gained") : t("lost"), amt: money(Math.abs(diff), diff >= 0 ? "up" : "dn")});
 }
 
+
+// ===== 🐋 Whales (Pi on exchange wallets, from the Pi blockchain) =====
+let wh;
+const fmtPi = (v) => {
+  const a = Math.abs(v);
+  let n, u = "";
+  if (a >= 1e6) { n = (v / 1e6).toLocaleString("en-US", {maximumFractionDigits: a >= 1e8 ? 0 : 1}); u = t("mU"); }
+  else if (a >= 1e3) { n = (v / 1e3).toLocaleString("en-US", {maximumFractionDigits: 0}); u = t("kU"); }
+  else n = fmt(v, 0);
+  // number isolated as LTR, unit outside it -> reads correctly in Arabic and in LTR languages
+  return `<bdi style="font-variant-numeric:tabular-nums">${n}</bdi>${u}`;
+};
+async function loadWhales(){
+  try{ const d = await (await fetch(BACKEND + "/api/whales")).json(); wh = d.ok ? d : null; }
+  catch(e){ wh = null; }
+  renderWhales();
+}
+function whFlow(ch, label){
+  if(ch == null) return "";
+  const inn = ch > 0;
+  return `<div class="row"><span class="mut">${label}</span><span class="${inn ? "dn" : "up"}">${t(inn ? "whNetIn" : "whNetOut", {amt: `<b>${fmtPi(Math.abs(ch))}</b>`})}</span></div>`;
+}
+function whMoveRow(m){
+  const mins = Math.max(1, Math.round((Date.now() - m.t) / 60000));
+  const inn = m.dir === "in";
+  return `<div class="row"><div><span class="${inn ? "dn" : "up"}">${inn ? "⬇" : "⬆"}</span> ${t(inn ? "whIn" : "whOut", {ex: esc(m.ex)})}
+    <div class="mut">${t("ago", {x: dur(mins)})}</div></div><div class="end"><b>${fmtPi(m.amt)}</b> <span class="mut">Pi</span></div></div>`;
+}
+function renderWhales(){
+  const el = document.getElementById("whales"), home = document.getElementById("homeWhales");
+  if(wh === undefined){ el.innerHTML = home.innerHTML = `<div class="mut">${t("loading")}</div>`; return; }
+  if(!wh){ el.innerHTML = home.innerHTML = `<div class="mut">${t("unavail")}</div>`; return; }
+  const meaning = wh.ch24 == null ? `<div class="mut" style="margin-top:6px">${t("whCollect")}</div>`
+    : `<div class="mut" style="margin-top:6px">💡 ${t(wh.ch24 > 0 ? "whMeanIn" : "whMeanOut")}</div>`;
+  const head = `<div class="mut">${t("whTotal")}</div><div style="font-size:26px;font-weight:700">${fmtPi(wh.total)} <span style="font-size:15px;color:var(--mut)">Pi</span></div>`;
+  home.innerHTML = head + whFlow(wh.ch24, t("wh24")) + meaning +
+    (wh.moves.length ? `<div style="margin-top:8px">${whMoveRow(wh.moves[0])}</div>` : "");
+  el.innerHTML = head + whFlow(wh.ch24, t("wh24")) + whFlow(wh.ch7, t("wh7")) + meaning +
+    `<div class="mut" style="margin:14px 0 2px;font-weight:600;color:var(--txt)">${t("whMoves", {n: fmtPi(wh.bigMove)})}</div>` +
+    (wh.moves.length ? wh.moves.map(whMoveRow).join("") : `<div class="mut" style="padding:8px 0">${t("whNoMoves")}</div>`) +
+    `<div class="mut" style="margin:14px 0 2px;font-weight:600;color:var(--txt)">${t("whPerEx")}</div>` +
+    wh.per.map(x => `<div class="row"><span>${esc(x.name)}</span><span class="end"><b>${fmtPi(x.bal)}</b>` +
+      (x.ch24 != null && Math.abs(x.ch24) >= 1 ? ` <span class="${x.ch24 > 0 ? "dn" : "up"}" style="font-size:12px">${x.ch24 > 0 ? "+" : "−"}${fmtPi(Math.abs(x.ch24))}</span>` : "") +
+      `</span></div>`).join("") +
+    `<div class="mut" style="margin-top:12px;line-height:1.7">ℹ️ ${t("whNote")}</div>`;
+}
+
 // ===== Streak, leaderboard, news =====
 function showStreak(){
   const d = lastStreak; if(!d || !d.streak) return;
@@ -869,6 +933,7 @@ function rerenderAll(){
   renderPi(); convert(); renderWallet(); saveHistory(); renderChart(); renderSince();
   showStreak(); renderBoard(); renderExchanges(); renderMarket(); renderUpdated();
   renderHomeWallet(); renderHomeEx(); renderHomeChart(); if(newsItems !== undefined) renderNews();
+  renderWhales();
 }
 async function refresh(){
   await Promise.allSettled([loadPi(), loadExchanges(), loadMarket()]);
@@ -878,6 +943,8 @@ applyLang();
 rerenderAll();
 go(store.get("cn_tab") || "home");
 loadHomeChart();
+loadWhales();
+setInterval(loadWhales, 300000);
 login(true);
 loadChart();
 loadNews();

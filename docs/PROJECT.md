@@ -45,3 +45,6 @@ Status: ✅ done · 🟡 proposed (waiting for Omar) · ❌ rejected. Never re-p
 | 11 | Pi Ad Network (income) — needs real users first | 🟡 |
 | 12 | Paid price alert in Pi (A2U/U2A) | 🟡 |
 | 13 | Tabbed layout + eye-comfort theme + news per language | ✅ |
+| 14 | 🐋 Whale moves: Pi on known exchange wallets (Pi Mainnet Horizon `api.mainnet.minepi.com`), 24h/7d net flow from 30-min cron snapshots in the Durable Object, big transfers ≥100k Pi (exchange↔exchange skipped). Exchange addresses from piscan.in/cex — known wallets only (OKX keeps most Pi elsewhere). `/api/whales`, cached 5 min | ✅ |
+| 15 | Real P2P street price of Pi in local currency (user reports) | 🟡 |
+| 16 | Pi calendar (unlocks, updates, deadlines) with reminders | 🟡 |
