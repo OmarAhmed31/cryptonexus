@@ -700,7 +700,7 @@ function renderHomeWallet(){
   if(!pi.usd){ el.innerHTML = skel(3); return; }
   const now = a * pi.loc, diff = pi.chg != null ? now - now / (1 + pi.chg / 100) : null;
   el.innerHTML = `<div class="big" style="font-size:26px">${hideMine ? STARS + " " + curLabel() : moneyTxt(now)}</div>` +
-    (diff != null ? `<div style="margin-top:4px">${t("w24", {dir: diff >= 0 ? t("wUp") : t("wDown"), amt: M(money(Math.abs(diff), diff >= 0 ? "up" : "dn")), pct: chg(pi.chg)})}</div>` : "") +
+    (diff != null ? `<div style="margin-top:4px">${t("w24", {dir: diff >= 0 ? t("wUp") : t("wDown"), amt: hideMine ? chg(pi.chg) : money(Math.abs(diff), diff >= 0 ? "up" : "dn"), pct: hideMine ? "" : chg(pi.chg)})}</div>` : "") +
     (typeof chainData !== "undefined" && chainData && chainData.unlocks.length ? `<div style="margin-top:6px">${chainNextLine(chainData)}</div>` : "");
 }
 function renderHomeEx(){
@@ -831,7 +831,7 @@ function renderWallet(){
   if(pi.chg != null){
     const now = a * pi.loc, diff = now - now / (1 + pi.chg / 100);
     document.getElementById("wChg").innerHTML =
-      t("w24", {dir: diff >= 0 ? t("wUp") : t("wDown"), amt: M(money(Math.abs(diff), diff >= 0 ? "up" : "dn")), pct: chg(pi.chg)});
+      t("w24", {dir: diff >= 0 ? t("wUp") : t("wDown"), amt: hideMine ? chg(pi.chg) : money(Math.abs(diff), diff >= 0 ? "up" : "dn"), pct: hideMine ? "" : chg(pi.chg)});
   }
 }
 
@@ -896,7 +896,7 @@ function renderSince(){
   if(!sinceData) return;
   const s = sinceData, a = getAmt();
   let txt = t("since", {when: dur(s.mins), dir: s.c >= 0 ? t("pUp") : t("pDown"), pct: chg(s.c)});
-  if(a && s.diff != null){
+  if(a && s.diff != null && !hideMine){
     const d = a * s.diff;
     txt += t("sinceW", {dir: d >= 0 ? t("gained").toLowerCase() : t("lost").toLowerCase(), amt: `<b>${M(money(Math.abs(d), d >= 0 ? "up" : "dn"))}</b>`});
   }
@@ -926,7 +926,7 @@ function saveHistory(){
   const diff = vals[vals.length - 1] - vals[0];
   drawLine("wHist", vals, diff >= 0 ? "#3cc488" : "#ef6b73");
   document.getElementById("wHistInfo").innerHTML = t("histFrom", {from: keys[0], n: vals.length,
-    dir: diff >= 0 ? t("gained") : t("lost"), amt: M(money(Math.abs(diff), diff >= 0 ? "up" : "dn"))});
+    dir: diff >= 0 ? t("gained") : t("lost"), amt: hideMine ? chg(diff / vals[0] * 100) : money(Math.abs(diff), diff >= 0 ? "up" : "dn")});
 }
 
 
