@@ -125,7 +125,7 @@
   </div>
 
   <div class="card tap" onclick="go('wallet')">
-    <h2><span><span data-t="myWallet"></span><span class="q" onclick="tip(event,'hWallet')">?</span></span><span class="link" data-t="open"></span></h2>
+    <h2><span><span data-t="myWallet"></span><span class="q" onclick="tip(event,'hWallet')">?</span><span class="q eye" onclick="toggleMine(event)" style="font-size:13px">👁</span></span><span class="link" data-t="open"></span></h2>
     <div id="homeWallet"></div>
   </div>
 
@@ -182,7 +182,7 @@
 
 <!-- ================= WALLET ================= -->
 <section class="page" id="p-wallet">
-  <div class="ptitle"><span data-t="myWallet"></span><span class="q" onclick="tip(event,'hWallet')">?</span></div>
+  <div class="ptitle"><span data-t="myWallet"></span><span class="q" onclick="tip(event,'hWallet')">?</span><span class="q eye" onclick="toggleMine(event)" style="font-size:13px">👁</span></div>
   <div class="card">
     <div id="walletView" style="display:none">
       <div class="big" id="wLoc">...</div>
@@ -699,8 +699,8 @@ function renderHomeWallet(){
   }
   if(!pi.usd){ el.innerHTML = skel(3); return; }
   const now = a * pi.loc, diff = pi.chg != null ? now - now / (1 + pi.chg / 100) : null;
-  el.innerHTML = `<div class="big" style="font-size:26px">${moneyTxt(now)}</div>` +
-    (diff != null ? `<div style="margin-top:4px">${t("w24", {dir: diff >= 0 ? t("wUp") : t("wDown"), amt: money(Math.abs(diff), diff >= 0 ? "up" : "dn"), pct: chg(pi.chg)})}</div>` : "") +
+  el.innerHTML = `<div class="big" style="font-size:26px">${hideMine ? STARS + " " + curLabel() : moneyTxt(now)}</div>` +
+    (diff != null ? `<div style="margin-top:4px">${t("w24", {dir: diff >= 0 ? t("wUp") : t("wDown"), amt: M(money(Math.abs(diff), diff >= 0 ? "up" : "dn")), pct: chg(pi.chg)})}</div>` : "") +
     (typeof chainData !== "undefined" && chainData && chainData.unlocks.length ? `<div style="margin-top:6px">${chainNextLine(chainData)}</div>` : "");
 }
 function renderHomeEx(){
@@ -723,6 +723,16 @@ const chg = c => c == null ? "" : `<span class="${c >= 0 ? "up" : "dn"} num">${c
 const curLabel = () => (LANG === "ar" && CUR[CURC].ar) ? CUR[CURC].ar : CUR[CURC].sym;
 // number isolated as LTR, currency word outside it -> "5.44 جنيه" reads correctly in Arabic too
 const money = (v, cls = "") => `<span class="${cls}" style="white-space:nowrap"><bdi class="num">${fmt(v, CUR[CURC].dec)}</bdi> ${curLabel()}</span>`;
+// 👁 hide my own amounts (wallet value, balance, gains, unlocks) — market numbers stay visible
+let hideMine = store.get("cn_hide") === "1";
+const STARS = "✱✱✱✱";
+const M = html => hideMine ? `<span class="mut" style="letter-spacing:1px">${STARS}</span>` : html;
+function toggleMine(ev){
+  if(ev) ev.stopPropagation();
+  hideMine = !hideMine; store.set("cn_hide", hideMine ? "1" : "0");
+  renderWallet(); renderHomeWallet(); renderSince(); saveHistory(); renderChain(); renderSummary(); eyeIcons();
+}
+function eyeIcons(){ document.querySelectorAll(".eye").forEach(e => e.textContent = hideMine ? "🙈" : "👁"); }
 const moneyTxt = v => `${fmt(v, CUR[CURC].dec)} ${curLabel()}`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 // ---- smooth loading: grey placeholders, friendly error with retry, last data saved on the phone ----
@@ -814,14 +824,14 @@ function renderWallet(){
   if(!a) return;
   document.getElementById("walletEdit").style.display = "none";
   document.getElementById("walletView").style.display = "block";
-  document.getElementById("wAmt").textContent = fmt(a, 4);
+  document.getElementById("wAmt").textContent = hideMine ? STARS : fmt(a, 4);
   if(!pi.usd) return;
-  document.getElementById("wLoc").textContent = moneyTxt(a * pi.loc);
-  document.getElementById("wUsd").textContent = CURC === "usd" ? "" : "≈ $" + fmt(a * pi.usd, 2);
+  document.getElementById("wLoc").textContent = hideMine ? STARS + " " + curLabel() : moneyTxt(a * pi.loc);
+  document.getElementById("wUsd").textContent = CURC === "usd" || hideMine ? "" : "≈ $" + fmt(a * pi.usd, 2);
   if(pi.chg != null){
     const now = a * pi.loc, diff = now - now / (1 + pi.chg / 100);
     document.getElementById("wChg").innerHTML =
-      t("w24", {dir: diff >= 0 ? t("wUp") : t("wDown"), amt: money(Math.abs(diff), diff >= 0 ? "up" : "dn"), pct: chg(pi.chg)});
+      t("w24", {dir: diff >= 0 ? t("wUp") : t("wDown"), amt: M(money(Math.abs(diff), diff >= 0 ? "up" : "dn")), pct: chg(pi.chg)});
   }
 }
 
@@ -888,7 +898,7 @@ function renderSince(){
   let txt = t("since", {when: dur(s.mins), dir: s.c >= 0 ? t("pUp") : t("pDown"), pct: chg(s.c)});
   if(a && s.diff != null){
     const d = a * s.diff;
-    txt += t("sinceW", {dir: d >= 0 ? t("gained").toLowerCase() : t("lost").toLowerCase(), amt: `<b>${money(Math.abs(d), d >= 0 ? "up" : "dn")}</b>`});
+    txt += t("sinceW", {dir: d >= 0 ? t("gained").toLowerCase() : t("lost").toLowerCase(), amt: `<b>${M(money(Math.abs(d), d >= 0 ? "up" : "dn"))}</b>`});
   }
   document.getElementById("sinceText").innerHTML = txt;
   document.getElementById("sinceCard").style.display = "block";
@@ -916,7 +926,7 @@ function saveHistory(){
   const diff = vals[vals.length - 1] - vals[0];
   drawLine("wHist", vals, diff >= 0 ? "#3cc488" : "#ef6b73");
   document.getElementById("wHistInfo").innerHTML = t("histFrom", {from: keys[0], n: vals.length,
-    dir: diff >= 0 ? t("gained") : t("lost"), amt: money(Math.abs(diff), diff >= 0 ? "up" : "dn")});
+    dir: diff >= 0 ? t("gained") : t("lost"), amt: M(money(Math.abs(diff), diff >= 0 ? "up" : "dn"))});
 }
 
 
@@ -1345,7 +1355,7 @@ function chainUse(){
 function chainNextLine(d){
   if(!d || !d.unlocks.length) return "";
   const u = d.unlocks[0], n = daysTo(u.date);
-  return n <= 0 ? t("chainToday", {amt: `<b>${piAmt(u.amt)}</b>`}) : t("chainNext", {d: `<b>${dur(n * 1440)}</b>`, amt: `<b>${piAmt(u.amt)}</b>`});
+  return n <= 0 ? t("chainToday", {amt: `<b>${M(piAmt(u.amt))}</b>`}) : t("chainNext", {d: `<b>${dur(n * 1440)}</b>`, amt: `<b>${M(piAmt(u.amt))}</b>`});
 }
 function renderChain(){
   const el = document.getElementById("chain"); if(!el) return;
@@ -1366,13 +1376,13 @@ function renderChain(){
       <div style="display:flex;gap:8px;margin-top:10px"><button class="btn2" style="margin:0" onclick="loadChain()">${t("chainRefresh")}</button><button class="btn2" style="margin:0" onclick="chainChange()">${t("chainChange")}</button></div>`;
     return;
   }
-  const row = (k, v) => `<div class="row"><span>${k}</span><span class="end"><b>${piAmt(v)}</b> <span class="mut">Pi</span></span></div>`;
+  const row = (k, v) => `<div class="row"><span>${k}</span><span class="end"><b>${M(piAmt(v))}</b> <span class="mut">Pi</span></span></div>`;
   const list = d.unlocks.slice(0, 6).map(u => {
     const dt = new Date(u.date + "T12:00:00Z").toLocaleDateString(LANGS[LANG].locale + "-u-nu-latn", {day: "numeric", month: "short", year: "numeric"});
-    return `<div class="row" style="padding:7px 0"><span class="mut">${dt}</span><span class="end"><b>${piAmt(u.amt)}</b> <span class="mut">Pi</span></span></div>`;
+    return `<div class="row" style="padding:7px 0"><span class="mut">${dt}</span><span class="end"><b>${M(piAmt(u.amt))}</b> <span class="mut">Pi</span></span></div>`;
   }).join("");
   const more = d.unlockCount - Math.min(6, d.unlocks.length);
-  el.innerHTML = `<div class="mut" style="direction:ltr;text-align:${LANGS[LANG].dir === "rtl" ? "right" : "left"}">${shortAddr(a)}</div>
+  el.innerHTML = `<div class="mut" style="direction:ltr;text-align:${LANGS[LANG].dir === "rtl" ? "right" : "left"}">${hideMine ? STARS : shortAddr(a)}</div>
     ${row(t("chainBal"), d.balance)}${row(t("chainLocked"), d.locked)}${d.claimNow > 0 ? row(t("chainClaim"), d.claimNow) : ""}
     <div style="margin:10px 0;font-size:15px">${d.unlocks.length ? chainNextLine(d) : `<span class="mut">${t("chainNoLock")}</span>`}</div>
     ${list ? `<div class="mut" style="font-weight:600;color:var(--txt);margin-top:6px">${t("chainList")}</div>${list}` : ""}
@@ -1476,6 +1486,7 @@ async function refresh(){
   const ch = cache.get("chain"); if(ch && ch.d.addr === chainAddr()) chainData = ch.d;
 })();
 applyLang();
+eyeIcons();
 rerenderAll();
 renderCal();
 welcomeMaybe();
