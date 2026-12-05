@@ -6,34 +6,65 @@
 <title>CryptoNexus</title>
 <script src="https://sdk.minepi.com/pi-sdk.js"></script>
 <style>
-  :root{--bg:#0f0b1a;--card:#1a1428;--line:#2c2342;--txt:#eee8ff;--mut:#9a8fb8;--pi:#f5a623;--pur:#7b3fe4;--up:#22c55e;--dn:#ef4444}
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--txt);font-family:Tahoma,"Segoe UI","Noto Sans",sans-serif;font-size:15px;padding-bottom:30px}
-  header{background:linear-gradient(135deg,var(--pur),#4b1fa0);padding:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-  .logo{font-weight:bold;font-size:20px}.logo span{color:var(--pi)}
-  .sub{font-size:12px;opacity:.85}
-  #loginBtn{background:var(--pi);color:#000;border:0;border-radius:20px;padding:8px 14px;font-weight:bold;font-family:inherit}
-  #user{font-size:13px;color:var(--pi);font-weight:bold}
-  .settings{display:flex;gap:8px;padding:8px 12px 0;max-width:700px;margin:auto}
-  .settings select{flex:1;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:7px;font-family:inherit;font-size:13px}
-  main{padding:12px;max-width:700px;margin:auto}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
-  h2{font-size:16px;margin-bottom:10px;color:var(--pi)}
-  .big{font-size:30px;font-weight:bold;direction:ltr}
+  :root{
+    --bg:#100e17; --card:#1a1724; --card2:#211d2d; --line:#2a2538;
+    --txt:#e7e3ef; --mut:#9a93ab; --pi:#e3a63f; --pur:#7d5cf0;
+    --up:#3cc488; --dn:#ef6b73; --r:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--txt);font-family:"Segoe UI",Tahoma,"Noto Sans","Noto Sans Arabic",sans-serif;
+       font-size:15px;line-height:1.6;padding-bottom:84px;-webkit-font-smoothing:antialiased}
+  header{position:sticky;top:0;z-index:5;background:rgba(16,14,23,.92);backdrop-filter:blur(10px);
+         border-bottom:1px solid var(--line);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .logo{font-weight:700;font-size:19px;letter-spacing:.2px}.logo span{color:var(--pi)}
+  .sub{font-size:11.5px;color:var(--mut)}
+  #loginBtn{background:var(--pi);color:#1a1300;border:0;border-radius:999px;padding:8px 14px;font-weight:700;font-family:inherit;font-size:13px}
+  #user{font-size:13px;color:var(--pi);font-weight:600}
+  main{padding:14px 14px 0;max-width:640px;margin:auto}
+  .page{display:none;animation:fade .18s ease}
+  .page.on{display:block}
+  @keyframes fade{from{opacity:.4}to{opacity:1}}
+  .ptitle{font-size:20px;font-weight:700;margin:4px 2px 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+  h2{font-size:15px;font-weight:700;margin-bottom:10px;color:var(--txt);display:flex;justify-content:space-between;align-items:center}
+  h2 .link{font-size:12.5px;font-weight:600;color:var(--pi);cursor:pointer}
+  .big{font-size:32px;font-weight:700;direction:ltr;letter-spacing:.3px}
   [dir=rtl] .big{text-align:right}[dir=ltr] .big{text-align:left}
   [dir=rtl] .end{text-align:left}[dir=ltr] .end{text-align:right}
-  .row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);gap:10px}
   .row:last-child{border-bottom:0}
-  .num{direction:ltr;unicode-bidi:isolate;font-family:monospace;font-size:14px}
-  .up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut);font-size:12px}
+  .num{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;font-size:14px}
+  .up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut);font-size:12.5px}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
+  .pill.up{background:rgba(60,196,136,.12)}.pill.dn{background:rgba(239,107,115,.12)}
   .conv{display:flex;gap:8px;flex-wrap:wrap}
-  .conv input,.conv select{flex:1;min-width:100px;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px;font-family:inherit}
-  .res{margin-top:10px;line-height:1.9}
-  .tabs{display:flex;gap:6px;margin-bottom:10px}
-  .tabs button{flex:1;background:var(--bg);color:var(--mut);border:1px solid var(--line);border-radius:10px;padding:8px 4px;font-family:inherit;font-size:13px}
-  .tabs button.on{background:var(--pur);color:#fff;border-color:var(--pur)}
-  .btn{background:var(--pi);color:#000;border:0;border-radius:10px;padding:10px 16px;font-weight:bold;font-family:inherit}
-  footer{text-align:center;color:var(--mut);font-size:11px;padding:10px;line-height:1.8}
+  .conv input,.conv select,.sel{flex:1;min-width:100px;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:11px;font-size:16px;font-family:inherit}
+  .res{margin-top:12px;line-height:2}
+  .tabs{display:flex;gap:6px;margin-bottom:12px;background:var(--bg);padding:4px;border-radius:12px}
+  .tabs button{flex:1;background:transparent;color:var(--mut);border:0;border-radius:9px;padding:8px 4px;font-family:inherit;font-size:13px;font-weight:600}
+  .tabs button.on{background:var(--card2);color:var(--txt);box-shadow:0 1px 0 rgba(255,255,255,.04)}
+  .btn{background:var(--pi);color:#1a1300;border:0;border-radius:12px;padding:11px 18px;font-weight:700;font-family:inherit}
+  .btn2{display:block;width:100%;background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:11px;font-family:inherit;font-weight:600;margin-top:10px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .mini{background:var(--card2);border-radius:12px;padding:12px}
+  .mini b{display:block;font-size:15px;margin-top:2px}
+  .news-item{display:block;text-decoration:none;color:var(--txt);padding:13px 0;border-bottom:1px solid var(--line)}
+  .news-item:last-child{border-bottom:0}
+  .news-item .t{font-size:15px;line-height:1.65;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .news-item .m{color:var(--mut);font-size:12px;margin-top:4px}
+  .chips{display:flex;gap:8px;margin-bottom:12px}
+  .chips button{background:var(--card);color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-family:inherit;font-size:13px;font-weight:600}
+  .chips button.on{background:var(--pi);color:#1a1300;border-color:var(--pi)}
+  .setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0}
+  .setrow .sel{flex:0 0 58%;font-size:14px;padding:9px}
+  nav.bar{position:fixed;bottom:0;left:0;right:0;z-index:6;background:rgba(22,19,31,.96);backdrop-filter:blur(10px);
+          border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  nav.bar button{flex:1;background:none;border:0;color:var(--mut);font-family:inherit;font-size:11.5px;font-weight:600;padding:6px 2px;border-radius:12px}
+  nav.bar button .i{display:block;font-size:20px;line-height:1.2;filter:grayscale(1);opacity:.75}
+  nav.bar button.on{color:var(--pi)}
+  nav.bar button.on .i{filter:none;opacity:1}
+  footer{text-align:center;color:var(--mut);font-size:11.5px;padding:6px 10px 14px;line-height:1.9}
   footer a{color:var(--mut)}
 </style>
 </head>
@@ -43,78 +74,64 @@
   <div><button id="loginBtn" onclick="login()" data-t="login"></button><div id="user"></div></div>
 </header>
 
-<div class="settings">
-  <select id="langSel" onchange="setLang(this.value)" aria-label="Language"></select>
-  <select id="curSel" onchange="setCur(this.value)" aria-label="Currency"></select>
-</div>
-
 <main>
+<!-- ================= HOME ================= -->
+<section class="page on" id="p-home">
   <div class="card" id="streakCard" style="display:none;text-align:center">
-    <div id="streakText" style="font-size:16px;line-height:1.8"></div>
+    <div id="streakText" style="font-size:15px;line-height:1.8"></div>
   </div>
-
-  <div class="card" id="sinceCard" style="display:none;border-color:var(--pi)">
+  <div class="card" id="sinceCard" style="display:none;border-color:rgba(227,166,63,.45)">
     <div id="sinceText" style="line-height:1.9"></div>
   </div>
 
   <div class="card">
-    <h2 data-t="piNow"></h2>
+    <h2><span data-t="piNow"></span></h2>
     <div class="big" id="piUsd">...</div>
     <div class="mut" id="piLoc"></div>
-    <div id="piChg"></div>
+    <div id="piChg" style="margin-top:4px"></div>
+    <div id="homeChart" style="height:70px;margin-top:10px"></div>
+    <button class="btn2" onclick="go('market')" data-t="seeChart"></button>
   </div>
 
   <div class="card">
-    <h2 data-t="piMove"></h2>
+    <h2><span data-t="myWallet"></span><span class="link" onclick="go('wallet')" data-t="open"></span></h2>
+    <div id="homeWallet"></div>
+  </div>
+
+  <div class="card">
+    <h2><span data-t="exchanges"></span><span class="link" onclick="go('market')" data-t="seeAll"></span></h2>
+    <div class="grid2" id="homeEx"></div>
+  </div>
+
+  <div class="card">
+    <h2><span data-t="news"></span><span class="link" onclick="go('news')" data-t="seeAll"></span></h2>
+    <div id="homeNews"></div>
+  </div>
+</section>
+
+<!-- ================= MARKET ================= -->
+<section class="page" id="p-market">
+  <div class="ptitle" data-t="tabMarket"></div>
+  <div class="card">
+    <h2><span data-t="piMove"></span></h2>
     <div class="tabs" id="rangeTabs">
       <button onclick="setRange(1,this)" data-t="r1"></button>
       <button class="on" onclick="setRange(7,this)" data-t="r7"></button>
       <button onclick="setRange(30,this)" data-t="r30"></button>
       <button onclick="setRange(365,this)" data-t="r365"></button>
     </div>
-    <div id="chart" style="height:170px"></div>
-    <div id="chartInfo" class="mut" style="margin-top:6px;line-height:1.8"></div>
+    <div id="chart" style="height:180px"></div>
+    <div id="chartInfo" class="mut" style="margin-top:8px;line-height:1.8"></div>
   </div>
 
   <div class="card">
-    <h2 data-t="myWallet"></h2>
-    <div id="walletView" style="display:none">
-      <div class="big" id="wLoc">...</div>
-      <div class="mut" id="wUsd"></div>
-      <div id="wChg" style="margin-top:6px"></div>
-      <div class="mut" style="margin-top:8px"><span data-t="balance"></span> <span id="wAmt" class="num"></span> Pi · <a href="#" onclick="editWallet();return false" style="color:var(--pi)" data-t="edit"></a></div>
-      <div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
-        <div class="mut" style="margin-bottom:6px" data-t="histTitle"></div>
-        <div id="wHist" style="height:110px"></div>
-        <div id="wHistInfo" class="mut" style="margin-top:4px"></div>
-      </div>
-    </div>
-    <div id="walletEdit">
-      <div class="mut" style="margin-bottom:8px" data-t="walletHint"></div>
-      <div class="conv">
-        <input type="number" id="wInput" min="0" data-tp="eg">
-        <button class="btn" onclick="saveWallet()" data-t="save"></button>
-      </div>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2 data-t="exchanges"></h2>
-    <div id="spread" style="margin-bottom:8px"></div>
+    <h2><span data-t="exchanges"></span></h2>
+    <div id="spread" style="margin-bottom:6px"></div>
     <div id="exchanges"></div>
   </div>
 
   <div class="card">
-    <h2 data-t="converter"></h2>
-    <div class="conv">
-      <input type="number" id="amt" value="1" min="0" oninput="convert()">
-      <select id="from" onchange="convert()"></select>
-    </div>
-    <div class="res" id="convRes"></div>
-  </div>
-
-  <div class="card">
-    <h2 data-t="market"></h2>
+    <h2><span data-t="market"></span></h2>
     <div class="tabs" id="marketTabs">
       <button class="on" onclick="tab('top',this)" data-t="top"></button>
       <button onclick="tab('gain',this)" data-t="gainers"></button>
@@ -122,26 +139,81 @@
     </div>
     <div id="market"></div>
   </div>
+</section>
 
+<!-- ================= WALLET ================= -->
+<section class="page" id="p-wallet">
+  <div class="ptitle" data-t="myWallet"></div>
   <div class="card">
-    <h2 data-t="news"></h2>
-    <div id="news"></div>
+    <div id="walletView" style="display:none">
+      <div class="big" id="wLoc">...</div>
+      <div class="mut" id="wUsd"></div>
+      <div id="wChg" style="margin-top:6px"></div>
+      <div class="mut" style="margin-top:8px"><span data-t="balance"></span> <span id="wAmt" class="num"></span> Pi · <a href="#" onclick="editWallet();return false" style="color:var(--pi)" data-t="edit"></a></div>
+    </div>
+    <div id="walletEdit">
+      <div class="mut" style="margin-bottom:10px" data-t="walletHint"></div>
+      <div class="conv">
+        <input type="number" id="wInput" min="0" data-tp="eg">
+        <button class="btn" onclick="saveWallet()" data-t="save"></button>
+      </div>
+    </div>
   </div>
-
+  <div class="card" id="histCard" style="display:none">
+    <h2><span data-t="histTitle"></span></h2>
+    <div id="wHist" style="height:130px"></div>
+    <div id="wHistInfo" class="mut" style="margin-top:6px"></div>
+  </div>
   <div class="card">
-    <h2 data-t="board"></h2>
+    <h2><span data-t="converter"></span></h2>
+    <div class="conv">
+      <input type="number" id="amt" value="1" min="0" oninput="convert()">
+      <select id="from" onchange="convert()"></select>
+    </div>
+    <div class="res" id="convRes"></div>
+  </div>
+</section>
+
+<!-- ================= NEWS ================= -->
+<section class="page" id="p-news">
+  <div class="ptitle" data-t="news"></div>
+  <div class="chips">
+    <button class="on" id="chipAll" onclick="setTopic('all')" data-t="allNews"></button>
+    <button id="chipPi" onclick="setTopic('pi')" data-t="piNews"></button>
+  </div>
+  <div class="card" style="padding-top:4px;padding-bottom:4px"><div id="news"></div></div>
+  <button class="btn2" id="moreNews" style="display:none;margin-bottom:14px" onclick="moreNews()" data-t="showMore"></button>
+</section>
+
+<!-- ================= MORE ================= -->
+<section class="page" id="p-more">
+  <div class="ptitle" data-t="tabMore"></div>
+  <div class="card">
+    <h2><span data-t="board"></span></h2>
     <div class="mut" style="margin-bottom:6px" data-t="boardHint"></div>
     <div id="board"></div>
   </div>
-
-  <div class="mut" id="updated" style="text-align:center"></div>
+  <div class="card">
+    <h2><span data-t="settings"></span></h2>
+    <div class="setrow"><span data-t="language"></span><select class="sel" id="langSel" onchange="setLang(this.value)"></select></div>
+    <div class="setrow"><span data-t="currency"></span><select class="sel" id="curSel" onchange="setCur(this.value)"></select></div>
+  </div>
+  <footer>
+    <span data-t="footer"></span><br>
+    <span data-t="src"></span>: CoinGecko<br>
+    <a href="privacy.html" data-t="privacy"></a> · <a href="terms.html" data-t="terms"></a><br>
+    <span id="updated"></span>
+  </footer>
+</section>
 </main>
 
-<footer>
-  <span data-t="footer"></span><br>
-  <span data-t="src"></span>: CoinGecko<br>
-  <a href="privacy.html" data-t="privacy"></a> · <a href="terms.html" data-t="terms"></a>
-</footer>
+<nav class="bar">
+  <button data-go="home" onclick="go('home')" class="on"><span class="i">🏠</span><span data-t="tabHome"></span></button>
+  <button data-go="market" onclick="go('market')"><span class="i">📊</span><span data-t="tabMarket"></span></button>
+  <button data-go="wallet" onclick="go('wallet')"><span class="i">👛</span><span data-t="myWallet"></span></button>
+  <button data-go="news" onclick="go('news')"><span class="i">📰</span><span data-t="navNews"></span></button>
+  <button data-go="more" onclick="go('more')"><span class="i">☰</span><span data-t="tabMore"></span></button>
+</nav>
 
 <script>
 // =====================================================================
@@ -185,6 +257,8 @@ ar: {
   streakN:"🔥 إنت داخل بقالك {n} أيام ورا بعض، ما تقطعش السلسلة!", totalDays:"إجمالي أيام حضورك: {n}",
   updated:"آخر تحديث:", footer:"CryptoNexus — أسعار ومعلومات فقط، مش توصيات بيع أو شرا.",
   src:"مصدر البيانات", privacy:"سياسة الخصوصية", terms:"شروط الاستخدام",
+  navNews:"الأخبار",
+  tabHome:"الرئيسية", tabMarket:"السوق", tabMore:"المزيد", seeAll:"عرض الكل", seeChart:"عرض الرسم والتفاصيل", open:"فتح", allNews:"كل الأخبار", piNews:"أخبار Pi", showMore:"عرض أخبار أكتر", settings:"الإعدادات", language:"اللغة", currency:"العملة", walletEmpty:"سجّل رصيدك من Pi عشان تشوف قيمته كل يوم", addBalance:"أضف رصيدك",
 },
 en: {
   sub:"Your crypto hub", login:"Sign in with Pi", hello:"Hi @{n}",
@@ -213,6 +287,8 @@ en: {
   streakN:"🔥 {n}-day streak — don't break it!", totalDays:"Total days: {n}",
   updated:"Last updated:", footer:"CryptoNexus — prices and information only, not buy or sell advice.",
   src:"Data source", privacy:"Privacy Policy", terms:"Terms of Service",
+  navNews:"News",
+  tabHome:"Home", tabMarket:"Markets", tabMore:"More", seeAll:"See all", seeChart:"View chart & details", open:"Open", allNews:"All news", piNews:"Pi news", showMore:"Show more", settings:"Settings", language:"Language", currency:"Currency", walletEmpty:"Add your Pi balance to see its value every day", addBalance:"Add balance",
 },
 vi: {
   sub:"Trung tâm crypto của bạn", login:"Đăng nhập bằng Pi", hello:"Xin chào @{n}",
@@ -241,6 +317,8 @@ vi: {
   streakN:"🔥 Chuỗi {n} ngày liên tiếp — đừng để đứt nhé!", totalDays:"Tổng số ngày: {n}",
   updated:"Cập nhật lúc:", footer:"CryptoNexus — chỉ cung cấp giá và thông tin, không phải khuyến nghị mua bán.",
   src:"Nguồn dữ liệu", privacy:"Chính sách quyền riêng tư", terms:"Điều khoản dịch vụ",
+  navNews:"Tin tức",
+  tabHome:"Trang chủ", tabMarket:"Thị trường", tabMore:"Thêm", seeAll:"Xem tất cả", seeChart:"Xem biểu đồ & chi tiết", open:"Mở", allNews:"Tất cả", piNews:"Tin Pi", showMore:"Xem thêm", settings:"Cài đặt", language:"Ngôn ngữ", currency:"Tiền tệ", walletEmpty:"Thêm số dư Pi để xem giá trị mỗi ngày", addBalance:"Thêm số dư",
 },
 id: {
   sub:"Pusat kripto Anda", login:"Masuk dengan Pi", hello:"Halo @{n}",
@@ -269,6 +347,8 @@ id: {
   streakN:"🔥 Streak {n} hari berturut-turut — jangan sampai putus!", totalDays:"Total hari: {n}",
   updated:"Terakhir diperbarui:", footer:"CryptoNexus — hanya harga dan informasi, bukan saran jual beli.",
   src:"Sumber data", privacy:"Kebijakan Privasi", terms:"Ketentuan Layanan",
+  navNews:"Berita",
+  tabHome:"Beranda", tabMarket:"Pasar", tabMore:"Lainnya", seeAll:"Lihat semua", seeChart:"Lihat grafik & detail", open:"Buka", allNews:"Semua berita", piNews:"Berita Pi", showMore:"Tampilkan lagi", settings:"Pengaturan", language:"Bahasa", currency:"Mata uang", walletEmpty:"Tambahkan saldo Pi untuk melihat nilainya setiap hari", addBalance:"Tambah saldo",
 },
 fil: {
   sub:"Ang iyong crypto hub", login:"Mag-sign in gamit ang Pi", hello:"Kumusta @{n}",
@@ -297,6 +377,8 @@ fil: {
   streakN:"🔥 {n} araw na sunod-sunod — huwag mong putulin!", totalDays:"Kabuuang araw: {n}",
   updated:"Huling update:", footer:"CryptoNexus — presyo at impormasyon lang, hindi payo sa pagbili o pagbenta.",
   src:"Pinagmulan ng data", privacy:"Privacy Policy", terms:"Terms of Service",
+  navNews:"Balita",
+  tabHome:"Home", tabMarket:"Market", tabMore:"Iba pa", seeAll:"Tingnan lahat", seeChart:"Tingnan ang chart at detalye", open:"Buksan", allNews:"Lahat ng balita", piNews:"Balita sa Pi", showMore:"Ipakita pa", settings:"Settings", language:"Wika", currency:"Currency", walletEmpty:"Idagdag ang Pi balance mo para makita ang halaga araw-araw", addBalance:"Magdagdag",
 },
 ko: {
   sub:"나만의 크립토 허브", login:"Pi로 로그인", hello:"안녕하세요 @{n}",
@@ -325,6 +407,8 @@ ko: {
   streakN:"🔥 {n}일 연속 출석 중 — 기록을 이어가세요!", totalDays:"총 출석일: {n}",
   updated:"마지막 업데이트:", footer:"CryptoNexus — 가격과 정보만 제공하며 매수·매도 권유가 아닙니다.",
   src:"데이터 출처", privacy:"개인정보 처리방침", terms:"이용약관",
+  navNews:"뉴스",
+  tabHome:"홈", tabMarket:"시장", tabMore:"더보기", seeAll:"전체 보기", seeChart:"차트 및 상세 보기", open:"열기", allNews:"전체 뉴스", piNews:"Pi 뉴스", showMore:"더 보기", settings:"설정", language:"언어", currency:"통화", walletEmpty:"Pi 잔액을 추가하면 매일 가치를 볼 수 있어요", addBalance:"잔액 추가",
 },
 zh: {
   sub:"你的加密货币中心", login:"使用 Pi 登录", hello:"你好 @{n}",
@@ -353,6 +437,8 @@ zh: {
   streakN:"🔥 已连续 {n} 天——别断了！", totalDays:"累计天数：{n}",
   updated:"最后更新：", footer:"CryptoNexus — 仅提供价格与信息，不构成买卖建议。",
   src:"数据来源", privacy:"隐私政策", terms:"服务条款",
+  navNews:"新闻",
+  tabHome:"首页", tabMarket:"市场", tabMore:"更多", seeAll:"查看全部", seeChart:"查看图表和详情", open:"打开", allNews:"全部新闻", piNews:"Pi 新闻", showMore:"加载更多", settings:"设置", language:"语言", currency:"货币", walletEmpty:"添加你的 Pi 余额，每天查看它的价值", addBalance:"添加余额",
 },
 hi: {
   sub:"आपका क्रिप्टो हब", login:"Pi से साइन इन करें", hello:"नमस्ते @{n}",
@@ -381,6 +467,8 @@ hi: {
   streakN:"🔥 लगातार {n} दिन — स्ट्रीक मत तोड़िए!", totalDays:"कुल दिन: {n}",
   updated:"आख़िरी अपडेट:", footer:"CryptoNexus — सिर्फ़ कीमतें और जानकारी, खरीदने या बेचने की सलाह नहीं।",
   src:"डेटा स्रोत", privacy:"गोपनीयता नीति", terms:"सेवा की शर्तें",
+  navNews:"न्यूज़",
+  tabHome:"होम", tabMarket:"बाज़ार", tabMore:"और", seeAll:"सब देखें", seeChart:"चार्ट और विवरण देखें", open:"खोलें", allNews:"सभी न्यूज़", piNews:"Pi न्यूज़", showMore:"और दिखाएँ", settings:"सेटिंग्स", language:"भाषा", currency:"करेंसी", walletEmpty:"अपना Pi बैलेंस जोड़ें और रोज़ उसकी वैल्यू देखें", addBalance:"बैलेंस जोड़ें",
 },
 };
 
@@ -426,9 +514,9 @@ function applyLang(){
   document.querySelectorAll("[data-t]").forEach(el => el.textContent = t(el.dataset.t));
   document.querySelectorAll("[data-tp]").forEach(el => el.placeholder = t(el.dataset.tp));
   document.getElementById("langSel").innerHTML = Object.entries(LANGS)
-    .map(([k, v]) => `<option value="${k}" ${k === LANG ? "selected" : ""}>🌐 ${v.name}</option>`).join("");
+    .map(([k, v]) => `<option value="${k}" ${k === LANG ? "selected" : ""}>${v.name}</option>`).join("");
   document.getElementById("curSel").innerHTML = Object.keys(CUR)
-    .map(k => `<option value="${k}" ${k === CURC ? "selected" : ""}>💱 ${k.toUpperCase()}${LANG === "ar" && CUR[k].ar ? " — " + CUR[k].ar : ""}</option>`).join("");
+    .map(k => `<option value="${k}" ${k === CURC ? "selected" : ""}>${k.toUpperCase()}${LANG === "ar" && CUR[k].ar ? " — " + CUR[k].ar : ""}</option>`).join("");
   const fromSel = document.getElementById("from"), prev = fromSel.value;
   fromSel.innerHTML = `<option value="pi">Pi</option><option value="usd">USD — ${t("usdName")}</option>` +
     (CURC !== "usd" ? `<option value="loc">${CURC.toUpperCase()}</option>` : "");
@@ -436,6 +524,51 @@ function applyLang(){
 }
 function setLang(l){ LANG = l; store.set("cn_lang", l); applyLang(); rerenderAll(); loadNews(); }
 function setCur(c){ CURC = c; store.set("cn_cur", c); applyLang(); sinceDone = true; loadPi(); }
+
+
+// ===== Navigation (bottom bar) =====
+function go(tab){
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + tab));
+  document.querySelectorAll("nav.bar button").forEach(b => b.classList.toggle("on", b.dataset.go === tab));
+  store.set("cn_tab", tab);
+  window.scrollTo(0, 0);
+  if(tab === "market" && chartVals) renderChart();
+  if(tab === "wallet") saveHistory();
+}
+
+// ===== Home summaries =====
+let homeVals = null;
+async function loadHomeChart(){
+  try{
+    const d = await (await fetch(`${API}/coins/pi-network/market_chart?vs_currency=usd&days=7`)).json();
+    homeVals = (d.prices || []).map(p => p[1]).filter(v => v > 0);
+    renderHomeChart();
+  }catch(e){}
+}
+function renderHomeChart(){
+  if(!homeVals || homeVals.length < 2) return;
+  const c = (homeVals[homeVals.length - 1] - homeVals[0]) / homeVals[0];
+  drawLine("homeChart", homeVals, c >= 0 ? "#3cc488" : "#ef6b73");
+}
+function renderHomeWallet(){
+  const el = document.getElementById("homeWallet"), a = getAmt();
+  if(!a){
+    el.innerHTML = `<div class="mut" style="margin-bottom:10px">${t("walletEmpty")}</div><button class="btn" onclick="go('wallet')">${t("addBalance")}</button>`;
+    return;
+  }
+  if(!pi.usd){ el.innerHTML = `<div class="mut">${t("loading")}</div>`; return; }
+  const now = a * pi.loc, diff = pi.chg != null ? now - now / (1 + pi.chg / 100) : null;
+  el.innerHTML = `<div class="big" style="font-size:26px">${moneyTxt(now)}</div>` +
+    (diff != null ? `<div style="margin-top:4px">${t("w24", {dir: diff >= 0 ? t("wUp") : t("wDown"), amt: money(Math.abs(diff), diff >= 0 ? "up" : "dn"), pct: chg(pi.chg)})}</div>` : "");
+}
+function renderHomeEx(){
+  const el = document.getElementById("homeEx"), list = exList;
+  if(!list){ el.innerHTML = `<div class="mut">${t("loading")}</div>`; return; }
+  if(!list.length){ el.innerHTML = `<div class="mut">${t("noData")}</div>`; return; }
+  const hi = list.reduce((a, b) => b.price > a.price ? b : a), lo = list.reduce((a, b) => b.price < a.price ? b : a);
+  el.innerHTML = `<div class="mini"><span class="mut">${t("highestNow")}</span><b>${esc(hi.name)}</b><span class="num up">$${fmt(hi.price, 4)}</span></div>
+    <div class="mini"><span class="mut">${t("lowestNow")}</span><b>${esc(lo.name)}</b><span class="num" style="color:var(--pi)">$${fmt(lo.price, 4)}</span></div>`;
+}
 
 // ===== helpers =====
 const API = "https://api.coingecko.com/api/v3";
@@ -478,6 +611,7 @@ async function loadPi(){
   renderPi();
   convert();
   renderWallet();
+  renderHomeWallet();
   sinceLastVisit();
   saveHistory();
 }
@@ -494,7 +628,7 @@ function saveWallet(){
   const v = parseFloat(document.getElementById("wInput").value);
   if(!(v > 0)){ alert(t("enterValid")); return; }
   store.set("cn_amt", String(v)); window._amt = v;
-  renderWallet(); saveHistory();
+  renderWallet(); renderHomeWallet(); saveHistory();
 }
 function editWallet(){
   document.getElementById("wInput").value = getAmt() || "";
@@ -554,7 +688,7 @@ function renderChart(){
   if(vals === null){ document.getElementById("chart").innerHTML = `<div class="mut">${t("loading")}</div>`; return; }
   if(vals.length < 2){ document.getElementById("chart").innerHTML = `<div class="mut">${t("noData")}</div>`; return; }
   const c = (vals[vals.length - 1] - vals[0]) / vals[0] * 100;
-  drawLine("chart", vals, c >= 0 ? "#22c55e" : "#ef4444");
+  drawLine("chart", vals, c >= 0 ? "#3cc488" : "#ef6b73");
   document.getElementById("chartInfo").innerHTML =
     `${t("l" + range)}: ${chg(c)} · ${t("high")} <span class="num">$${fmt(Math.max(...vals), 4)}</span> · ${t("low")} <span class="num">$${fmt(Math.min(...vals), 4)}</span>`;
 }
@@ -588,6 +722,7 @@ function renderSince(){
 (function migrate(){ const old = store.get("cn_hist"); if(old && !store.get("cn_hist_egp")) store.set("cn_hist_egp", old); })();
 function saveHistory(){
   const a = getAmt();
+  document.getElementById("histCard").style.display = a ? "block" : "none";
   if(!a || !pi.loc) return;
   const key = "cn_hist_" + CURC;
   let h = {};
@@ -603,7 +738,7 @@ function saveHistory(){
     return;
   }
   const diff = vals[vals.length - 1] - vals[0];
-  drawLine("wHist", vals, diff >= 0 ? "#22c55e" : "#ef4444");
+  drawLine("wHist", vals, diff >= 0 ? "#3cc488" : "#ef6b73");
   document.getElementById("wHistInfo").innerHTML = t("histFrom", {from: keys[0], n: vals.length,
     dir: diff >= 0 ? t("gained") : t("lost"), amt: money(Math.abs(diff), diff >= 0 ? "up" : "dn")});
 }
@@ -630,19 +765,37 @@ function renderBoard(){
     ? boardRows.map((r, i) => `<div class="row"><div>${medals[i] || (i + 1) + "."} ${esc(r.name)}</div><div class="num">${t("days", {n: r.days})}</div></div>`).join("")
     : `<div class="mut">${t("boardEmpty")}</div>`;
 }
+let newsTopic = "all", newsItems = null, newsShown = 10;
+function setTopic(tp){
+  newsTopic = tp;
+  document.getElementById("chipAll").classList.toggle("on", tp === "all");
+  document.getElementById("chipPi").classList.toggle("on", tp === "pi");
+  loadNews();
+}
+function newsRow(n){
+  const h = n.date ? Math.max(1, Math.round((Date.now() - n.date) / 3600000)) : null;
+  const when = h == null ? "" : t("ago", {x: h < 24 ? t("hrs", {n: h}) : t("days", {n: Math.round(h / 24)})});
+  return `<a class="news-item" href="${esc(n.link)}" target="_blank" rel="noopener"><div class="t">${esc(n.title)}</div>
+    <div class="m">${esc(n.source || "")}${when ? " · " + when : ""}</div></a>`;
+}
 async function loadNews(){
-  const el = document.getElementById("news");
-  el.innerHTML = `<div class="mut">${t("loading")}</div>`;
+  newsItems = null; newsShown = 10; renderNews();
   try{
-    const d = await (await fetch(BACKEND + "/api/news?lang=" + (LANG === "ar" ? "ar" : "en"))).json();
-    if(!d.ok || !d.items.length){ el.innerHTML = `<div class="mut">${t("noNews")}</div>`; return; }
-    el.innerHTML = d.items.slice(0, 8).map(n => {
-      const h = n.date ? Math.max(1, Math.round((Date.now() - n.date) / 3600000)) : null;
-      const when = h == null ? "" : t("ago", {x: h < 24 ? t("hrs", {n: h}) : t("days", {n: Math.round(h / 24)})});
-      return `<div class="row" style="display:block"><a href="${esc(n.link)}" target="_blank" rel="noopener" style="color:var(--txt);text-decoration:none;line-height:1.7">${esc(n.title)}</a>
-        <div class="mut">${esc(n.source)}${when ? " · " + when : ""}</div></div>`;
-    }).join("");
-  }catch(e){ el.innerHTML = `<div class="mut">${t("unavail")}</div>`; }
+    const d = await (await fetch(`${BACKEND}/api/news?lang=${LANG}&topic=${newsTopic}`)).json();
+    newsItems = d.ok ? d.items : [];
+  }catch(e){ newsItems = false; }
+  renderNews();
+}
+function moreNews(){ newsShown += 10; renderNews(); }
+function renderNews(){
+  const el = document.getElementById("news"), more = document.getElementById("moreNews"), home = document.getElementById("homeNews");
+  more.style.display = "none";
+  if(newsItems === null){ el.innerHTML = home.innerHTML = `<div class="mut" style="padding:12px 0">${t("loading")}</div>`; return; }
+  if(newsItems === false){ el.innerHTML = home.innerHTML = `<div class="mut" style="padding:12px 0">${t("unavail")}</div>`; return; }
+  if(!newsItems.length){ el.innerHTML = home.innerHTML = `<div class="mut" style="padding:12px 0">${t("noNews")}</div>`; return; }
+  el.innerHTML = newsItems.slice(0, newsShown).map(newsRow).join("");
+  if(newsTopic === "all") home.innerHTML = newsItems.slice(0, 3).map(newsRow).join("");
+  more.style.display = newsItems.length > newsShown ? "block" : "none";
 }
 
 // ===== Pi on exchanges =====
@@ -658,6 +811,7 @@ async function loadExchanges(){
   }
   exList = list;
   renderExchanges();
+  renderHomeEx();
 }
 function renderExchanges(){
   const list = exList, el = document.getElementById("exchanges");
@@ -714,6 +868,7 @@ function rerenderAll(){
   const u = store.get("cn_user"); if(u) showUser(u);
   renderPi(); convert(); renderWallet(); saveHistory(); renderChart(); renderSince();
   showStreak(); renderBoard(); renderExchanges(); renderMarket(); renderUpdated();
+  renderHomeWallet(); renderHomeEx(); renderHomeChart(); if(newsItems !== undefined) renderNews();
 }
 async function refresh(){
   await Promise.allSettled([loadPi(), loadExchanges(), loadMarket()]);
@@ -721,6 +876,8 @@ async function refresh(){
 }
 applyLang();
 rerenderAll();
+go(store.get("cn_tab") || "home");
+loadHomeChart();
 login(true);
 loadChart();
 loadNews();
