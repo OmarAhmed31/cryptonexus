@@ -27,6 +27,15 @@ then grow real users and, later, income.
 - No trading recommendations anywhere (prices and information only).
 - Commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
+## Accuracy rules (from the Dec 5 2026 pre-launch review — Omar: these mistakes must never happen again)
+1. **Every number or date shown to users needs a source that is about the right YEAR.** Open the source and check its date. (Mistake: a "December unlock 170M" figure came from a 2025 article and was shown as December 2026.) If no reliable source exists, show no number — say it's an estimate or leave it out.
+2. **Calendar (`testnet/public/events.json`):** every `src` must be opened and must state the fact. Pi publishes no official unlock schedule; never invent amounts. Re-check upcoming events weekly; remove past or changed ones.
+3. **News:** after any change, fetch `/api/news?lang=ar&topic=all` and `topic=pi` live and read the titles. No film/entertainment stories ("كريبتو" is also a film), no items older than 10 days (Pi: 21), Pi topic must really be about Pi (not "Network International").
+4. **Whale moves:** never call a move a "withdrawal to hold" without checking where it went. Each move is labeled by the receiving wallet's behaviour (trader between exchanges / holder / moved on / personal / unlabeled service). Before adding any wallet to the exchange list, verify it on chain — don't guess.
+5. **Prices:** Pi price always with 5 decimals (`pxD`); small coins use `autoD` (never show $0). Highest/lowest exchange only among exchanges with ≥5% of the top volume; skip exchanges whose last trade is >1h old.
+6. **Arabic display:** a number next to a unit/currency inside a sentence must be isolated (`<bdi>` for the number, unit outside) so it reads "5.44 جنيه", never "جنيه 5.44". Check the Arabic screenshot after any UI change.
+7. **Before telling Omar something is fixed:** verify it live (endpoint or screenshot), not only locally. Re-check every number two or three times — he advertises and trades on them.
+
 ## Ideas log
 Status: ✅ done · 🟡 proposed (waiting for Omar) · ❌ rejected. Never re-propose ✅ or ❌ items.
 
