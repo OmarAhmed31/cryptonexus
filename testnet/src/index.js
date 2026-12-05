@@ -532,8 +532,8 @@ function icsFile(url) {
   const d = (url.searchParams.get("d") || "").replace(/[^0-9]/g, "").slice(0, 8);
   if (d.length !== 8) return new Response("bad date", { status: 400 });
   const clean = (t) => (t || "").replace(/[\r\n,;]/g, " ").slice(0, 200);
-  const title = clean(url.searchParams.get("t")) || "Pi";
-  const note = clean(url.searchParams.get("n"));
+  const title = clean(url.searchParams.get("title") || url.searchParams.get("t")) || "Pi";
+  const note = clean(url.searchParams.get("note") || url.searchParams.get("n"));
   const start = new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}T00:00:00Z`);
   const end = new Date(start.getTime() + 86400000).toISOString().slice(0, 10).replace(/-/g, "");
   const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//CryptoNexus//PiCalendar//EN", "METHOD:PUBLISH", "BEGIN:VEVENT",

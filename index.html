@@ -1012,7 +1012,7 @@ function renderCal(){
 }
 function addIcs(i){
   const e = calUpcoming()[i]; if(!e) return;
-  openExt(BACKEND + "/api/ics?d=" + e.date + "&t=" + encodeURIComponent(evTitle(e)) + "&n=" + encodeURIComponent((evNote(e) + " " + e.src).trim()));
+  openExt(BACKEND + "/api/ics?d=" + e.date + "&title=" + encodeURIComponent(evTitle(e)) + "&note=" + encodeURIComponent((evNote(e) + " " + e.src).trim()));
 }
 
 // ===== Streak, leaderboard, news =====
