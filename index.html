@@ -38,6 +38,10 @@
 </header>
 
 <main>
+  <div class="card" id="streakCard" style="display:none;text-align:center">
+    <div id="streakText" style="font-size:16px;line-height:1.8"></div>
+  </div>
+
   <div class="card" id="sinceCard" style="display:none;border-color:var(--pi)">
     <div id="sinceText" style="line-height:1.9"></div>
   </div>
@@ -110,6 +114,17 @@
     <div id="market"><div class="mut">جاري التحميل...</div></div>
   </div>
 
+  <div class="card">
+    <h2>أخبار الكريبتو</h2>
+    <div id="news"><div class="mut">جاري التحميل...</div></div>
+  </div>
+
+  <div class="card">
+    <h2>🔥 الأكثر حضورًا</h2>
+    <div class="mut" style="margin-bottom:6px">ترتيب المستخدمين حسب عدد الأيام اللي فتحوا فيها CryptoNexus</div>
+    <div id="board"><div class="mut">جاري التحميل...</div></div>
+  </div>
+
   <div class="mut" id="updated" style="text-align:center"></div>
 </main>
 
@@ -142,7 +157,7 @@ async function login(silent){
     fetch(BACKEND + "/api/track", {
       method: "POST", headers: {"content-type": "application/json"},
       body: JSON.stringify({accessToken: auth.accessToken, app: "main"})
-    }).catch(() => {});
+    }).then(r => r.json()).then(d => { if(d.ok) showStreak(d.streak, d.totalDays); loadBoard(); }).catch(() => {});
   }catch(e){ if(!silent) alert("حصلت مشكلة في الدخول، جرب تاني"); }
 }
 // Stay signed in: show saved name right away, then sign in automatically on every open
@@ -281,6 +296,39 @@ function saveHistory(){
     `من ${keys[0]} لحد النهارده (${vals.length} يوم): ${diff >= 0 ? "كسبت" : "خسرت"} <span class="${diff >= 0 ? "up" : "dn"} num">${fmt(Math.abs(diff), 2)} جنيه</span>`;
 }
 
+
+// ===== Streak, leaderboard, news =====
+function showStreak(n, total){
+  if(!n) return;
+  const msg = n === 1
+    ? `🔥 أهلًا بيك! ده أول يوم في سلسلتك، ارجع بكرة عشان تكمّلها`
+    : `🔥 إنت داخل بقالك <b class="num" style="color:var(--pi)">${n}</b> أيام ورا بعض، ما تقطعش السلسلة!`;
+  document.getElementById("streakText").innerHTML = msg + (total > n ? `<div class="mut">إجمالي أيام حضورك: ${total}</div>` : "");
+  document.getElementById("streakCard").style.display = "block";
+}
+async function loadBoard(){
+  try{
+    const d = await (await fetch(BACKEND + "/api/leaderboard")).json();
+    const medals = ["🥇","🥈","🥉"];
+    document.getElementById("board").innerHTML = d.ok && d.rows.length
+      ? d.rows.map((r, i) => `<div class="row"><div>${medals[i] || (i + 1) + "."} ${r.name}</div><div class="num">${r.days} يوم</div></div>`).join("")
+      : '<div class="mut">لسه محدش، كن أول واحد!</div>';
+  }catch(e){ document.getElementById("board").innerHTML = '<div class="mut">مش متاح دلوقتي</div>'; }
+}
+const esc = (t) => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function loadNews(){
+  try{
+    const d = await (await fetch(BACKEND + "/api/news")).json();
+    if(!d.ok || !d.items.length){ document.getElementById("news").innerHTML = '<div class="mut">مفيش أخبار دلوقتي</div>'; return; }
+    document.getElementById("news").innerHTML = d.items.slice(0, 8).map(n => {
+      const h = n.date ? Math.max(1, Math.round((Date.now() - n.date) / 3600000)) : null;
+      const when = h == null ? "" : h < 24 ? `من ${h} ساعة` : `من ${Math.round(h / 24)} يوم`;
+      return `<div class="row" style="display:block"><a href="${esc(n.link)}" target="_blank" rel="noopener" style="color:var(--txt);text-decoration:none;line-height:1.7">${esc(n.title)}</a>
+        <div class="mut">${esc(n.source)} ${when ? "· " + when : ""}</div></div>`;
+    }).join("");
+  }catch(e){ document.getElementById("news").innerHTML = '<div class="mut">مش متاح دلوقتي</div>'; }
+}
+
 // ===== Pi on exchanges =====
 async function loadExchanges(){
   const r = await fetch(`${API}/coins/pi-network/tickers?depth=false&order=volume_desc`);
@@ -349,6 +397,8 @@ async function refresh(){
 }
 renderWallet();
 loadChart();
+loadNews();
+loadBoard();
 refresh();
 setInterval(refresh, 120000);
 </script>

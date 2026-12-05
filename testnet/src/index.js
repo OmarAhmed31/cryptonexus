@@ -49,6 +49,30 @@ export class Stats extends DurableObject {
     return true;
   }
 
+  streak(uid, app = "main") {
+    const days = this.sql.exec(`SELECT day FROM daily WHERE uid=? AND app=? ORDER BY day DESC LIMIT 400`, uid, app)
+      .toArray().map((r) => r.day);
+    let streak = 0;
+    let cur = new Date(today() + "T00:00:00Z");
+    for (const d of days) {
+      const want = cur.toISOString().slice(0, 10);
+      if (d === want) { streak++; cur = new Date(cur.getTime() - 86400000); }
+      else if (streak === 0 && d === new Date(cur.getTime() - 86400000).toISOString().slice(0, 10)) {
+        // no visit yet today: count from yesterday
+        streak = 1; cur = new Date(cur.getTime() - 2 * 86400000);
+      } else break;
+    }
+    return { streak, totalDays: days.length };
+  }
+
+  leaderboard(app = "main") {
+    return this.sql.exec(
+      `SELECT u.username username, COUNT(d.day) days
+       FROM daily d JOIN users u ON u.uid=d.uid AND u.app=d.app
+       WHERE d.app=? GROUP BY d.uid ORDER BY days DESC, MAX(u.last_seen) DESC LIMIT 10`, app
+    ).toArray();
+  }
+
   getReward(uid) {
     const rows = this.sql.exec(`SELECT txid FROM rewards WHERE uid=?`, uid).toArray();
     return rows.length ? rows[0].txid : null;
@@ -182,8 +206,11 @@ async function reward(env, request) {
 async function track(env, request) {
   const { accessToken, app } = await request.json();
   const user = await getUser(accessToken);
-  await store(env).track(app === "test" ? "test" : "main", user.uid, user.username);
-  return json({ ok: true, username: user.username });
+  const a = app === "test" ? "test" : "main";
+  const db = store(env);
+  await db.track(a, user.uid, user.username);
+  const st = await db.streak(user.uid, a);
+  return json({ ok: true, username: user.username, ...st });
 }
 
 async function chainCount(env) {
@@ -204,14 +231,59 @@ async function admin(env, request) {
   return json({ ok: true, admin: user.username, ...s });
 }
 
+// ---------- News (headlines + links only, cached 20 min) ----------
+const FEEDS = [
+  "https://ar.cointelegraph.com/rss",
+  "https://cointelegraph.com/rss/tag/pi-network",
+];
+const decode = (t) => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+  .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+  .replace(/<[^>]+>/g, "").trim();
+function parseRss(xml, source) {
+  const items = [];
+  for (const m of xml.matchAll(/<item[\s\S]*?<\/item>/g)) {
+    const it = m[0];
+    const get = (tag) => { const r = it.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`)); return r ? decode(r[1]) : ""; };
+    const title = get("title"), link = get("link"), date = get("pubDate");
+    if (title && link) items.push({ title, link, date: date ? new Date(date).getTime() : 0, source });
+  }
+  return items;
+}
+async function news(ctx) {
+  const cache = caches.default;
+  const key = new Request("https://cache.local/news-v1");
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const all = [];
+  await Promise.all(FEEDS.map(async (f) => {
+    try {
+      const r = await fetch(f, { headers: { "user-agent": "Mozilla/5.0 CryptoNexus" } });
+      if (r.ok) all.push(...parseRss(await r.text(), new URL(f).hostname.replace("www.", "")));
+    } catch (e) { /* skip feed */ }
+  }));
+  const seen = new Set();
+  const items = all.sort((a, b) => b.date - a.date).filter((x) => !seen.has(x.link) && seen.add(x.link)).slice(0, 15);
+  const res = json({ ok: items.length > 0, items });
+  res.headers.set("cache-control", "public, max-age=1200");
+  if (items.length) ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
+
+const mask = (u) => (u.length <= 3 ? u[0] + "**" : u.slice(0, 3) + "*".repeat(Math.min(4, u.length - 3)));
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
     try {
       if (url.pathname === "/api/reward" && request.method === "POST") return await reward(env, request);
       if (url.pathname === "/api/track" && request.method === "POST") return await track(env, request);
       if (url.pathname === "/api/admin" && request.method === "POST") return await admin(env, request);
+      if (url.pathname === "/api/news") return await news(ctx);
+      if (url.pathname === "/api/leaderboard") {
+        const rows = await store(env).leaderboard("main");
+        return json({ ok: true, rows: rows.map((r) => ({ name: mask(r.username), days: r.days })) });
+      }
       if (url.pathname === "/api/stats") {
         const n = await chainCount(env);
         return json({ ok: n !== null, unique_wallets: n, needed: 5, remaining: Math.max(0, 5 - (n || 0)) });
