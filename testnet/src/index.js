@@ -243,12 +243,38 @@ async function chainCount(env) {
   } catch { return null; }
 }
 
+// Status of every Test-Pi payment as Pi sees it; completes any that are on-chain but not completed at Pi
+async function a2uStatus(env) {
+  const from = Keypair.fromSecret(env.WALLET_SEED).publicKey();
+  const d = await (await fetch(`${HORIZON}/accounts/${from}/transactions?limit=100&order=desc`)).json();
+  const txs = (d._embedded?.records || []).filter((x) => x.source_account === from && x.memo_type === "text" && x.memo);
+  const out = [];
+  for (const tx of txs) {
+    const row = { txid: tx.hash, at: Date.parse(tx.created_at), id: tx.memo, to: null, amount: null, status: "unknown" };
+    try {
+      const p = await piApi(env, `/payments/${tx.memo}`);
+      row.to = p.to_address; row.amount = p.amount; row.user = p.user_uid;
+      const st = p.status || {};
+      if (st.developer_completed) row.status = "completed";
+      else if (st.cancelled || st.user_cancelled) row.status = "cancelled";
+      else {
+        try { await piApi(env, `/payments/${tx.memo}/complete`, "POST", { txid: tx.hash }); row.status = "fixed"; }
+        catch (e) { row.status = "pending"; row.err = String(e.message || e).slice(0, 120); }
+      }
+    } catch (e) { row.status = "not_a_pi_payment"; }
+    out.push(row);
+  }
+  const ok = out.filter((r) => r.status === "completed" || r.status === "fixed");
+  return { list: out, completedWallets: new Set(ok.map((r) => r.to)).size };
+}
+
 async function admin(env, request) {
   const { accessToken } = await request.json();
   const user = await getUser(accessToken);
   if (!ADMINS.includes(user.username)) return json({ ok: false, error: "الصفحة دي للمدير بس" }, 403);
   const s = await store(env).stats();
   s.onChainWallets = await chainCount(env);
+  try { s.a2u = await a2uStatus(env); } catch (e) { s.a2u = { error: String(e.message || e) }; }
   return json({ ok: true, admin: user.username, ...s });
 }
 

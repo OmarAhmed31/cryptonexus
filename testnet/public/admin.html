@@ -47,6 +47,18 @@ const ago = (t) => {
 };
 const mark = (v) => v ? '<span class="ok">✓</span>' : '<span class="mut">—</span>';
 
+function a2uCard(a) {
+  if (!a) return "";
+  if (a.error) return `<div class="card"><h2>تحويلات Test-Pi عند Pi</h2><div class="err">${a.error}</div></div>`;
+  const label = { completed: '<span class="ok">✅ متحسوب</span>', fixed: '<span class="ok">🔧 اتصلح دلوقتي</span>',
+    pending: '<span class="err">⏳ معلّق</span>', cancelled: '<span class="mut">ملغي</span>', not_a_pi_payment: '<span class="mut">—</span>', unknown: "?" };
+  return `<div class="card"><h2>تحويلات Test-Pi زي ما Pi شايفاها</h2>
+    <div class="goal">محافظ متحسوبة عند Pi: <b class="${a.completedWallets >= 5 ? "ok" : "no"}">${a.completedWallets} / 5 ${a.completedWallets >= 5 ? "✅" : ""}</b></div>
+    <table><tr><th>المحفظة</th><th>المبلغ</th><th>الحالة</th><th>إمتى</th></tr>
+    ${a.list.map(r => `<tr><td style="direction:ltr;font-size:11px">${r.to ? r.to.slice(0, 5) + "…" + r.to.slice(-4) : "—"}</td><td>${r.amount ?? "—"}</td><td>${label[r.status] || r.status}${r.err ? `<div class="mut">${r.err}</div>` : ""}</td><td class="mut">${ago(r.at)}</td></tr>`).join("")}
+    </table></div>`;
+}
+
 function render(s) {
   const main = s.main, test = s.test;
   const goalA = (s.onChainWallets ?? s.rewarded);
@@ -58,6 +70,8 @@ function render(s) {
     شرط الدومين (5 يسجلوا دخول في الأساسي): <b class="${main.total >= 5 ? "ok" : "no"}">${main.total} / 5 ${main.total >= 5 ? "✅" : ""}</b>
     <div class="mut">ملحوظة: Pi بتحسب بس اللي عاملين KYC، فممكن رقم Pi يطلع أقل من الرقم ده.</div>
   </div>
+
+  ${a2uCard(s.a2u)}
 
   <div class="card">
     <h2>الأبليكيشن الأساسي</h2>
