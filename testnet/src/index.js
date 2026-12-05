@@ -1,9 +1,10 @@
-// CryptoNexus Testnet worker
-// Sends a small amount of TEST Pi (App-to-User) to each user who signs in,
-// so the Testnet app reaches "A2U transactions to 5 unique wallets".
-// Secrets (set in Cloudflare dashboard, never in code):
-//   PI_API_KEY  -> API key of the Testnet app (develop.pi > API Key)
+// CryptoNexus backend (runs on the cryptonexus-test worker)
+// 1) Test-Pi rewards (App-to-User) for the Pi Testnet app checklist.
+// 2) User tracking for BOTH apps (main + test) + admin stats.
+// Secrets (Cloudflare dashboard, never in code):
+//   PI_API_KEY  -> API key of the Testnet app
 //   WALLET_SEED -> secret seed (starts with S) of the Testnet app wallet
+import { DurableObject } from "cloudflare:workers";
 import {
   Keypair, TransactionBuilder, Operation, Asset, Memo, Account,
 } from "@stellar/stellar-base";
@@ -12,20 +13,82 @@ const PI_API = "https://api.minepi.com/v2";
 const HORIZON = "https://api.testnet.minepi.com";
 const NETWORK_PASSPHRASE = "Pi Testnet";
 const REWARD_AMOUNT = 0.01;
+const ADMINS = ["oahmed11"]; // Pi usernames allowed to see the admin page
 
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET,POST,OPTIONS",
+  "access-control-allow-headers": "content-type",
+};
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8" },
+    headers: { "content-type": "application/json; charset=utf-8", ...CORS },
   });
+const today = () => new Date().toISOString().slice(0, 10);
 
+// ---------- Storage (SQLite Durable Object, no setup needed) ----------
+export class Stats extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS users(
+      uid TEXT, app TEXT, username TEXT, first_seen INTEGER, last_seen INTEGER, visits INTEGER,
+      PRIMARY KEY(uid, app))`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS daily(uid TEXT, app TEXT, day TEXT, PRIMARY KEY(uid, app, day))`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS rewards(uid TEXT PRIMARY KEY, username TEXT, txid TEXT, at INTEGER)`);
+  }
+
+  track(app, uid, username) {
+    const now = Date.now();
+    this.sql.exec(
+      `INSERT INTO users(uid, app, username, first_seen, last_seen, visits) VALUES(?,?,?,?,?,1)
+       ON CONFLICT(uid, app) DO UPDATE SET username=excluded.username, last_seen=excluded.last_seen, visits=visits+1`,
+      uid, app, username, now, now);
+    this.sql.exec(`INSERT OR IGNORE INTO daily(uid, app, day) VALUES(?,?,?)`, uid, app, today());
+    return true;
+  }
+
+  getReward(uid) {
+    const rows = this.sql.exec(`SELECT txid FROM rewards WHERE uid=?`, uid).toArray();
+    return rows.length ? rows[0].txid : null;
+  }
+
+  addReward(uid, username, txid) {
+    this.sql.exec(`INSERT OR REPLACE INTO rewards(uid, username, txid, at) VALUES(?,?,?,?)`, uid, username, txid, Date.now());
+    return true;
+  }
+
+  stats() {
+    const now = Date.now(), day = 86400000;
+    const one = (q, ...a) => this.sql.exec(q, ...a).toArray()[0];
+    const perApp = (app) => ({
+      total: one(`SELECT COUNT(*) c FROM users WHERE app=?`, app).c,
+      active24h: one(`SELECT COUNT(*) c FROM users WHERE app=? AND last_seen>=?`, app, now - day).c,
+      active7d: one(`SELECT COUNT(*) c FROM users WHERE app=? AND last_seen>=?`, app, now - 7 * day).c,
+      newToday: one(`SELECT COUNT(*) c FROM users WHERE app=? AND first_seen>=?`, app, now - day).c,
+      visits: one(`SELECT COALESCE(SUM(visits),0) c FROM users WHERE app=?`, app).c,
+    });
+    const daily = this.sql.exec(
+      `SELECT day, SUM(app='main') main, SUM(app='test') test FROM daily GROUP BY day ORDER BY day DESC LIMIT 14`
+    ).toArray();
+    const users = this.sql.exec(
+      `SELECT username,
+              MAX(app='main') main, MAX(app='test') test,
+              MIN(first_seen) first_seen, MAX(last_seen) last_seen, SUM(visits) visits
+       FROM users GROUP BY uid ORDER BY last_seen DESC LIMIT 300`
+    ).toArray();
+    const rewarded = one(`SELECT COUNT(*) c FROM rewards`).c;
+    return { main: perApp("main"), test: perApp("test"), rewarded, daily, users };
+  }
+}
+const store = (env) => env.STATS.get(env.STATS.idFromName("global"));
+
+// ---------- Pi API helpers ----------
 async function piApi(env, path, method = "GET", body) {
   const r = await fetch(PI_API + path, {
     method,
-    headers: {
-      Authorization: "Key " + env.PI_API_KEY,
-      "content-type": "application/json",
-    },
+    headers: { Authorization: "Key " + env.PI_API_KEY, "content-type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
   });
   const text = await r.text();
@@ -35,27 +98,24 @@ async function piApi(env, path, method = "GET", body) {
   return data;
 }
 
+// Verifies the token with Pi servers -> real uid/username (can't be faked)
 async function getUser(accessToken) {
-  const r = await fetch(PI_API + "/me", {
-    headers: { Authorization: "Bearer " + accessToken },
-  });
+  if (!accessToken) throw new Error("missing accessToken");
+  const r = await fetch(PI_API + "/me", { headers: { Authorization: "Bearer " + accessToken } });
   if (!r.ok) throw new Error("Invalid Pi access token (" + r.status + ")");
   return r.json();
 }
 
 async function baseFee() {
   try {
-    const r = await fetch(HORIZON + "/fee_stats");
-    const d = await r.json();
+    const d = await (await fetch(HORIZON + "/fee_stats")).json();
     return String(d.last_ledger_base_fee || "100000");
   } catch { return "100000"; }
 }
 
-// Sign & submit the blockchain transaction for a Pi payment, then complete it.
 async function sendOnChain(env, payment) {
   const keypair = Keypair.fromSecret(env.WALLET_SEED);
   const from = keypair.publicKey();
-
   const accRes = await fetch(`${HORIZON}/accounts/${from}`);
   if (!accRes.ok) throw new Error("App wallet not found on Pi Testnet (" + accRes.status + ")");
   const acc = await accRes.json();
@@ -81,65 +141,82 @@ async function sendOnChain(env, payment) {
   });
   const subData = await sub.json();
   if (!sub.ok) throw new Error("Horizon submit failed: " + JSON.stringify(subData.extras?.result_codes || subData).slice(0, 300));
-
   const txid = subData.hash || subData.id;
   await piApi(env, `/payments/${payment.identifier}/complete`, "POST", { txid });
   return txid;
 }
 
-// Finish or cancel any payment left half-done (otherwise new payments are blocked).
 async function clearIncomplete(env) {
   const data = await piApi(env, "/payments/incomplete_server_payments");
-  const list = data.incomplete_server_payments || [];
-  for (const p of list) {
+  for (const p of data.incomplete_server_payments || []) {
     try {
       const txid = p.transaction?.txid;
       if (txid) await piApi(env, `/payments/${p.identifier}/complete`, "POST", { txid });
       else await piApi(env, `/payments/${p.identifier}/cancel`, "POST");
     } catch (e) { /* keep going */ }
   }
-  return list.length;
 }
 
+// ---------- Routes ----------
 async function reward(env, request) {
   if (!env.PI_API_KEY || !env.WALLET_SEED) {
     return json({ ok: false, error: "السيرفر لسه ناقصه المفاتيح (PI_API_KEY / WALLET_SEED)" }, 500);
   }
   const { accessToken } = await request.json();
-  if (!accessToken) return json({ ok: false, error: "missing accessToken" }, 400);
-
   const user = await getUser(accessToken);
+  const db = store(env);
+  await db.track("test", user.uid, user.username);
+
+  const already = await db.getReward(user.uid);
+  if (already) return json({ ok: true, already: true, username: user.username, amount: REWARD_AMOUNT, txid: already });
+
   await clearIncomplete(env);
-
   const payment = await piApi(env, "/payments", "POST", {
-    payment: {
-      amount: REWARD_AMOUNT,
-      memo: "CryptoNexus test reward",
-      metadata: { type: "test-reward" },
-      uid: user.uid,
-    },
+    payment: { amount: REWARD_AMOUNT, memo: "CryptoNexus test reward", metadata: { type: "test-reward" }, uid: user.uid },
   });
-
   const txid = await sendOnChain(env, payment);
+  await db.addReward(user.uid, user.username, txid);
   return json({ ok: true, username: user.username, amount: REWARD_AMOUNT, txid });
+}
+
+async function track(env, request) {
+  const { accessToken, app } = await request.json();
+  const user = await getUser(accessToken);
+  await store(env).track(app === "test" ? "test" : "main", user.uid, user.username);
+  return json({ ok: true, username: user.username });
+}
+
+async function chainCount(env) {
+  try {
+    const from = Keypair.fromSecret(env.WALLET_SEED).publicKey();
+    const d = await (await fetch(`${HORIZON}/accounts/${from}/payments?limit=200&order=desc`)).json();
+    const sent = (d._embedded?.records || []).filter((p) => p.type === "payment" && p.from === from);
+    return new Set(sent.map((p) => p.to)).size;
+  } catch { return null; }
+}
+
+async function admin(env, request) {
+  const { accessToken } = await request.json();
+  const user = await getUser(accessToken);
+  if (!ADMINS.includes(user.username)) return json({ ok: false, error: "الصفحة دي للمدير بس" }, 403);
+  const s = await store(env).stats();
+  s.onChainWallets = await chainCount(env);
+  return json({ ok: true, admin: user.username, ...s });
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
     try {
       if (url.pathname === "/api/reward" && request.method === "POST") return await reward(env, request);
+      if (url.pathname === "/api/track" && request.method === "POST") return await track(env, request);
+      if (url.pathname === "/api/admin" && request.method === "POST") return await admin(env, request);
       if (url.pathname === "/api/stats") {
-        const from = Keypair.fromSecret(env.WALLET_SEED).publicKey();
-        const r = await fetch(`${HORIZON}/accounts/${from}/payments?limit=200&order=desc`);
-        const d = await r.json();
-        const sent = (d._embedded?.records || []).filter(p => p.type === "payment" && p.from === from);
-        const wallets = [...new Set(sent.map(p => p.to))];
-        return json({ ok: true, unique_wallets: wallets.length, needed: 5, remaining: Math.max(0, 5 - wallets.length), total_sent: sent.length });
+        const n = await chainCount(env);
+        return json({ ok: n !== null, unique_wallets: n, needed: 5, remaining: Math.max(0, 5 - (n || 0)) });
       }
-      if (url.pathname === "/api/health") {
-        return json({ ok: true, hasKey: !!env.PI_API_KEY, hasSeed: !!env.WALLET_SEED });
-      }
+      if (url.pathname === "/api/health") return json({ ok: true, hasKey: !!env.PI_API_KEY, hasSeed: !!env.WALLET_SEED });
       if (url.pathname.startsWith("/api/")) return json({ ok: false, error: "not found" }, 404);
     } catch (e) {
       return json({ ok: false, error: String(e.message || e) }, 500);

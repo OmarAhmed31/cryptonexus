@@ -107,15 +107,26 @@ try { Pi.init({ version: "2.0" }); piReady = true; } catch(e) {}
 
 function onIncompletePaymentFound(p){ console.log("incomplete payment", p); }
 
-async function login(){
-  if(!piReady){ alert("افتح الأبليكيشن من Pi Browser عشان تسجل دخول"); return; }
+const BACKEND = "https://cryptonexus-test.omar-ahmed151000.workers.dev";
+function showUser(name){
+  document.getElementById("loginBtn").style.display = "none";
+  document.getElementById("user").textContent = "أهلًا @" + name;
+}
+async function login(silent){
+  if(!piReady){ if(!silent) alert("افتح الأبليكيشن من Pi Browser عشان تسجل دخول"); return; }
   try{
     const auth = await Pi.authenticate(["username"], onIncompletePaymentFound);
-    document.getElementById("loginBtn").style.display = "none";
-    document.getElementById("user").textContent = "أهلًا @" + auth.user.username;
+    showUser(auth.user.username);
     try{ localStorage.setItem("cn_user", auth.user.username); }catch(e){}
-  }catch(e){ alert("حصلت مشكلة في الدخول، جرب تاني"); }
+    fetch(BACKEND + "/api/track", {
+      method: "POST", headers: {"content-type": "application/json"},
+      body: JSON.stringify({accessToken: auth.accessToken, app: "main"})
+    }).catch(() => {});
+  }catch(e){ if(!silent) alert("حصلت مشكلة في الدخول، جرب تاني"); }
 }
+// Stay signed in: show saved name right away, then sign in automatically on every open
+try{ const u = localStorage.getItem("cn_user"); if(u) showUser(u); }catch(e){}
+login(true);
 
 // ===== helpers =====
 const fmt = (n, d) => n == null ? "-" : Number(n).toLocaleString("en-US", {maximumFractionDigits: d ?? (n < 1 ? 4 : 2)});
