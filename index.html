@@ -3,39 +3,50 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CryptoNexus | مركز الكريبتو</title>
+<title>CryptoNexus</title>
 <script src="https://sdk.minepi.com/pi-sdk.js"></script>
 <style>
   :root{--bg:#0f0b1a;--card:#1a1428;--line:#2c2342;--txt:#eee8ff;--mut:#9a8fb8;--pi:#f5a623;--pur:#7b3fe4;--up:#22c55e;--dn:#ef4444}
   *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--txt);font-family:Tahoma,"Segoe UI",sans-serif;font-size:15px;padding-bottom:30px}
-  header{background:linear-gradient(135deg,var(--pur),#4b1fa0);padding:16px;display:flex;justify-content:space-between;align-items:center}
+  body{background:var(--bg);color:var(--txt);font-family:Tahoma,"Segoe UI","Noto Sans",sans-serif;font-size:15px;padding-bottom:30px}
+  header{background:linear-gradient(135deg,var(--pur),#4b1fa0);padding:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
   .logo{font-weight:bold;font-size:20px}.logo span{color:var(--pi)}
   .sub{font-size:12px;opacity:.85}
   #loginBtn{background:var(--pi);color:#000;border:0;border-radius:20px;padding:8px 14px;font-weight:bold;font-family:inherit}
   #user{font-size:13px;color:var(--pi);font-weight:bold}
+  .settings{display:flex;gap:8px;padding:8px 12px 0;max-width:700px;margin:auto}
+  .settings select{flex:1;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:7px;font-family:inherit;font-size:13px}
   main{padding:12px;max-width:700px;margin:auto}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
   h2{font-size:16px;margin-bottom:10px;color:var(--pi)}
-  .big{font-size:30px;font-weight:bold;direction:ltr;text-align:right}
+  .big{font-size:30px;font-weight:bold;direction:ltr}
+  [dir=rtl] .big{text-align:right}[dir=ltr] .big{text-align:left}
+  [dir=rtl] .end{text-align:left}[dir=ltr] .end{text-align:right}
   .row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
   .row:last-child{border-bottom:0}
-  .num{direction:ltr;font-family:monospace;font-size:14px}
+  .num{direction:ltr;unicode-bidi:isolate;font-family:monospace;font-size:14px}
   .up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut);font-size:12px}
   .conv{display:flex;gap:8px;flex-wrap:wrap}
   .conv input,.conv select{flex:1;min-width:100px;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px;font-family:inherit}
   .res{margin-top:10px;line-height:1.9}
   .tabs{display:flex;gap:6px;margin-bottom:10px}
-  .tabs button{flex:1;background:var(--bg);color:var(--mut);border:1px solid var(--line);border-radius:10px;padding:8px;font-family:inherit}
+  .tabs button{flex:1;background:var(--bg);color:var(--mut);border:1px solid var(--line);border-radius:10px;padding:8px 4px;font-family:inherit;font-size:13px}
   .tabs button.on{background:var(--pur);color:#fff;border-color:var(--pur)}
+  .btn{background:var(--pi);color:#000;border:0;border-radius:10px;padding:10px 16px;font-weight:bold;font-family:inherit}
   footer{text-align:center;color:var(--mut);font-size:11px;padding:10px;line-height:1.8}
+  footer a{color:var(--mut)}
 </style>
 </head>
 <body>
 <header>
-  <div><div class="logo">Crypto<span>Nexus</span></div><div class="sub">مركز الكريبتو العربي</div></div>
-  <div><button id="loginBtn" onclick="login()">دخول بحساب Pi</button><div id="user"></div></div>
+  <div><div class="logo">Crypto<span>Nexus</span></div><div class="sub" data-t="sub"></div></div>
+  <div><button id="loginBtn" onclick="login()" data-t="login"></button><div id="user"></div></div>
 </header>
+
+<div class="settings">
+  <select id="langSel" onchange="setLang(this.value)" aria-label="Language"></select>
+  <select id="curSel" onchange="setCur(this.value)" aria-label="Currency"></select>
+</div>
 
 <main>
   <div class="card" id="streakCard" style="display:none;text-align:center">
@@ -47,177 +58,469 @@
   </div>
 
   <div class="card">
-    <h2>سعر Pi الآن</h2>
+    <h2 data-t="piNow"></h2>
     <div class="big" id="piUsd">...</div>
-    <div class="mut" id="piEgp"></div>
+    <div class="mut" id="piLoc"></div>
     <div id="piChg"></div>
   </div>
 
   <div class="card">
-    <h2>حركة سعر Pi</h2>
+    <h2 data-t="piMove"></h2>
     <div class="tabs" id="rangeTabs">
-      <button onclick="setRange(1,this)">يوم</button>
-      <button class="on" onclick="setRange(7,this)">أسبوع</button>
-      <button onclick="setRange(30,this)">شهر</button>
-      <button onclick="setRange(365,this)">سنة</button>
+      <button onclick="setRange(1,this)" data-t="r1"></button>
+      <button class="on" onclick="setRange(7,this)" data-t="r7"></button>
+      <button onclick="setRange(30,this)" data-t="r30"></button>
+      <button onclick="setRange(365,this)" data-t="r365"></button>
     </div>
-    <div id="chart" style="height:170px"><div class="mut">جاري التحميل...</div></div>
+    <div id="chart" style="height:170px"></div>
     <div id="chartInfo" class="mut" style="margin-top:6px;line-height:1.8"></div>
   </div>
 
   <div class="card">
-    <h2>محفظتي</h2>
+    <h2 data-t="myWallet"></h2>
     <div id="walletView" style="display:none">
-      <div class="big" id="wEgp">...</div>
+      <div class="big" id="wLoc">...</div>
       <div class="mut" id="wUsd"></div>
       <div id="wChg" style="margin-top:6px"></div>
-      <div class="mut" style="margin-top:8px">رصيدك: <span id="wAmt" class="num"></span> Pi · <a href="#" onclick="editWallet();return false" style="color:var(--pi)">تعديل</a></div>
+      <div class="mut" style="margin-top:8px"><span data-t="balance"></span> <span id="wAmt" class="num"></span> Pi · <a href="#" onclick="editWallet();return false" style="color:var(--pi)" data-t="edit"></a></div>
       <div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
-        <div class="mut" style="margin-bottom:6px">قيمة محفظتك بالجنيه يوم بيوم</div>
+        <div class="mut" style="margin-bottom:6px" data-t="histTitle"></div>
         <div id="wHist" style="height:110px"></div>
         <div id="wHistInfo" class="mut" style="margin-top:4px"></div>
       </div>
     </div>
     <div id="walletEdit">
-      <div class="mut" style="margin-bottom:8px">اكتب عندك كام Pi، وكل ما تفتح هتلاقي قيمتهم بالجنيه والدولار. الرقم بيتحفظ على تليفونك بس.</div>
+      <div class="mut" style="margin-bottom:8px" data-t="walletHint"></div>
       <div class="conv">
-        <input type="number" id="wInput" placeholder="مثلاً 500" min="0">
-        <button onclick="saveWallet()" style="background:var(--pi);color:#000;border:0;border-radius:10px;padding:10px 16px;font-weight:bold;font-family:inherit">حفظ</button>
+        <input type="number" id="wInput" min="0" data-tp="eg">
+        <button class="btn" onclick="saveWallet()" data-t="save"></button>
       </div>
     </div>
   </div>
 
   <div class="card">
-    <h2>سعر Pi على المنصات</h2>
+    <h2 data-t="exchanges"></h2>
     <div id="spread" style="margin-bottom:8px"></div>
-    <div id="exchanges"><div class="mut">جاري التحميل...</div></div>
+    <div id="exchanges"></div>
   </div>
 
   <div class="card">
-    <h2>المحوّل</h2>
+    <h2 data-t="converter"></h2>
     <div class="conv">
       <input type="number" id="amt" value="1" min="0" oninput="convert()">
-      <select id="from" onchange="convert()">
-        <option value="pi">Pi</option><option value="usd">دولار</option><option value="egp">جنيه مصري</option>
-      </select>
+      <select id="from" onchange="convert()"></select>
     </div>
     <div class="res" id="convRes"></div>
   </div>
 
   <div class="card">
-    <h2>السوق النهارده</h2>
+    <h2 data-t="market"></h2>
     <div class="tabs" id="marketTabs">
-      <button class="on" onclick="tab('top',this)">الأكبر</button>
-      <button onclick="tab('gain',this)">الأكثر صعودًا</button>
-      <button onclick="tab('lose',this)">الأكثر هبوطًا</button>
+      <button class="on" onclick="tab('top',this)" data-t="top"></button>
+      <button onclick="tab('gain',this)" data-t="gainers"></button>
+      <button onclick="tab('lose',this)" data-t="losers"></button>
     </div>
-    <div id="market"><div class="mut">جاري التحميل...</div></div>
+    <div id="market"></div>
   </div>
 
   <div class="card">
-    <h2>أخبار الكريبتو</h2>
-    <div id="news"><div class="mut">جاري التحميل...</div></div>
+    <h2 data-t="news"></h2>
+    <div id="news"></div>
   </div>
 
   <div class="card">
-    <h2>🔥 الأكثر حضورًا</h2>
-    <div class="mut" style="margin-bottom:6px">ترتيب المستخدمين حسب عدد الأيام اللي فتحوا فيها CryptoNexus</div>
-    <div id="board"><div class="mut">جاري التحميل...</div></div>
+    <h2 data-t="board"></h2>
+    <div class="mut" style="margin-bottom:6px" data-t="boardHint"></div>
+    <div id="board"></div>
   </div>
 
   <div class="mut" id="updated" style="text-align:center"></div>
 </main>
 
 <footer>
-  CryptoNexus — أسعار ومعلومات فقط، مش توصيات بيع أو شرا.<br>
-  مصدر البيانات: CoinGecko<br><a href="privacy.html" style="color:#9a8fb8">سياسة الخصوصية</a> · <a href="terms.html" style="color:#9a8fb8">شروط الاستخدام</a>
+  <span data-t="footer"></span><br>
+  <span data-t="src"></span>: CoinGecko<br>
+  <a href="privacy.html" data-t="privacy"></a> · <a href="terms.html" data-t="terms"></a>
 </footer>
 
 <script>
+// =====================================================================
+// Translations
+// =====================================================================
+const LANGS = {
+  ar: {name: "العربية", dir: "rtl", locale: "ar-EG"},
+  en: {name: "English", dir: "ltr", locale: "en-US"},
+  vi: {name: "Tiếng Việt", dir: "ltr", locale: "vi-VN"},
+  id: {name: "Bahasa Indonesia", dir: "ltr", locale: "id-ID"},
+  fil: {name: "Filipino", dir: "ltr", locale: "fil-PH"},
+  ko: {name: "한국어", dir: "ltr", locale: "ko-KR"},
+  zh: {name: "中文", dir: "ltr", locale: "zh-CN"},
+  hi: {name: "हिन्दी", dir: "ltr", locale: "hi-IN"},
+};
+const T = {
+ar: {
+  sub:"مركز الكريبتو", login:"دخول بحساب Pi", hello:"أهلًا @{n}",
+  openPi:"افتح الأبليكيشن من Pi Browser عشان تسجل دخول", loginFail:"حصلت مشكلة في الدخول، جرب تاني",
+  piNow:"سعر Pi الآن", chg24:"تغير 24 ساعة:", piMove:"حركة سعر Pi",
+  r1:"يوم", r7:"أسبوع", r30:"شهر", r365:"سنة",
+  l1:"آخر يوم", l7:"آخر أسبوع", l30:"آخر شهر", l365:"آخر سنة", high:"أعلى", low:"أقل",
+  loading:"جاري التحميل...", noData:"مفيش بيانات دلوقتي", unavail:"مش متاح دلوقتي، جرب بعد شوية",
+  myWallet:"محفظتي", balance:"رصيدك:", edit:"تعديل", histTitle:"قيمة محفظتك يوم بيوم",
+  walletHint:"اكتب عندك كام Pi، وكل ما تفتح هتلاقي قيمتهم بعملتك. الرقم بيتحفظ على تليفونك بس.",
+  eg:"مثلاً 500", save:"حفظ", enterValid:"اكتب رقم صحيح",
+  histTomorrow:"الرسم هيظهر من بكرة، كل يوم هنسجل قيمة محفظتك",
+  histFrom:"من {from} لحد النهارده ({n} يوم): {dir} {amt}", gained:"كسبت", lost:"خسرت",
+  w24:"{dir} {amt} في آخر 24 ساعة {pct}", wUp:"زادت", wDown:"قلّت",
+  since:"👋 من آخر مرة دخلت (من {when})، سعر Pi {dir} {pct}", pUp:"زاد", pDown:"نزل",
+  sinceW:"<br>ومحفظتك {dir} {amt}",
+  mins:"{n} دقيقة", hrs:"{n} ساعة", days:"{n} يوم", ago:"من {x}",
+  exchanges:"سعر Pi على المنصات", highestNow:"أعلى سعر دلوقتي", lowestNow:"أقل سعر", gap:"الفرق بينهم",
+  tagHi:"⬆ الأعلى", tagLo:"⬇ الأقل", vol:"حجم",
+  converter:"المحوّل", usdName:"دولار أمريكي",
+  market:"السوق النهارده", top:"الأكبر", gainers:"الأكثر صعودًا", losers:"الأكثر هبوطًا",
+  news:"أخبار الكريبتو", noNews:"مفيش أخبار دلوقتي",
+  board:"🔥 الأكثر حضورًا", boardHint:"ترتيب المستخدمين حسب عدد الأيام اللي فتحوا فيها CryptoNexus",
+  boardEmpty:"لسه محدش، كن أول واحد!",
+  streak1:"🔥 أهلًا بيك! ده أول يوم في سلسلتك، ارجع بكرة عشان تكمّلها",
+  streakN:"🔥 إنت داخل بقالك {n} أيام ورا بعض، ما تقطعش السلسلة!", totalDays:"إجمالي أيام حضورك: {n}",
+  updated:"آخر تحديث:", footer:"CryptoNexus — أسعار ومعلومات فقط، مش توصيات بيع أو شرا.",
+  src:"مصدر البيانات", privacy:"سياسة الخصوصية", terms:"شروط الاستخدام",
+},
+en: {
+  sub:"Your crypto hub", login:"Sign in with Pi", hello:"Hi @{n}",
+  openPi:"Open this app in Pi Browser to sign in", loginFail:"Sign-in failed, please try again",
+  piNow:"Pi price now", chg24:"24h change:", piMove:"Pi price chart",
+  r1:"Day", r7:"Week", r30:"Month", r365:"Year",
+  l1:"Last day", l7:"Last week", l30:"Last month", l365:"Last year", high:"High", low:"Low",
+  loading:"Loading...", noData:"No data right now", unavail:"Not available now, try again later",
+  myWallet:"My wallet", balance:"Your balance:", edit:"Edit", histTitle:"Your wallet value day by day",
+  walletHint:"Enter how many Pi you have and see their value in your currency every time you open the app. Saved on your phone only.",
+  eg:"e.g. 500", save:"Save", enterValid:"Please enter a valid number",
+  histTomorrow:"The chart starts tomorrow — we save your wallet value once a day",
+  histFrom:"From {from} to today ({n} days): {dir} {amt}", gained:"Gained", lost:"Lost",
+  w24:"{dir} {amt} in the last 24h {pct}", wUp:"Up", wDown:"Down",
+  since:"👋 Since your last visit ({when} ago), the Pi price went {dir} {pct}", pUp:"up", pDown:"down",
+  sinceW:"<br>Your wallet {dir} {amt}",
+  mins:"{n} min", hrs:"{n} h", days:"{n} days", ago:"{x} ago",
+  exchanges:"Pi price on exchanges", highestNow:"Highest now", lowestNow:"Lowest", gap:"Gap",
+  tagHi:"⬆ highest", tagLo:"⬇ lowest", vol:"Vol",
+  converter:"Converter", usdName:"US dollar",
+  market:"Market today", top:"Top", gainers:"Gainers", losers:"Losers",
+  news:"Crypto news", noNews:"No news right now",
+  board:"🔥 Most active", boardHint:"Users ranked by the number of days they opened CryptoNexus",
+  boardEmpty:"No one yet — be the first!",
+  streak1:"🔥 Welcome! Day 1 of your streak — come back tomorrow to keep it going",
+  streakN:"🔥 {n}-day streak — don't break it!", totalDays:"Total days: {n}",
+  updated:"Last updated:", footer:"CryptoNexus — prices and information only, not buy or sell advice.",
+  src:"Data source", privacy:"Privacy Policy", terms:"Terms of Service",
+},
+vi: {
+  sub:"Trung tâm crypto của bạn", login:"Đăng nhập bằng Pi", hello:"Xin chào @{n}",
+  openPi:"Hãy mở ứng dụng trong Pi Browser để đăng nhập", loginFail:"Đăng nhập thất bại, vui lòng thử lại",
+  piNow:"Giá Pi hiện tại", chg24:"Thay đổi 24h:", piMove:"Biểu đồ giá Pi",
+  r1:"Ngày", r7:"Tuần", r30:"Tháng", r365:"Năm",
+  l1:"24 giờ qua", l7:"7 ngày qua", l30:"30 ngày qua", l365:"1 năm qua", high:"Cao nhất", low:"Thấp nhất",
+  loading:"Đang tải...", noData:"Chưa có dữ liệu", unavail:"Hiện không khả dụng, thử lại sau",
+  myWallet:"Ví của tôi", balance:"Số dư:", edit:"Sửa", histTitle:"Giá trị ví theo từng ngày",
+  walletHint:"Nhập số Pi bạn có để xem giá trị theo tiền tệ của bạn mỗi lần mở ứng dụng. Chỉ lưu trên điện thoại của bạn.",
+  eg:"ví dụ 500", save:"Lưu", enterValid:"Vui lòng nhập số hợp lệ",
+  histTomorrow:"Biểu đồ sẽ hiển thị từ ngày mai — mỗi ngày lưu giá trị ví một lần",
+  histFrom:"Từ {from} đến hôm nay ({n} ngày): {dir} {amt}", gained:"Lãi", lost:"Lỗ",
+  w24:"{dir} {amt} trong 24h qua {pct}", wUp:"Tăng", wDown:"Giảm",
+  since:"👋 Kể từ lần truy cập trước ({when} trước), giá Pi {dir} {pct}", pUp:"tăng", pDown:"giảm",
+  sinceW:"<br>Ví của bạn {dir} {amt}",
+  mins:"{n} phút", hrs:"{n} giờ", days:"{n} ngày", ago:"{x} trước",
+  exchanges:"Giá Pi trên các sàn", highestNow:"Cao nhất hiện tại", lowestNow:"Thấp nhất", gap:"Chênh lệch",
+  tagHi:"⬆ cao nhất", tagLo:"⬇ thấp nhất", vol:"KL",
+  converter:"Quy đổi", usdName:"Đô la Mỹ",
+  market:"Thị trường hôm nay", top:"Hàng đầu", gainers:"Tăng mạnh", losers:"Giảm mạnh",
+  news:"Tin tức crypto", noNews:"Chưa có tin tức",
+  board:"🔥 Hoạt động nhiều nhất", boardHint:"Xếp hạng theo số ngày mở CryptoNexus",
+  boardEmpty:"Chưa có ai — hãy là người đầu tiên!",
+  streak1:"🔥 Chào mừng! Ngày 1 của chuỗi — quay lại vào ngày mai để tiếp tục",
+  streakN:"🔥 Chuỗi {n} ngày liên tiếp — đừng để đứt nhé!", totalDays:"Tổng số ngày: {n}",
+  updated:"Cập nhật lúc:", footer:"CryptoNexus — chỉ cung cấp giá và thông tin, không phải khuyến nghị mua bán.",
+  src:"Nguồn dữ liệu", privacy:"Chính sách quyền riêng tư", terms:"Điều khoản dịch vụ",
+},
+id: {
+  sub:"Pusat kripto Anda", login:"Masuk dengan Pi", hello:"Halo @{n}",
+  openPi:"Buka aplikasi ini di Pi Browser untuk masuk", loginFail:"Gagal masuk, coba lagi",
+  piNow:"Harga Pi sekarang", chg24:"Perubahan 24 jam:", piMove:"Grafik harga Pi",
+  r1:"Hari", r7:"Minggu", r30:"Bulan", r365:"Tahun",
+  l1:"1 hari terakhir", l7:"7 hari terakhir", l30:"30 hari terakhir", l365:"1 tahun terakhir", high:"Tertinggi", low:"Terendah",
+  loading:"Memuat...", noData:"Belum ada data", unavail:"Tidak tersedia, coba lagi nanti",
+  myWallet:"Dompet saya", balance:"Saldo Anda:", edit:"Ubah", histTitle:"Nilai dompet Anda per hari",
+  walletHint:"Masukkan jumlah Pi Anda dan lihat nilainya dalam mata uang Anda setiap kali membuka aplikasi. Hanya disimpan di ponsel Anda.",
+  eg:"mis. 500", save:"Simpan", enterValid:"Masukkan angka yang valid",
+  histTomorrow:"Grafik mulai besok — nilai dompet disimpan sekali sehari",
+  histFrom:"Dari {from} sampai hari ini ({n} hari): {dir} {amt}", gained:"Untung", lost:"Rugi",
+  w24:"{dir} {amt} dalam 24 jam {pct}", wUp:"Naik", wDown:"Turun",
+  since:"👋 Sejak kunjungan terakhir ({when} lalu), harga Pi {dir} {pct}", pUp:"naik", pDown:"turun",
+  sinceW:"<br>Dompet Anda {dir} {amt}",
+  mins:"{n} menit", hrs:"{n} jam", days:"{n} hari", ago:"{x} lalu",
+  exchanges:"Harga Pi di bursa", highestNow:"Tertinggi sekarang", lowestNow:"Terendah", gap:"Selisih",
+  tagHi:"⬆ tertinggi", tagLo:"⬇ terendah", vol:"Vol",
+  converter:"Konverter", usdName:"Dolar AS",
+  market:"Pasar hari ini", top:"Teratas", gainers:"Naik", losers:"Turun",
+  news:"Berita kripto", noNews:"Belum ada berita",
+  board:"🔥 Paling aktif", boardHint:"Peringkat berdasarkan jumlah hari membuka CryptoNexus",
+  boardEmpty:"Belum ada — jadilah yang pertama!",
+  streak1:"🔥 Selamat datang! Hari ke-1 streak Anda — kembali besok untuk melanjutkan",
+  streakN:"🔥 Streak {n} hari berturut-turut — jangan sampai putus!", totalDays:"Total hari: {n}",
+  updated:"Terakhir diperbarui:", footer:"CryptoNexus — hanya harga dan informasi, bukan saran jual beli.",
+  src:"Sumber data", privacy:"Kebijakan Privasi", terms:"Ketentuan Layanan",
+},
+fil: {
+  sub:"Ang iyong crypto hub", login:"Mag-sign in gamit ang Pi", hello:"Kumusta @{n}",
+  openPi:"Buksan ang app na ito sa Pi Browser para mag-sign in", loginFail:"Hindi nakapag-sign in, subukan ulit",
+  piNow:"Presyo ng Pi ngayon", chg24:"Pagbabago sa 24 oras:", piMove:"Chart ng presyo ng Pi",
+  r1:"Araw", r7:"Linggo", r30:"Buwan", r365:"Taon",
+  l1:"Nakaraang araw", l7:"Nakaraang linggo", l30:"Nakaraang buwan", l365:"Nakaraang taon", high:"Pinakamataas", low:"Pinakamababa",
+  loading:"Naglo-load...", noData:"Walang data ngayon", unavail:"Hindi available ngayon, subukan mamaya",
+  myWallet:"Aking wallet", balance:"Iyong balanse:", edit:"I-edit", histTitle:"Halaga ng wallet mo bawat araw",
+  walletHint:"Ilagay kung ilang Pi ang meron ka at makikita mo ang halaga nito sa iyong currency tuwing bubuksan mo ang app. Sa phone mo lang ito naka-save.",
+  eg:"hal. 500", save:"I-save", enterValid:"Maglagay ng tamang numero",
+  histTomorrow:"Lalabas ang chart bukas — isang beses kada araw namin itong sine-save",
+  histFrom:"Mula {from} hanggang ngayon ({n} araw): {dir} {amt}", gained:"Tumubo", lost:"Nalugi",
+  w24:"{dir} ng {amt} sa nakaraang 24 oras {pct}", wUp:"Tumaas", wDown:"Bumaba",
+  since:"👋 Mula noong huli mong bisita ({when} na ang nakalipas), {dir} ang presyo ng Pi {pct}", pUp:"tumaas", pDown:"bumaba",
+  sinceW:"<br>Ang wallet mo ay {dir} ng {amt}",
+  mins:"{n} minuto", hrs:"{n} oras", days:"{n} araw", ago:"{x} na ang nakalipas",
+  exchanges:"Presyo ng Pi sa mga exchange", highestNow:"Pinakamataas ngayon", lowestNow:"Pinakamababa", gap:"Agwat",
+  tagHi:"⬆ pinakamataas", tagLo:"⬇ pinakamababa", vol:"Vol",
+  converter:"Converter", usdName:"US dollar",
+  market:"Market ngayon", top:"Top", gainers:"Tumaas", losers:"Bumaba",
+  news:"Crypto news", noNews:"Walang balita ngayon",
+  board:"🔥 Pinaka-aktibo", boardHint:"Ranggo ayon sa dami ng araw na binuksan ang CryptoNexus",
+  boardEmpty:"Wala pa — ikaw na ang mauna!",
+  streak1:"🔥 Welcome! Araw 1 ng iyong streak — bumalik bukas para ituloy",
+  streakN:"🔥 {n} araw na sunod-sunod — huwag mong putulin!", totalDays:"Kabuuang araw: {n}",
+  updated:"Huling update:", footer:"CryptoNexus — presyo at impormasyon lang, hindi payo sa pagbili o pagbenta.",
+  src:"Pinagmulan ng data", privacy:"Privacy Policy", terms:"Terms of Service",
+},
+ko: {
+  sub:"나만의 크립토 허브", login:"Pi로 로그인", hello:"안녕하세요 @{n}",
+  openPi:"로그인하려면 Pi Browser에서 앱을 여세요", loginFail:"로그인에 실패했습니다. 다시 시도해 주세요",
+  piNow:"현재 Pi 가격", chg24:"24시간 변동:", piMove:"Pi 가격 차트",
+  r1:"1일", r7:"1주", r30:"1개월", r365:"1년",
+  l1:"최근 1일", l7:"최근 1주", l30:"최근 1개월", l365:"최근 1년", high:"최고", low:"최저",
+  loading:"불러오는 중...", noData:"현재 데이터 없음", unavail:"지금은 사용할 수 없습니다. 잠시 후 다시 시도하세요",
+  myWallet:"내 지갑", balance:"잔액:", edit:"수정", histTitle:"일별 지갑 가치",
+  walletHint:"보유한 Pi 수량을 입력하면 앱을 열 때마다 내 통화 기준 가치를 볼 수 있습니다. 휴대폰에만 저장됩니다.",
+  eg:"예: 500", save:"저장", enterValid:"올바른 숫자를 입력하세요",
+  histTomorrow:"차트는 내일부터 표시됩니다 — 하루에 한 번 지갑 가치를 저장합니다",
+  histFrom:"{from}부터 오늘까지 ({n}일): {dir} {amt}", gained:"수익", lost:"손실",
+  w24:"최근 24시간 {dir} {amt} {pct}", wUp:"상승", wDown:"하락",
+  since:"👋 마지막 방문({when} 전) 이후 Pi 가격 {dir} {pct}", pUp:"상승", pDown:"하락",
+  sinceW:"<br>내 지갑 {dir}: {amt}",
+  mins:"{n}분", hrs:"{n}시간", days:"{n}일", ago:"{x} 전",
+  exchanges:"거래소별 Pi 가격", highestNow:"현재 최고가", lowestNow:"최저가", gap:"차이",
+  tagHi:"⬆ 최고", tagLo:"⬇ 최저", vol:"거래량",
+  converter:"환산기", usdName:"미국 달러",
+  market:"오늘의 시장", top:"시가총액", gainers:"상승", losers:"하락",
+  news:"크립토 뉴스", noNews:"현재 뉴스 없음",
+  board:"🔥 출석 랭킹", boardHint:"CryptoNexus 접속 일수 기준 순위",
+  boardEmpty:"아직 아무도 없어요 — 첫 번째가 되어 보세요!",
+  streak1:"🔥 환영합니다! 연속 출석 1일째 — 내일 또 와서 이어가세요",
+  streakN:"🔥 {n}일 연속 출석 중 — 기록을 이어가세요!", totalDays:"총 출석일: {n}",
+  updated:"마지막 업데이트:", footer:"CryptoNexus — 가격과 정보만 제공하며 매수·매도 권유가 아닙니다.",
+  src:"데이터 출처", privacy:"개인정보 처리방침", terms:"이용약관",
+},
+zh: {
+  sub:"你的加密货币中心", login:"使用 Pi 登录", hello:"你好 @{n}",
+  openPi:"请在 Pi Browser 中打开本应用以登录", loginFail:"登录失败，请重试",
+  piNow:"Pi 当前价格", chg24:"24小时涨跌：", piMove:"Pi 价格走势",
+  r1:"1天", r7:"1周", r30:"1月", r365:"1年",
+  l1:"近1天", l7:"近1周", l30:"近1月", l365:"近1年", high:"最高", low:"最低",
+  loading:"加载中...", noData:"暂无数据", unavail:"暂时无法使用，请稍后再试",
+  myWallet:"我的钱包", balance:"余额：", edit:"编辑", histTitle:"钱包每日价值",
+  walletHint:"输入你持有的 Pi 数量，每次打开应用都能看到它在你的货币中的价值。仅保存在你的手机上。",
+  eg:"例如 500", save:"保存", enterValid:"请输入有效数字",
+  histTomorrow:"图表将从明天开始显示——每天记录一次钱包价值",
+  histFrom:"从 {from} 到今天（{n} 天）：{dir} {amt}", gained:"盈利", lost:"亏损",
+  w24:"近24小时{dir} {amt} {pct}", wUp:"上涨", wDown:"下跌",
+  since:"👋 自你上次访问（{when}前）以来，Pi 价格{dir} {pct}", pUp:"上涨", pDown:"下跌",
+  sinceW:"<br>你的钱包{dir} {amt}",
+  mins:"{n}分钟", hrs:"{n}小时", days:"{n}天", ago:"{x}前",
+  exchanges:"各交易所 Pi 价格", highestNow:"当前最高", lowestNow:"最低", gap:"价差",
+  tagHi:"⬆ 最高", tagLo:"⬇ 最低", vol:"成交额",
+  converter:"换算器", usdName:"美元",
+  market:"今日市场", top:"市值", gainers:"涨幅", losers:"跌幅",
+  news:"加密货币新闻", noNews:"暂无新闻",
+  board:"🔥 最活跃用户", boardHint:"按打开 CryptoNexus 的天数排名",
+  boardEmpty:"还没有人——快来成为第一个！",
+  streak1:"🔥 欢迎！连续第1天——明天再来继续保持",
+  streakN:"🔥 已连续 {n} 天——别断了！", totalDays:"累计天数：{n}",
+  updated:"最后更新：", footer:"CryptoNexus — 仅提供价格与信息，不构成买卖建议。",
+  src:"数据来源", privacy:"隐私政策", terms:"服务条款",
+},
+hi: {
+  sub:"आपका क्रिप्टो हब", login:"Pi से साइन इन करें", hello:"नमस्ते @{n}",
+  openPi:"साइन इन करने के लिए इस ऐप को Pi Browser में खोलें", loginFail:"साइन इन नहीं हो पाया, फिर से कोशिश करें",
+  piNow:"Pi की मौजूदा कीमत", chg24:"24 घंटे में बदलाव:", piMove:"Pi कीमत चार्ट",
+  r1:"दिन", r7:"सप्ताह", r30:"महीना", r365:"साल",
+  l1:"पिछला दिन", l7:"पिछला सप्ताह", l30:"पिछला महीना", l365:"पिछला साल", high:"उच्चतम", low:"न्यूनतम",
+  loading:"लोड हो रहा है...", noData:"अभी कोई डेटा नहीं", unavail:"अभी उपलब्ध नहीं, बाद में कोशिश करें",
+  myWallet:"मेरा वॉलेट", balance:"आपका बैलेंस:", edit:"बदलें", histTitle:"आपके वॉलेट की रोज़ की वैल्यू",
+  walletHint:"आपके पास कितने Pi हैं लिखें, और हर बार ऐप खोलने पर अपनी करेंसी में उनकी वैल्यू देखें। यह सिर्फ़ आपके फ़ोन में सेव होता है।",
+  eg:"जैसे 500", save:"सेव करें", enterValid:"सही संख्या लिखें",
+  histTomorrow:"चार्ट कल से दिखेगा — हम रोज़ एक बार वॉलेट वैल्यू सेव करते हैं",
+  histFrom:"{from} से आज तक ({n} दिन): {dir} {amt}", gained:"फ़ायदा", lost:"नुकसान",
+  w24:"पिछले 24 घंटे में {amt} {dir} {pct}", wUp:"बढ़ा", wDown:"घटा",
+  since:"👋 आपकी पिछली विज़िट ({when} पहले) से Pi की कीमत {dir} {pct}", pUp:"बढ़ी", pDown:"घटी",
+  sinceW:"<br>आपके वॉलेट में {dir}: {amt}",
+  mins:"{n} मिनट", hrs:"{n} घंटे", days:"{n} दिन", ago:"{x} पहले",
+  exchanges:"एक्सचेंजों पर Pi की कीमत", highestNow:"अभी सबसे ऊँचा", lowestNow:"सबसे कम", gap:"अंतर",
+  tagHi:"⬆ सबसे ऊँचा", tagLo:"⬇ सबसे कम", vol:"वॉल्यूम",
+  converter:"कन्वर्टर", usdName:"अमेरिकी डॉलर",
+  market:"आज का बाज़ार", top:"टॉप", gainers:"बढ़त", losers:"गिरावट",
+  news:"क्रिप्टो न्यूज़", noNews:"अभी कोई न्यूज़ नहीं",
+  board:"🔥 सबसे एक्टिव", boardHint:"CryptoNexus खोलने के दिनों के हिसाब से रैंकिंग",
+  boardEmpty:"अभी कोई नहीं — पहले आप बनें!",
+  streak1:"🔥 स्वागत है! आपकी स्ट्रीक का पहला दिन — कल फिर आएँ ताकि यह जारी रहे",
+  streakN:"🔥 लगातार {n} दिन — स्ट्रीक मत तोड़िए!", totalDays:"कुल दिन: {n}",
+  updated:"आख़िरी अपडेट:", footer:"CryptoNexus — सिर्फ़ कीमतें और जानकारी, खरीदने या बेचने की सलाह नहीं।",
+  src:"डेटा स्रोत", privacy:"गोपनीयता नीति", terms:"सेवा की शर्तें",
+},
+};
+
+// Currencies (CoinGecko codes). ar = Arabic label, sym = label for other languages
+const CUR = {
+  egp:{ar:"جنيه", sym:"EGP", dec:2}, sar:{ar:"ريال", sym:"SAR", dec:2}, aed:{ar:"درهم", sym:"AED", dec:2},
+  kwd:{ar:"دينار", sym:"KWD", dec:3}, usd:{ar:"دولار", sym:"USD", dec:2}, eur:{ar:"يورو", sym:"EUR", dec:2},
+  gbp:{ar:"جنيه إسترليني", sym:"GBP", dec:2}, try:{ar:"ليرة تركي", sym:"TRY", dec:2},
+  vnd:{sym:"₫", dec:0}, idr:{sym:"Rp", dec:0}, php:{sym:"₱", dec:2}, krw:{sym:"₩", dec:0},
+  cny:{sym:"¥", dec:2}, inr:{sym:"₹", dec:2}, ngn:{sym:"₦", dec:0},
+};
+const REGION_CUR = {EG:"egp", SA:"sar", AE:"aed", KW:"kwd", US:"usd", GB:"gbp", TR:"try", VN:"vnd", ID:"idr",
+  PH:"php", KR:"krw", CN:"cny", IN:"inr", NG:"ngn", DE:"eur", FR:"eur", IT:"eur", ES:"eur", NL:"eur"};
+const LANG_CUR = {ar:"egp", en:"usd", vi:"vnd", id:"idr", fil:"php", ko:"krw", zh:"cny", hi:"inr"};
+
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k, v){ try{ localStorage.setItem(k, v); }catch(e){} },
+};
+function detectLang(){
+  const saved = store.get("cn_lang"); if(saved && T[saved]) return saved;
+  for(const l of (navigator.languages || [navigator.language || "en"])){
+    const p = l.toLowerCase().split("-")[0];
+    if(p === "tl") return "fil";
+    if(T[p]) return p;
+  }
+  return "en";
+}
+function detectCur(lang){
+  const saved = store.get("cn_cur"); if(saved && CUR[saved]) return saved;
+  const loc = navigator.language || "";
+  const region = (loc.split("-")[1] || "").toUpperCase();
+  return REGION_CUR[region] || LANG_CUR[lang] || "usd";
+}
+let LANG = detectLang();
+let CURC = detectCur(LANG);
+const t = (k, v = {}) => (T[LANG][k] ?? T.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
+
+function applyLang(){
+  const L = LANGS[LANG];
+  document.documentElement.lang = LANG;
+  document.documentElement.dir = L.dir;
+  document.querySelectorAll("[data-t]").forEach(el => el.textContent = t(el.dataset.t));
+  document.querySelectorAll("[data-tp]").forEach(el => el.placeholder = t(el.dataset.tp));
+  document.getElementById("langSel").innerHTML = Object.entries(LANGS)
+    .map(([k, v]) => `<option value="${k}" ${k === LANG ? "selected" : ""}>🌐 ${v.name}</option>`).join("");
+  document.getElementById("curSel").innerHTML = Object.keys(CUR)
+    .map(k => `<option value="${k}" ${k === CURC ? "selected" : ""}>💱 ${k.toUpperCase()}${LANG === "ar" && CUR[k].ar ? " — " + CUR[k].ar : ""}</option>`).join("");
+  const fromSel = document.getElementById("from"), prev = fromSel.value;
+  fromSel.innerHTML = `<option value="pi">Pi</option><option value="usd">USD — ${t("usdName")}</option>` +
+    (CURC !== "usd" ? `<option value="loc">${CURC.toUpperCase()}</option>` : "");
+  if([...fromSel.options].some(o => o.value === prev)) fromSel.value = prev;
+}
+function setLang(l){ LANG = l; store.set("cn_lang", l); applyLang(); rerenderAll(); loadNews(); }
+function setCur(c){ CURC = c; store.set("cn_cur", c); applyLang(); sinceDone = true; loadPi(); }
+
+// ===== helpers =====
 const API = "https://api.coingecko.com/api/v3";
-let pi = {usd:0, egp:0}, coins = [], view = "top";
+const BACKEND = "https://cryptonexus-test.omar-ahmed151000.workers.dev";
+let pi = {usd:0, loc:0, chg:null}, coins = [], view = "top", lastStreak = null;
+const fmt = (n, d) => n == null ? "-" : Number(n).toLocaleString("en-US", {maximumFractionDigits: d ?? (n < 1 ? 4 : 2)});
+const chg = c => c == null ? "" : `<span class="${c >= 0 ? "up" : "dn"} num">${c >= 0 ? "▲" : "▼"} ${Math.abs(c).toFixed(2)}%</span>`;
+const curLabel = () => (LANG === "ar" && CUR[CURC].ar) ? CUR[CURC].ar : CUR[CURC].sym;
+const money = (v, cls = "") => `<span class="num ${cls}">${fmt(v, CUR[CURC].dec)} ${curLabel()}</span>`;
+const moneyTxt = v => `${fmt(v, CUR[CURC].dec)} ${curLabel()}`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const dur = mins => mins < 60 ? t("mins", {n: mins}) : mins < 1440 ? t("hrs", {n: Math.round(mins / 60)}) : t("days", {n: Math.round(mins / 1440)});
 
 // ===== Pi login (counts as app engagement) =====
 let piReady = false;
 try { Pi.init({ version: "2.0" }); piReady = true; } catch(e) {}
-
 function onIncompletePaymentFound(p){ console.log("incomplete payment", p); }
-
-const BACKEND = "https://cryptonexus-test.omar-ahmed151000.workers.dev";
 function showUser(name){
   document.getElementById("loginBtn").style.display = "none";
-  document.getElementById("user").textContent = "أهلًا @" + name;
+  document.getElementById("user").textContent = t("hello", {n: name});
 }
 async function login(silent){
-  if(!piReady){ if(!silent) alert("افتح الأبليكيشن من Pi Browser عشان تسجل دخول"); return; }
+  if(!piReady){ if(!silent) alert(t("openPi")); return; }
   try{
     const auth = await Pi.authenticate(["username"], onIncompletePaymentFound);
+    store.set("cn_user", auth.user.username);
     showUser(auth.user.username);
-    try{ localStorage.setItem("cn_user", auth.user.username); }catch(e){}
     fetch(BACKEND + "/api/track", {
       method: "POST", headers: {"content-type": "application/json"},
       body: JSON.stringify({accessToken: auth.accessToken, app: "main"})
-    }).then(r => r.json()).then(d => { if(d.ok) showStreak(d.streak, d.totalDays); loadBoard(); }).catch(() => {});
-  }catch(e){ if(!silent) alert("حصلت مشكلة في الدخول، جرب تاني"); }
+    }).then(r => r.json()).then(d => { if(d.ok){ lastStreak = d; showStreak(); } loadBoard(); }).catch(() => {});
+  }catch(e){ if(!silent) alert(t("loginFail")); }
 }
-// Stay signed in: show saved name right away, then sign in automatically on every open
-try{ const u = localStorage.getItem("cn_user"); if(u) showUser(u); }catch(e){}
-login(true);
-
-// ===== helpers =====
-const fmt = (n, d) => n == null ? "-" : Number(n).toLocaleString("en-US", {maximumFractionDigits: d ?? (n < 1 ? 4 : 2)});
-const chg = c => c == null ? "" : `<span class="${c >= 0 ? "up" : "dn"} num">${c >= 0 ? "▲" : "▼"} ${Math.abs(c).toFixed(2)}%</span>`;
 
 // ===== Pi price =====
 async function loadPi(){
-  const r = await fetch(`${API}/simple/price?ids=pi-network&vs_currencies=usd,egp&include_24hr_change=true`);
+  const r = await fetch(`${API}/simple/price?ids=pi-network&vs_currencies=usd,${CURC}&include_24hr_change=true`);
   const d = (await r.json())["pi-network"];
-  pi = {usd: d.usd, egp: d.egp, chg: d.usd_24h_change};
-  document.getElementById("piUsd").textContent = "$" + fmt(d.usd, 4);
-  document.getElementById("piEgp").textContent = "≈ " + fmt(d.egp, 2) + " جنيه";
-  document.getElementById("piChg").innerHTML = "تغير 24 ساعة: " + chg(d.usd_24h_change);
+  pi = {usd: d.usd, loc: d[CURC], chg: d.usd_24h_change};
+  renderPi();
   convert();
   renderWallet();
   sinceLastVisit();
   saveHistory();
 }
+function renderPi(){
+  if(!pi.usd) return;
+  document.getElementById("piUsd").textContent = "$" + fmt(pi.usd, 4);
+  document.getElementById("piLoc").textContent = CURC === "usd" ? "" : "≈ " + moneyTxt(pi.loc);
+  document.getElementById("piChg").innerHTML = t("chg24") + " " + chg(pi.chg);
+}
 
 // ===== My wallet (saved on this phone only) =====
-function getAmt(){ try{ return parseFloat(localStorage.getItem("cn_amt")) || 0; }catch(e){ return 0; } }
+function getAmt(){ return parseFloat(store.get("cn_amt")) || window._amt || 0; }
 function saveWallet(){
   const v = parseFloat(document.getElementById("wInput").value);
-  if(!(v > 0)){ alert("اكتب رقم صحيح"); return; }
-  try{ localStorage.setItem("cn_amt", String(v)); }catch(e){}
-  window._amt = v;
-  renderWallet();
-  saveHistory();
+  if(!(v > 0)){ alert(t("enterValid")); return; }
+  store.set("cn_amt", String(v)); window._amt = v;
+  renderWallet(); saveHistory();
 }
 function editWallet(){
-  document.getElementById("wInput").value = getAmt() || window._amt || "";
+  document.getElementById("wInput").value = getAmt() || "";
   document.getElementById("walletView").style.display = "none";
   document.getElementById("walletEdit").style.display = "block";
 }
 function renderWallet(){
-  const a = getAmt() || window._amt || 0;
-  if(!a){ return; }
+  const a = getAmt();
+  if(!a) return;
   document.getElementById("walletEdit").style.display = "none";
   document.getElementById("walletView").style.display = "block";
   document.getElementById("wAmt").textContent = fmt(a, 4);
-  if(!pi.usd){ return; }
-  document.getElementById("wEgp").textContent = fmt(a * pi.egp, 2) + " جنيه";
-  document.getElementById("wUsd").textContent = "≈ $" + fmt(a * pi.usd, 2);
+  if(!pi.usd) return;
+  document.getElementById("wLoc").textContent = moneyTxt(a * pi.loc);
+  document.getElementById("wUsd").textContent = CURC === "usd" ? "" : "≈ $" + fmt(a * pi.usd, 2);
   if(pi.chg != null){
-    const nowEgp = a * pi.egp, beforeEgp = nowEgp / (1 + pi.chg / 100), diff = nowEgp - beforeEgp;
-    document.getElementById("wChg").innerHTML = (diff >= 0 ? "زادت " : "قلّت ") +
-      `<span class="${diff >= 0 ? "up" : "dn"} num">${fmt(Math.abs(diff), 2)} جنيه</span> في آخر 24 ساعة ` + chg(pi.chg);
+    const now = a * pi.loc, diff = now - now / (1 + pi.chg / 100);
+    document.getElementById("wChg").innerHTML =
+      t("w24", {dir: diff >= 0 ? t("wUp") : t("wDown"), amt: money(Math.abs(diff), diff >= 0 ? "up" : "dn"), pct: chg(pi.chg)});
   }
 }
-
 
 // ===== Line chart (SVG, no libraries) =====
 function drawLine(el, vals, color){
   const box = document.getElementById(el);
-  if(!vals || vals.length < 2){ return false; }
+  if(!vals || vals.length < 2) return false;
   const W = 600, H = box.clientHeight || 150, P = 6;
   const min = Math.min(...vals), max = Math.max(...vals), span = (max - min) || max * 0.01 || 1;
   const pts = vals.map((v, i) => [P + i * (W - 2*P) / (vals.length - 1), P + (H - 2*P) * (1 - (v - min) / span)]);
@@ -231,8 +534,7 @@ function drawLine(el, vals, color){
 }
 
 // ===== Pi price chart =====
-let range = 7;
-const rangeName = {1:"آخر يوم", 7:"آخر أسبوع", 30:"آخر شهر", 365:"آخر سنة"};
+let range = 7, chartVals = null;
 function setRange(d, b){
   range = d;
   document.querySelectorAll("#rangeTabs button").forEach(x => x.classList.remove("on"));
@@ -240,138 +542,153 @@ function setRange(d, b){
   loadChart();
 }
 async function loadChart(){
+  document.getElementById("chart").innerHTML = `<div class="mut">${t("loading")}</div>`;
   try{
-    const r = await fetch(`${API}/coins/pi-network/market_chart?vs_currency=usd&days=${range}`);
-    const d = await r.json();
-    const vals = (d.prices || []).map(p => p[1]).filter(v => v > 0);
-    if(vals.length < 2){ document.getElementById("chart").innerHTML = '<div class="mut">مفيش بيانات دلوقتي</div>'; return; }
-    const first = vals[0], last = vals[vals.length - 1], c = (last - first) / first * 100;
-    drawLine("chart", vals, c >= 0 ? "#22c55e" : "#ef4444");
-    document.getElementById("chartInfo").innerHTML =
-      `${rangeName[range]}: ${chg(c)} · أعلى <span class="num">$${fmt(Math.max(...vals), 4)}</span> · أقل <span class="num">$${fmt(Math.min(...vals), 4)}</span>`;
-  }catch(e){ document.getElementById("chart").innerHTML = '<div class="mut">مش متاح دلوقتي، جرب بعد شوية</div>'; }
+    const d = await (await fetch(`${API}/coins/pi-network/market_chart?vs_currency=usd&days=${range}`)).json();
+    chartVals = (d.prices || []).map(p => p[1]).filter(v => v > 0);
+    renderChart();
+  }catch(e){ document.getElementById("chart").innerHTML = `<div class="mut">${t("unavail")}</div>`; }
+}
+function renderChart(){
+  const vals = chartVals;
+  if(vals === null){ document.getElementById("chart").innerHTML = `<div class="mut">${t("loading")}</div>`; return; }
+  if(vals.length < 2){ document.getElementById("chart").innerHTML = `<div class="mut">${t("noData")}</div>`; return; }
+  const c = (vals[vals.length - 1] - vals[0]) / vals[0] * 100;
+  drawLine("chart", vals, c >= 0 ? "#22c55e" : "#ef4444");
+  document.getElementById("chartInfo").innerHTML =
+    `${t("l" + range)}: ${chg(c)} · ${t("high")} <span class="num">$${fmt(Math.max(...vals), 4)}</span> · ${t("low")} <span class="num">$${fmt(Math.min(...vals), 4)}</span>`;
 }
 
 // ===== Since last visit =====
-let sinceDone = false;
+let sinceDone = false, sinceData = null;
 function sinceLastVisit(){
-  if(sinceDone || !pi.egp) return;
+  if(sinceDone || !pi.loc) return;
   sinceDone = true;
   let last = null;
-  try{ last = JSON.parse(localStorage.getItem("cn_last") || "null"); }catch(e){}
-  try{ localStorage.setItem("cn_last", JSON.stringify({t: Date.now(), egp: pi.egp, usd: pi.usd})); }catch(e){}
-  if(!last || !last.egp || Date.now() - last.t < 30 * 60000) return; // show only if 30+ min passed
-  const c = (pi.egp - last.egp) / last.egp * 100;
-  const mins = Math.round((Date.now() - last.t) / 60000);
-  const when = mins < 60 ? `${mins} دقيقة` : mins < 1440 ? `${Math.round(mins/60)} ساعة` : `${Math.round(mins/1440)} يوم`;
-  const a = getAmt() || window._amt || 0;
-  let txt = `👋 من آخر مرة دخلت (من ${when})، سعر Pi ${c >= 0 ? "زاد" : "نزل"} ${chg(c)}`;
-  if(a){
-    const diff = a * (pi.egp - last.egp);
-    txt += `<br>ومحفظتك ${diff >= 0 ? "كسبت" : "خسرت"} <b class="${diff >= 0 ? "up" : "dn"} num">${fmt(Math.abs(diff), 2)} جنيه</b>`;
+  try{ last = JSON.parse(store.get("cn_last") || "null"); }catch(e){}
+  store.set("cn_last", JSON.stringify({t: Date.now(), usd: pi.usd, loc: pi.loc, cur: CURC}));
+  if(!last || !last.usd || Date.now() - last.t < 30 * 60000) return;
+  sinceData = {mins: Math.round((Date.now() - last.t) / 60000), c: (pi.usd - last.usd) / last.usd * 100,
+               diff: last.cur === CURC && last.loc ? (pi.loc - last.loc) : null};
+  renderSince();
+}
+function renderSince(){
+  if(!sinceData) return;
+  const s = sinceData, a = getAmt();
+  let txt = t("since", {when: dur(s.mins), dir: s.c >= 0 ? t("pUp") : t("pDown"), pct: chg(s.c)});
+  if(a && s.diff != null){
+    const d = a * s.diff;
+    txt += t("sinceW", {dir: d >= 0 ? t("gained").toLowerCase() : t("lost").toLowerCase(), amt: `<b>${money(Math.abs(d), d >= 0 ? "up" : "dn")}</b>`});
   }
   document.getElementById("sinceText").innerHTML = txt;
   document.getElementById("sinceCard").style.display = "block";
 }
 
-// ===== Wallet history (one point per day, saved on this phone) =====
+// ===== Wallet history (one point per day per currency, saved on this phone) =====
+(function migrate(){ const old = store.get("cn_hist"); if(old && !store.get("cn_hist_egp")) store.set("cn_hist_egp", old); })();
 function saveHistory(){
-  const a = getAmt() || window._amt || 0;
-  if(!a || !pi.egp) return;
+  const a = getAmt();
+  if(!a || !pi.loc) return;
+  const key = "cn_hist_" + CURC;
   let h = {};
-  try{ h = JSON.parse(localStorage.getItem("cn_hist") || "{}"); }catch(e){}
-  h[new Date().toISOString().slice(0, 10)] = Math.round(a * pi.egp * 100) / 100;
-  const keys = Object.keys(h).sort().slice(-90);
-  const trimmed = {}; keys.forEach(k => trimmed[k] = h[k]);
-  try{ localStorage.setItem("cn_hist", JSON.stringify(trimmed)); }catch(e){}
+  try{ h = JSON.parse(store.get(key) || "{}"); }catch(e){}
+  h[new Date().toISOString().slice(0, 10)] = Math.round(a * pi.loc * 100) / 100;
+  const keys = Object.keys(h).sort().slice(-90), trimmed = {};
+  keys.forEach(k => trimmed[k] = h[k]);
+  store.set(key, JSON.stringify(trimmed));
   const vals = keys.map(k => trimmed[k]);
   if(vals.length < 2){
-    document.getElementById("wHist").innerHTML = '<div class="mut" style="padding-top:30px;text-align:center">الرسم هيظهر من بكرة، كل يوم هنسجل قيمة محفظتك</div>';
+    document.getElementById("wHist").innerHTML = `<div class="mut" style="padding-top:30px;text-align:center">${t("histTomorrow")}</div>`;
     document.getElementById("wHistInfo").textContent = "";
     return;
   }
   const diff = vals[vals.length - 1] - vals[0];
   drawLine("wHist", vals, diff >= 0 ? "#22c55e" : "#ef4444");
-  document.getElementById("wHistInfo").innerHTML =
-    `من ${keys[0]} لحد النهارده (${vals.length} يوم): ${diff >= 0 ? "كسبت" : "خسرت"} <span class="${diff >= 0 ? "up" : "dn"} num">${fmt(Math.abs(diff), 2)} جنيه</span>`;
+  document.getElementById("wHistInfo").innerHTML = t("histFrom", {from: keys[0], n: vals.length,
+    dir: diff >= 0 ? t("gained") : t("lost"), amt: money(Math.abs(diff), diff >= 0 ? "up" : "dn")});
 }
-
 
 // ===== Streak, leaderboard, news =====
-function showStreak(n, total){
-  if(!n) return;
-  const msg = n === 1
-    ? `🔥 أهلًا بيك! ده أول يوم في سلسلتك، ارجع بكرة عشان تكمّلها`
-    : `🔥 إنت داخل بقالك <b class="num" style="color:var(--pi)">${n}</b> أيام ورا بعض، ما تقطعش السلسلة!`;
-  document.getElementById("streakText").innerHTML = msg + (total > n ? `<div class="mut">إجمالي أيام حضورك: ${total}</div>` : "");
+function showStreak(){
+  const d = lastStreak; if(!d || !d.streak) return;
+  const msg = d.streak === 1 ? t("streak1") : t("streakN", {n: `<b class="num" style="color:var(--pi)">${d.streak}</b>`});
+  document.getElementById("streakText").innerHTML = msg + (d.totalDays > d.streak ? `<div class="mut">${t("totalDays", {n: d.totalDays})}</div>` : "");
   document.getElementById("streakCard").style.display = "block";
 }
+let boardRows;
 async function loadBoard(){
-  try{
-    const d = await (await fetch(BACKEND + "/api/leaderboard")).json();
-    const medals = ["🥇","🥈","🥉"];
-    document.getElementById("board").innerHTML = d.ok && d.rows.length
-      ? d.rows.map((r, i) => `<div class="row"><div>${medals[i] || (i + 1) + "."} ${r.name}</div><div class="num">${r.days} يوم</div></div>`).join("")
-      : '<div class="mut">لسه محدش، كن أول واحد!</div>';
-  }catch(e){ document.getElementById("board").innerHTML = '<div class="mut">مش متاح دلوقتي</div>'; }
+  try{ const d = await (await fetch(BACKEND + "/api/leaderboard")).json(); boardRows = d.ok ? d.rows : []; }
+  catch(e){ boardRows = null; }
+  renderBoard();
 }
-const esc = (t) => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function renderBoard(){
+  const el = document.getElementById("board");
+  if(boardRows === undefined){ el.innerHTML = `<div class="mut">${t("loading")}</div>`; return; }
+  if(boardRows === null){ el.innerHTML = `<div class="mut">${t("unavail")}</div>`; return; }
+  const medals = ["🥇","🥈","🥉"];
+  el.innerHTML = boardRows.length
+    ? boardRows.map((r, i) => `<div class="row"><div>${medals[i] || (i + 1) + "."} ${esc(r.name)}</div><div class="num">${t("days", {n: r.days})}</div></div>`).join("")
+    : `<div class="mut">${t("boardEmpty")}</div>`;
+}
 async function loadNews(){
+  const el = document.getElementById("news");
+  el.innerHTML = `<div class="mut">${t("loading")}</div>`;
   try{
-    const d = await (await fetch(BACKEND + "/api/news")).json();
-    if(!d.ok || !d.items.length){ document.getElementById("news").innerHTML = '<div class="mut">مفيش أخبار دلوقتي</div>'; return; }
-    document.getElementById("news").innerHTML = d.items.slice(0, 8).map(n => {
+    const d = await (await fetch(BACKEND + "/api/news?lang=" + (LANG === "ar" ? "ar" : "en"))).json();
+    if(!d.ok || !d.items.length){ el.innerHTML = `<div class="mut">${t("noNews")}</div>`; return; }
+    el.innerHTML = d.items.slice(0, 8).map(n => {
       const h = n.date ? Math.max(1, Math.round((Date.now() - n.date) / 3600000)) : null;
-      const when = h == null ? "" : h < 24 ? `من ${h} ساعة` : `من ${Math.round(h / 24)} يوم`;
+      const when = h == null ? "" : t("ago", {x: h < 24 ? t("hrs", {n: h}) : t("days", {n: Math.round(h / 24)})});
       return `<div class="row" style="display:block"><a href="${esc(n.link)}" target="_blank" rel="noopener" style="color:var(--txt);text-decoration:none;line-height:1.7">${esc(n.title)}</a>
-        <div class="mut">${esc(n.source)} ${when ? "· " + when : ""}</div></div>`;
+        <div class="mut">${esc(n.source)}${when ? " · " + when : ""}</div></div>`;
     }).join("");
-  }catch(e){ document.getElementById("news").innerHTML = '<div class="mut">مش متاح دلوقتي</div>'; }
+  }catch(e){ el.innerHTML = `<div class="mut">${t("unavail")}</div>`; }
 }
 
 // ===== Pi on exchanges =====
+let exList = null;
 async function loadExchanges(){
-  const r = await fetch(`${API}/coins/pi-network/tickers?depth=false&order=volume_desc`);
-  const d = await r.json();
+  const d = await (await fetch(`${API}/coins/pi-network/tickers?depth=false&order=volume_desc`)).json();
   const seen = new Set(), list = [];
-  for(const t of d.tickers || []){
-    if(!["USDT","USD","USDC"].includes(t.target)) continue;
-    if(t.is_stale || t.is_anomaly) continue;
-    if(seen.has(t.market.name)) continue;
-    seen.add(t.market.name);
-    list.push({name: t.market.name, pair: t.base + "/" + t.target, price: t.converted_last.usd, vol: t.converted_volume.usd});
+  for(const x of d.tickers || []){
+    if(!["USDT","USD","USDC"].includes(x.target) || x.is_stale || x.is_anomaly || seen.has(x.market.name)) continue;
+    seen.add(x.market.name);
+    list.push({name: x.market.name, pair: x.base + "/" + x.target, price: x.converted_last.usd, vol: x.converted_volume.usd});
     if(list.length >= 8) break;
   }
-  if(!list.length){ document.getElementById("exchanges").innerHTML = '<div class="mut">مفيش بيانات دلوقتي</div>'; return; }
+  exList = list;
+  renderExchanges();
+}
+function renderExchanges(){
+  const list = exList, el = document.getElementById("exchanges");
+  if(!list){ el.innerHTML = `<div class="mut">${t("loading")}</div>`; return; }
+  if(!list.length){ el.innerHTML = `<div class="mut">${t("noData")}</div>`; return; }
   const hi = list.reduce((a, b) => b.price > a.price ? b : a);
   const lo = list.reduce((a, b) => b.price < a.price ? b : a);
-  const gap = (hi.price - lo.price) / lo.price * 100;
-  document.getElementById("spread").innerHTML = hi.name === lo.name ? "" :
-    `<div class="mut" style="line-height:1.9">أعلى سعر دلوقتي: <b style="color:var(--up)">${hi.name}</b> · أقل سعر: <b style="color:var(--pi)">${lo.name}</b><br>الفرق بينهم: <span class="num">${gap.toFixed(2)}%</span></div>`;
-  document.getElementById("exchanges").innerHTML = list.map(x => {
-    const tag = list.length > 1 && hi.name !== lo.name
-      ? (x === hi ? ' <span style="color:var(--up);font-size:11px">⬆ الأعلى</span>' : x === lo ? ' <span style="color:var(--pi);font-size:11px">⬇ الأقل</span>' : '')
-      : '';
-    return `<div class="row"><div>${x.name}${tag}<div class="mut">${x.pair}</div></div>
-      <div style="text-align:left"><div class="num">$${fmt(x.price, 4)}</div>
-      <div class="mut num">حجم: $${fmt(x.vol, 0)}</div></div></div>`;
+  const diff = hi.name !== lo.name;
+  document.getElementById("spread").innerHTML = diff
+    ? `<div class="mut" style="line-height:1.9">${t("highestNow")}: <b style="color:var(--up)">${esc(hi.name)}</b> · ${t("lowestNow")}: <b style="color:var(--pi)">${esc(lo.name)}</b><br>${t("gap")}: <span class="num">${((hi.price - lo.price) / lo.price * 100).toFixed(2)}%</span></div>` : "";
+  el.innerHTML = list.map(x => {
+    const tag = diff ? (x === hi ? ` <span style="color:var(--up);font-size:11px">${t("tagHi")}</span>` : x === lo ? ` <span style="color:var(--pi);font-size:11px">${t("tagLo")}</span>` : "") : "";
+    return `<div class="row"><div>${esc(x.name)}${tag}<div class="mut">${x.pair}</div></div>
+      <div class="end"><div class="num">$${fmt(x.price, 4)}</div><div class="mut num">${t("vol")}: $${fmt(x.vol, 0)}</div></div></div>`;
   }).join("");
 }
 
 // ===== Converter =====
 function convert(){
+  if(!pi.usd) return;
   const a = parseFloat(document.getElementById("amt").value) || 0;
   const f = document.getElementById("from").value;
-  if(!pi.usd){ return; }
-  const inPi = f === "pi" ? a : f === "usd" ? a / pi.usd : a / pi.egp;
+  const inPi = f === "pi" ? a : f === "usd" ? a / pi.usd : a / pi.loc;
   document.getElementById("convRes").innerHTML =
-    `<b class="num">${fmt(inPi, 4)}</b> Pi<br><b class="num">${fmt(inPi * pi.usd, 2)}</b> دولار<br><b class="num">${fmt(inPi * pi.egp, 2)}</b> جنيه مصري`;
+    `<b class="num">${fmt(inPi, 4)}</b> Pi<br><b class="num">${fmt(inPi * pi.usd, 2)}</b> USD` +
+    (CURC !== "usd" ? `<br><b>${money(inPi * pi.loc)}</b>` : "");
 }
 
 // ===== Market =====
 async function loadMarket(){
-  const r = await fetch(`${API}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&price_change_percentage=24h`);
-  coins = await r.json();
+  coins = await (await fetch(`${API}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&price_change_percentage=24h`)).json();
   renderMarket();
 }
 function tab(v, b){
@@ -381,21 +698,30 @@ function tab(v, b){
   renderMarket();
 }
 function renderMarket(){
+  if(!coins.length){ document.getElementById("market").innerHTML = `<div class="mut">${t("loading")}</div>`; return; }
   let list = [...coins];
   if(view === "gain") list.sort((a, b) => b.price_change_percentage_24h - a.price_change_percentage_24h);
   if(view === "lose") list.sort((a, b) => a.price_change_percentage_24h - b.price_change_percentage_24h);
   document.getElementById("market").innerHTML = list.slice(0, 10).map(c =>
-    `<div class="row"><div>${c.name} <span class="mut">${c.symbol.toUpperCase()}</span></div>
-     <div style="text-align:left"><div class="num">$${fmt(c.current_price)}</div>${chg(c.price_change_percentage_24h)}</div></div>`
-  ).join("");
+    `<div class="row"><div>${esc(c.name)} <span class="mut">${esc(c.symbol.toUpperCase())}</span></div>
+     <div class="end"><div class="num">$${fmt(c.current_price)}</div>${chg(c.price_change_percentage_24h)}</div></div>`).join("");
 }
 
 // ===== Run =====
+let lastUpdate = null;
+function renderUpdated(){ if(lastUpdate) document.getElementById("updated").textContent = t("updated") + " " + lastUpdate.toLocaleTimeString(LANGS[LANG].locale); }
+function rerenderAll(){
+  const u = store.get("cn_user"); if(u) showUser(u);
+  renderPi(); convert(); renderWallet(); saveHistory(); renderChart(); renderSince();
+  showStreak(); renderBoard(); renderExchanges(); renderMarket(); renderUpdated();
+}
 async function refresh(){
   await Promise.allSettled([loadPi(), loadExchanges(), loadMarket()]);
-  document.getElementById("updated").textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG");
+  lastUpdate = new Date(); renderUpdated();
 }
-renderWallet();
+applyLang();
+rerenderAll();
+login(true);
 loadChart();
 loadNews();
 loadBoard();

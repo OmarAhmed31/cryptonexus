@@ -232,10 +232,10 @@ async function admin(env, request) {
 }
 
 // ---------- News (headlines + links only, cached 20 min) ----------
-const FEEDS = [
-  "https://ar.cointelegraph.com/rss",
-  "https://cointelegraph.com/rss/tag/pi-network",
-];
+const FEEDS = {
+  ar: ["https://ar.cointelegraph.com/rss", "https://cointelegraph.com/rss/tag/pi-network"],
+  en: ["https://cointelegraph.com/rss", "https://cointelegraph.com/rss/tag/pi-network"],
+};
 const decode = (t) => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
   .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
   .replace(/<[^>]+>/g, "").trim();
@@ -249,13 +249,14 @@ function parseRss(xml, source) {
   }
   return items;
 }
-async function news(ctx) {
+async function news(ctx, lang) {
+  const feeds = FEEDS[lang] || FEEDS.en;
   const cache = caches.default;
-  const key = new Request("https://cache.local/news-v1");
+  const key = new Request("https://cache.local/news-v2-" + (FEEDS[lang] ? lang : "en"));
   const hit = await cache.match(key);
   if (hit) return hit;
   const all = [];
-  await Promise.all(FEEDS.map(async (f) => {
+  await Promise.all(feeds.map(async (f) => {
     try {
       const r = await fetch(f, { headers: { "user-agent": "Mozilla/5.0 CryptoNexus" } });
       if (r.ok) all.push(...parseRss(await r.text(), new URL(f).hostname.replace("www.", "")));
@@ -279,7 +280,7 @@ export default {
       if (url.pathname === "/api/reward" && request.method === "POST") return await reward(env, request);
       if (url.pathname === "/api/track" && request.method === "POST") return await track(env, request);
       if (url.pathname === "/api/admin" && request.method === "POST") return await admin(env, request);
-      if (url.pathname === "/api/news") return await news(ctx);
+      if (url.pathname === "/api/news") return await news(ctx, url.searchParams.get("lang") || "ar");
       if (url.pathname === "/api/leaderboard") {
         const rows = await store(env).leaderboard("main");
         return json({ ok: true, rows: rows.map((r) => ({ name: mask(r.username), days: r.days })) });
