@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CryptoNexus | مركز الكريبتو</title>
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<style>
+  :root{--bg:#0f0b1a;--card:#1a1428;--line:#2c2342;--txt:#eee8ff;--mut:#9a8fb8;--pi:#f5a623;--pur:#7b3fe4;--up:#22c55e;--dn:#ef4444}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:Tahoma,"Segoe UI",sans-serif;font-size:15px;padding-bottom:30px}
+  header{background:linear-gradient(135deg,var(--pur),#4b1fa0);padding:16px;display:flex;justify-content:space-between;align-items:center}
+  .logo{font-weight:bold;font-size:20px}.logo span{color:var(--pi)}
+  .sub{font-size:12px;opacity:.85}
+  #loginBtn{background:var(--pi);color:#000;border:0;border-radius:20px;padding:8px 14px;font-weight:bold;font-family:inherit}
+  #user{font-size:13px;color:var(--pi);font-weight:bold}
+  main{padding:12px;max-width:700px;margin:auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  h2{font-size:16px;margin-bottom:10px;color:var(--pi)}
+  .big{font-size:30px;font-weight:bold;direction:ltr;text-align:right}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:0}
+  .num{direction:ltr;font-family:monospace;font-size:14px}
+  .up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut);font-size:12px}
+  .conv{display:flex;gap:8px;flex-wrap:wrap}
+  .conv input,.conv select{flex:1;min-width:100px;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px;font-family:inherit}
+  .res{margin-top:10px;line-height:1.9}
+  .tabs{display:flex;gap:6px;margin-bottom:10px}
+  .tabs button{flex:1;background:var(--bg);color:var(--mut);border:1px solid var(--line);border-radius:10px;padding:8px;font-family:inherit}
+  .tabs button.on{background:var(--pur);color:#fff;border-color:var(--pur)}
+  footer{text-align:center;color:var(--mut);font-size:11px;padding:10px;line-height:1.8}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="logo">Crypto<span>Nexus</span></div><div class="sub">مركز الكريبتو العربي</div></div>
+  <div><button id="loginBtn" onclick="login()">دخول بحساب Pi</button><div id="user"></div></div>
+</header>
+
+<main>
+  <div class="card">
+    <h2>سعر Pi الآن</h2>
+    <div class="big" id="piUsd">...</div>
+    <div class="mut" id="piEgp"></div>
+    <div id="piChg"></div>
+  </div>
+
+  <div class="card">
+    <h2>سعر Pi على المنصات</h2>
+    <div id="exchanges"><div class="mut">جاري التحميل...</div></div>
+  </div>
+
+  <div class="card">
+    <h2>المحوّل</h2>
+    <div class="conv">
+      <input type="number" id="amt" value="1" min="0" oninput="convert()">
+      <select id="from" onchange="convert()">
+        <option value="pi">Pi</option><option value="usd">دولار</option><option value="egp">جنيه مصري</option>
+      </select>
+    </div>
+    <div class="res" id="convRes"></div>
+  </div>
+
+  <div class="card">
+    <h2>السوق النهارده</h2>
+    <div class="tabs">
+      <button class="on" onclick="tab('top',this)">الأكبر</button>
+      <button onclick="tab('gain',this)">الأكثر صعودًا</button>
+      <button onclick="tab('lose',this)">الأكثر هبوطًا</button>
+    </div>
+    <div id="market"><div class="mut">جاري التحميل...</div></div>
+  </div>
+
+  <div class="mut" id="updated" style="text-align:center"></div>
+</main>
+
+<footer>
+  CryptoNexus — أسعار ومعلومات فقط، مش توصيات بيع أو شرا.<br>
+  مصدر البيانات: CoinGecko
+</footer>
+
+<script>
+const API = "https://api.coingecko.com/api/v3";
+let pi = {usd:0, egp:0}, coins = [], view = "top";
+
+// ===== Pi login (counts as app engagement) =====
+let piReady = false;
+try { Pi.init({ version: "2.0" }); piReady = true; } catch(e) {}
+
+function onIncompletePaymentFound(p){ console.log("incomplete payment", p); }
+
+async function login(){
+  if(!piReady){ alert("افتح الأبليكيشن من Pi Browser عشان تسجل دخول"); return; }
+  try{
+    const auth = await Pi.authenticate(["username"], onIncompletePaymentFound);
+    document.getElementById("loginBtn").style.display = "none";
+    document.getElementById("user").textContent = "أهلًا @" + auth.user.username;
+    try{ localStorage.setItem("cn_user", auth.user.username); }catch(e){}
+  }catch(e){ alert("حصلت مشكلة في الدخول، جرب تاني"); }
+}
+
+// ===== helpers =====
+const fmt = (n, d) => n == null ? "-" : Number(n).toLocaleString("en-US", {maximumFractionDigits: d ?? (n < 1 ? 4 : 2)});
+const chg = c => c == null ? "" : `<span class="${c >= 0 ? "up" : "dn"} num">${c >= 0 ? "▲" : "▼"} ${Math.abs(c).toFixed(2)}%</span>`;
+
+// ===== Pi price =====
+async function loadPi(){
+  const r = await fetch(`${API}/simple/price?ids=pi-network&vs_currencies=usd,egp&include_24hr_change=true`);
+  const d = (await r.json())["pi-network"];
+  pi = {usd: d.usd, egp: d.egp};
+  document.getElementById("piUsd").textContent = "$" + fmt(d.usd, 4);
+  document.getElementById("piEgp").textContent = "≈ " + fmt(d.egp, 2) + " جنيه";
+  document.getElementById("piChg").innerHTML = "تغير 24 ساعة: " + chg(d.usd_24h_change);
+  convert();
+}
+
+// ===== Pi on exchanges =====
+async function loadExchanges(){
+  const r = await fetch(`${API}/coins/pi-network/tickers?depth=false&order=volume_desc`);
+  const d = await r.json();
+  const seen = new Set(), rows = [];
+  for(const t of d.tickers || []){
+    if(!["USDT","USD","USDC"].includes(t.target)) continue;
+    if(seen.has(t.market.name)) continue;
+    seen.add(t.market.name);
+    rows.push(`<div class="row"><div>${t.market.name}<div class="mut">${t.base}/${t.target}</div></div>
+      <div style="text-align:left"><div class="num">$${fmt(t.converted_last.usd, 4)}</div>
+      <div class="mut num">حجم: $${fmt(t.converted_volume.usd, 0)}</div></div></div>`);
+    if(rows.length >= 8) break;
+  }
+  document.getElementById("exchanges").innerHTML = rows.join("") || '<div class="mut">مفيش بيانات دلوقتي</div>';
+}
+
+// ===== Converter =====
+function convert(){
+  const a = parseFloat(document.getElementById("amt").value) || 0;
+  const f = document.getElementById("from").value;
+  if(!pi.usd){ return; }
+  const inPi = f === "pi" ? a : f === "usd" ? a / pi.usd : a / pi.egp;
+  document.getElementById("convRes").innerHTML =
+    `<b class="num">${fmt(inPi, 4)}</b> Pi<br><b class="num">${fmt(inPi * pi.usd, 2)}</b> دولار<br><b class="num">${fmt(inPi * pi.egp, 2)}</b> جنيه مصري`;
+}
+
+// ===== Market =====
+async function loadMarket(){
+  const r = await fetch(`${API}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&price_change_percentage=24h`);
+  coins = await r.json();
+  renderMarket();
+}
+function tab(v, b){
+  view = v;
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.remove("on"));
+  b.classList.add("on");
+  renderMarket();
+}
+function renderMarket(){
+  let list = [...coins];
+  if(view === "gain") list.sort((a, b) => b.price_change_percentage_24h - a.price_change_percentage_24h);
+  if(view === "lose") list.sort((a, b) => a.price_change_percentage_24h - b.price_change_percentage_24h);
+  document.getElementById("market").innerHTML = list.slice(0, 10).map(c =>
+    `<div class="row"><div>${c.name} <span class="mut">${c.symbol.toUpperCase()}</span></div>
+     <div style="text-align:left"><div class="num">$${fmt(c.current_price)}</div>${chg(c.price_change_percentage_24h)}</div></div>`
+  ).join("");
+}
+
+// ===== Run =====
+async function refresh(){
+  await Promise.allSettled([loadPi(), loadExchanges(), loadMarket()]);
+  document.getElementById("updated").textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG");
+}
+refresh();
+setInterval(refresh, 120000);
+</script>
+</body>
+</html>
