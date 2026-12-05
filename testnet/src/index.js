@@ -37,6 +37,27 @@ export class Stats extends DurableObject {
       PRIMARY KEY(uid, app))`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS daily(uid TEXT, app TEXT, day TEXT, PRIMARY KEY(uid, app, day))`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS rewards(uid TEXT PRIMARY KEY, username TEXT, txid TEXT, at INTEGER)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS cexsnap(ts INTEGER PRIMARY KEY, total REAL, data TEXT)`);
+  }
+
+  addSnap(total, data) {
+    const now = Date.now();
+    this.sql.exec(`INSERT OR REPLACE INTO cexsnap(ts, total, data) VALUES(?,?,?)`, now, total, JSON.stringify(data));
+    this.sql.exec(`DELETE FROM cexsnap WHERE ts < ?`, now - 60 * 86400000);
+    return true;
+  }
+
+  // snapshot closest to (now - ago), within a tolerance
+  snapAgo(agoMs) {
+    const target = Date.now() - agoMs;
+    const r = this.sql.exec(`SELECT ts, total, data FROM cexsnap WHERE ts <= ? ORDER BY ts DESC LIMIT 1`, target + 45 * 60000).toArray()[0];
+    if (!r || Math.abs(r.ts - target) > 3 * 3600000) return null;
+    return { ts: r.ts, total: r.total, data: JSON.parse(r.data) };
+  }
+
+  firstSnap() {
+    const r = this.sql.exec(`SELECT ts, total FROM cexsnap ORDER BY ts ASC LIMIT 1`).toArray()[0];
+    return r || null;
   }
 
   track(app, uid, username) {
@@ -337,9 +358,101 @@ async function newsDiag() {
     { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
 }
 
+// ---------- 🐋 Whales: Pi on exchange wallets (Pi Mainnet blockchain) ----------
+const PI_MAIN = "https://api.mainnet.minepi.com";
+// Exchange wallet labels as published by the piscan.in explorer (CEX page)
+const CEX = [
+  ["Gate.io", "GBC6NRTTQLRCABQHIR5J4R4YDJWFWRAO4ZRQIM2SVI5GSIZ2HZ42RINW"],
+  ["Bitget", "GDFNWH6ZFJVHJDLBMNOUT35X4EEKQVJAO3ZDL4NL7VQJLC4PJOQFWJ75"],
+  ["OKX", "GALYJFJ5SVD45FBWN2GT4IW67SEZ3IBOFSBSPUFCWV427NBNLG3PXEQU"],
+  ["OKX", "GAAVOAX7XLFJAKRMSWMJQJHJCELV6BSGK2XKPCOPMXCIVITER7NZBCPJ"],
+  ["OKX", "GDIRB4VB4PRARM27S6W3J5MCJGDUPRHCUQVBQZ4NADRGAQEUZNMRZNFL"],
+  ["MEXC", "GD5HGPHVL73EBDUD2Z4K2VDRLUBC4FFN7GOBLKPK6OPPXH6TED4TRK73"],
+  ["Kraken", "GATOC5LCD5PVVG4IDCRRURWJMN3R7RLEUJMGAYMA5DGIJP2D46HAXCMA"],
+  ["Pionex", "GD24QVE4R42E4XRDF6T5IN6UAQLD2WN7OQGUC2FBHFUUZM7GLE4KG6YA"],
+  ["Pionex", "GC3DIWN4SWWQIZK6NV6CIC7PQJ2PAV4H7MI5ALRDX5CO2YD7FCKWBW3Y"],
+];
+const CEX_OF = Object.fromEntries(CEX.map(([n, a]) => [a, n]));
+const BIG_MOVE = 100000; // Pi
+
+async function cexBalances() {
+  const per = {};
+  await Promise.all(CEX.map(async ([name, addr]) => {
+    try {
+      const r = await fetch(`${PI_MAIN}/accounts/${addr}`, { signal: AbortSignal.timeout(6000) });
+      if (!r.ok) return;
+      const d = await r.json();
+      const b = (d.balances || []).find((x) => x.asset_type === "native");
+      if (b) per[name] = (per[name] || 0) + parseFloat(b.balance);
+    } catch (e) { /* skip */ }
+  }));
+  const total = Object.values(per).reduce((a, b) => a + b, 0);
+  return { per, total, ok: Object.keys(per).length >= 5 };
+}
+
+async function bigMoves() {
+  const moves = [];
+  const since = Date.now() - 24 * 3600000;
+  await Promise.all(CEX.map(async ([name, addr]) => {
+    try {
+      const r = await fetch(`${PI_MAIN}/accounts/${addr}/payments?order=desc&limit=200`, { signal: AbortSignal.timeout(6000) });
+      if (!r.ok) return;
+      const d = await r.json();
+      for (const p of d._embedded?.records || []) {
+        const t = Date.parse(p.created_at);
+        if (t < since) break;
+        let amt, from, to;
+        if (p.type === "payment" && p.asset_type === "native") { amt = parseFloat(p.amount); from = p.from; to = p.to; }
+        else if (p.type === "create_account") { amt = parseFloat(p.starting_balance); from = p.funder; to = p.account; }
+        else continue;
+        if (!(amt >= BIG_MOVE)) continue;
+        const fx = CEX_OF[from], tx = CEX_OF[to];
+        if (fx && tx) continue; // exchange <-> exchange (internal / rebalancing)
+        moves.push({ t, amt, ex: tx || fx, dir: tx ? "in" : "out", hash: p.transaction_hash });
+      }
+    } catch (e) { /* skip */ }
+  }));
+  const seen = new Set();
+  return moves.filter((m) => !seen.has(m.hash + m.dir) && seen.add(m.hash + m.dir)).sort((a, b) => b.t - a.t).slice(0, 15);
+}
+
+async function snapshotCex(env) {
+  const b = await cexBalances();
+  if (b.ok) await store(env).addSnap(b.total, b.per);
+  return b;
+}
+
+async function whales(env, ctx) {
+  const cache = caches.default;
+  const key = new Request("https://cache.local/whales-v1");
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const [b, moves] = await Promise.all([cexBalances(), bigMoves()]);
+  const db = store(env);
+  if (b.ok) ctx.waitUntil(db.addSnap(b.total, b.per));
+  const d24 = await db.snapAgo(24 * 3600000);
+  const d7 = await db.snapAgo(7 * 86400000);
+  const first = await db.firstSnap();
+  const per = Object.entries(b.per).map(([name, bal]) => ({
+    name, bal, ch24: d24 && d24.data[name] != null ? bal - d24.data[name] : null,
+  })).sort((x, y) => y.bal - x.bal);
+  const res = json({
+    ok: b.ok, at: Date.now(), total: b.total, per,
+    ch24: d24 ? b.total - d24.total : null, ch7: d7 ? b.total - d7.total : null,
+    since: first ? first.ts : null, moves, bigMove: BIG_MOVE,
+  });
+  res.headers.set("cache-control", "public, max-age=300");
+  if (b.ok) ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
+
 const mask = (u) => (u.length <= 3 ? u[0] + "**" : u.slice(0, 3) + "*".repeat(Math.min(4, u.length - 3)));
 
 export default {
+  // every 30 min: save exchange balances so 24h / 7d changes are exact
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(snapshotCex(env));
+  },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
@@ -347,6 +460,7 @@ export default {
       if (url.pathname === "/api/reward" && request.method === "POST") return await reward(env, request);
       if (url.pathname === "/api/track" && request.method === "POST") return await track(env, request);
       if (url.pathname === "/api/admin" && request.method === "POST") return await admin(env, request);
+      if (url.pathname === "/api/whales") return await whales(env, ctx);
       if (url.pathname === "/api/newsdiag") return await newsDiag();
       if (url.pathname === "/api/news") return await news(ctx, url.searchParams.get("lang") || "ar", url.searchParams.get("topic"), url.searchParams.has("debug"));
       if (url.pathname === "/api/leaderboard") {
