@@ -232,25 +232,22 @@ async function admin(env, request) {
 }
 
 // ---------- News (headlines + links only, cached 20 min) ----------
-const GN = {
-  ar: ["ar", "EG", "EG:ar", 'بيتكوين OR كريبتو OR "عملات رقمية"', '"Pi Network" OR "باي نتورك"'],
-  en: ["en-US", "US", "US:en", 'crypto OR bitcoin OR ethereum', '"Pi Network"'],
-  vi: ["vi", "VN", "VN:vi", '"tiền điện tử" OR bitcoin OR crypto', '"Pi Network"'],
-  id: ["id", "ID", "ID:id", 'kripto OR bitcoin OR "aset kripto"', '"Pi Network"'],
-  fil: ["en-PH", "PH", "PH:en", 'crypto OR bitcoin', '"Pi Network"'],
-  ko: ["ko", "KR", "KR:ko", '암호화폐 OR 비트코인 OR 가상자산', '"Pi Network" OR 파이코인'],
-  zh: ["zh-TW", "TW", "TW:zh-Hant", '加密貨幣 OR 比特幣', '"Pi Network" OR 派幣'],
-  hi: ["hi", "IN", "IN:hi", 'क्रिप्टो OR बिटकॉइन OR क्रिप्टोकरेंसी', '"Pi Network"'],
+// Bing News RSS works from Workers in every language (Google News is blocked/times out)
+const BN = {
+  ar: ["ar", "EG", "بيتكوين OR كريبتو OR عملات رقمية", "Pi Network OR باي نتورك"],
+  en: ["en-US", "US", "crypto OR bitcoin", "Pi Network"],
+  vi: ["vi", "VN", "tiền điện tử OR bitcoin", "Pi Network"],
+  id: ["id", "ID", "kripto OR bitcoin", "Pi Network"],
+  fil: ["en-PH", "PH", "crypto OR bitcoin", "Pi Network"],
+  ko: ["ko", "KR", "비트코인 OR 암호화폐", "Pi Network OR 파이코인"],
+  zh: ["zh-Hant", "TW", "比特幣 OR 加密貨幣", "Pi Network OR 派幣"],
+  hi: ["hi", "IN", "बिटकॉइन OR क्रिप्टो", "Pi Network"],
 };
-const gnUrl = (lang, topic) => {
-  const g = GN[lang] || GN.en;
-  const q = (topic === "pi" ? g[4] : g[3]) + " when:7d";
-  return `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=${g[0]}&gl=${g[1]}&ceid=${encodeURIComponent(g[2])}`;
+const bnUrl = (lang, topic) => {
+  const g = BN[lang] || BN.en;
+  return `https://www.bing.com/news/search?q=${encodeURIComponent(topic === "pi" ? g[3] : g[2])}&format=rss&setlang=${g[0]}&cc=${g[1]}`;
 };
-const FALLBACK = {
-  ar: ["https://ar.cointelegraph.com/rss"],
-  en: ["https://cointelegraph.com/rss", "https://www.coindesk.com/arc/outboundfeeds/rss/"],
-};
+const FALLBACK = ["https://cointelegraph.com/rss", "https://decrypt.co/feed", "https://www.coindesk.com/arc/outboundfeeds/rss/", "https://u.today/rss"];
 const ENT = { "&amp;": "&", "&quot;": '"', "&#39;": "'", "&lt;": "<", "&gt;": ">", "&nbsp;": " " };
 const decode = (t) => {
   if (t.startsWith("<![CDATA[")) t = t.slice(9, t.lastIndexOf("]]>"));
@@ -276,7 +273,7 @@ function parseRss(xml, fallbackSource, max = 40) {
     pos = b + 7;
     let title = tag(it, "title");
     const link = tag(it, "link"), date = tag(it, "pubDate");
-    const source = tag(it, "source") || fallbackSource;
+    const source = tag(it, "source") || tag(it, "News:Source") || fallbackSource;
     if (source && title.endsWith(" - " + source)) title = title.slice(0, -(" - " + source).length);
     if (title && link) items.push({ title, link, date: date ? Date.parse(date) || 0 : 0, source });
   }
@@ -292,15 +289,18 @@ async function fetchFeed(url, diag) {
   } catch (e) { diag.push({ url: url.slice(0, 80), error: String(e.message || e) }); return []; }
 }
 async function news(ctx, lang, topic, debug) {
-  if (!GN[lang]) lang = "en";
+  if (!BN[lang]) lang = "en";
   topic = topic === "pi" ? "pi" : "all";
   const cache = caches.default;
-  const key = new Request(`https://cache.local/news-v3-${lang}-${topic}`);
+  const key = new Request(`https://cache.local/news-v4-${lang}-${topic}`);
   if (!debug) { const hit = await cache.match(key); if (hit) return hit; }
   const diag = [];
-  let all = await fetchFeed(gnUrl(lang, topic), diag);
-  if (all.length < 5 && topic === "all") for (const f of FALLBACK[lang] || FALLBACK.en) all.push(...await fetchFeed(f, diag));
-  if (all.length < 5 && lang !== "en") all.push(...await fetchFeed(gnUrl("en", topic), diag));
+  const all = await fetchFeed(bnUrl(lang, topic), diag);
+  if (all.length < 6 && lang !== "en") all.push(...await fetchFeed(bnUrl("en", topic), diag));
+  if (all.length < 6 && topic === "all") {
+    const extra = await Promise.all(FALLBACK.slice(0, 2).map((f) => fetchFeed(f, diag)));
+    extra.forEach((x) => all.push(...x));
+  }
   const seen = new Set();
   const items = all.sort((a, b) => b.date - a.date)
     .filter((x) => { const k = x.title.slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; })
