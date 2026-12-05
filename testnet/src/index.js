@@ -232,41 +232,66 @@ async function admin(env, request) {
 }
 
 // ---------- News (headlines + links only, cached 20 min) ----------
-const FEEDS = {
-  ar: ["https://ar.cointelegraph.com/rss", "https://cointelegraph.com/rss/tag/pi-network"],
-  en: ["https://cointelegraph.com/rss", "https://cointelegraph.com/rss/tag/pi-network"],
+const GN = {
+  ar: ["ar", "EG", "EG:ar", 'بيتكوين OR كريبتو OR "عملات رقمية"', '"Pi Network" OR "باي نتورك"'],
+  en: ["en-US", "US", "US:en", 'crypto OR bitcoin OR ethereum', '"Pi Network"'],
+  vi: ["vi", "VN", "VN:vi", '"tiền điện tử" OR bitcoin OR crypto', '"Pi Network"'],
+  id: ["id", "ID", "ID:id", 'kripto OR bitcoin OR "aset kripto"', '"Pi Network"'],
+  fil: ["en-PH", "PH", "PH:en", 'crypto OR bitcoin', '"Pi Network"'],
+  ko: ["ko", "KR", "KR:ko", '암호화폐 OR 비트코인 OR 가상자산', '"Pi Network" OR 파이코인'],
+  zh: ["zh-TW", "TW", "TW:zh-Hant", '加密貨幣 OR 比特幣', '"Pi Network" OR 派幣'],
+  hi: ["hi", "IN", "IN:hi", 'क्रिप्टो OR बिटकॉइन OR क्रिप्टोकरेंसी', '"Pi Network"'],
+};
+const gnUrl = (lang, topic) => {
+  const g = GN[lang] || GN.en;
+  const q = (topic === "pi" ? g[4] : g[3]) + " when:7d";
+  return `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=${g[0]}&gl=${g[1]}&ceid=${encodeURIComponent(g[2])}`;
+};
+const FALLBACK = {
+  ar: ["https://ar.cointelegraph.com/rss"],
+  en: ["https://cointelegraph.com/rss", "https://www.coindesk.com/arc/outboundfeeds/rss/"],
 };
 const decode = (t) => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
   .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-  .replace(/<[^>]+>/g, "").trim();
-function parseRss(xml, source) {
+  .replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").trim();
+function parseRss(xml, fallbackSource) {
   const items = [];
   for (const m of xml.matchAll(/<item[\s\S]*?<\/item>/g)) {
     const it = m[0];
     const get = (tag) => { const r = it.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`)); return r ? decode(r[1]) : ""; };
-    const title = get("title"), link = get("link"), date = get("pubDate");
+    let title = get("title"); const link = get("link"), date = get("pubDate");
+    let source = get("source") || fallbackSource;
+    if (source && title.endsWith(" - " + source)) title = title.slice(0, -(" - " + source).length);
     if (title && link) items.push({ title, link, date: date ? new Date(date).getTime() : 0, source });
   }
   return items;
 }
-async function news(ctx, lang) {
-  const feeds = FEEDS[lang] || FEEDS.en;
+async function fetchFeed(url, diag) {
+  try {
+    const r = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; CryptoNexus/1.0)", accept: "application/rss+xml, application/xml, text/xml" } });
+    const txt = r.ok ? await r.text() : "";
+    const items = r.ok ? parseRss(txt, new URL(url).hostname.replace("www.", "")) : [];
+    diag.push({ url: url.slice(0, 80), status: r.status, items: items.length });
+    return items;
+  } catch (e) { diag.push({ url: url.slice(0, 80), error: String(e.message || e) }); return []; }
+}
+async function news(ctx, lang, topic, debug) {
+  if (!GN[lang]) lang = "en";
+  topic = topic === "pi" ? "pi" : "all";
   const cache = caches.default;
-  const key = new Request("https://cache.local/news-v2-" + (FEEDS[lang] ? lang : "en"));
-  const hit = await cache.match(key);
-  if (hit) return hit;
-  const all = [];
-  await Promise.all(feeds.map(async (f) => {
-    try {
-      const r = await fetch(f, { headers: { "user-agent": "Mozilla/5.0 CryptoNexus" } });
-      if (r.ok) all.push(...parseRss(await r.text(), new URL(f).hostname.replace("www.", "")));
-    } catch (e) { /* skip feed */ }
-  }));
+  const key = new Request(`https://cache.local/news-v3-${lang}-${topic}`);
+  if (!debug) { const hit = await cache.match(key); if (hit) return hit; }
+  const diag = [];
+  let all = await fetchFeed(gnUrl(lang, topic), diag);
+  if (all.length < 5 && topic === "all") for (const f of FALLBACK[lang] || FALLBACK.en) all.push(...await fetchFeed(f, diag));
+  if (all.length < 5 && lang !== "en") all.push(...await fetchFeed(gnUrl("en", topic), diag));
   const seen = new Set();
-  const items = all.sort((a, b) => b.date - a.date).filter((x) => !seen.has(x.link) && seen.add(x.link)).slice(0, 15);
-  const res = json({ ok: items.length > 0, items });
+  const items = all.sort((a, b) => b.date - a.date)
+    .filter((x) => { const k = x.title.slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; })
+    .slice(0, 40);
+  const res = json({ ok: items.length > 0, items, ...(debug ? { diag } : {}) });
   res.headers.set("cache-control", "public, max-age=1200");
-  if (items.length) ctx.waitUntil(cache.put(key, res.clone()));
+  if (items.length && !debug) ctx.waitUntil(cache.put(key, res.clone()));
   return res;
 }
 
@@ -280,7 +305,7 @@ export default {
       if (url.pathname === "/api/reward" && request.method === "POST") return await reward(env, request);
       if (url.pathname === "/api/track" && request.method === "POST") return await track(env, request);
       if (url.pathname === "/api/admin" && request.method === "POST") return await admin(env, request);
-      if (url.pathname === "/api/news") return await news(ctx, url.searchParams.get("lang") || "ar");
+      if (url.pathname === "/api/news") return await news(ctx, url.searchParams.get("lang") || "ar", url.searchParams.get("topic"), url.searchParams.has("debug"));
       if (url.pathname === "/api/leaderboard") {
         const rows = await store(env).leaderboard("main");
         return json({ ok: true, rows: rows.map((r) => ({ name: mask(r.username), days: r.days })) });
