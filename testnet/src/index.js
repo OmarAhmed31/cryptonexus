@@ -38,6 +38,19 @@ export class Stats extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS daily(uid TEXT, app TEXT, day TEXT, PRIMARY KEY(uid, app, day))`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS rewards(uid TEXT PRIMARY KEY, username TEXT, txid TEXT, at INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS cexsnap(ts INTEGER PRIMARY KEY, total REAL, data TEXT)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS imgs(id TEXT PRIMARY KEY, data BLOB, ts INTEGER)`);
+  }
+
+  putImg(id, data) {
+    const now = Date.now();
+    this.sql.exec(`DELETE FROM imgs WHERE ts < ?`, now - 7 * 86400000);
+    this.sql.exec(`INSERT OR REPLACE INTO imgs(id, data, ts) VALUES(?,?,?)`, id, data, now);
+    return true;
+  }
+
+  getImg(id) {
+    const r = this.sql.exec(`SELECT data FROM imgs WHERE id=?`, id).toArray()[0];
+    return r ? r.data : null;
   }
 
   addSnap(total, data) {
@@ -472,6 +485,64 @@ async function whales(env, ctx) {
   return res;
 }
 
+// ---------- Share images, share page with preview, calendar files ----------
+// (Pi Browser blocks downloads / Web Share, so the app opens these https links in the phone's browser)
+const MAIN_APP = "https://cryptonexus.omar-ahmed151000.workers.dev";
+const rid = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
+const escH = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function imgUpload(env, request, origin) {
+  const type = request.headers.get("content-type") || "";
+  if (!/^image\/(jpeg|png)$/.test(type)) return json({ ok: false, error: "bad type" }, 400);
+  const buf = await request.arrayBuffer();
+  if (buf.byteLength < 1000 || buf.byteLength > 900000) return json({ ok: false, error: "bad size" }, 400);
+  const id = rid();
+  await store(env).putImg(id, buf);
+  return json({ ok: true, id, img: `${origin}/api/img/${id}`, page: `${origin}/s/${id}` });
+}
+
+async function imgGet(env, id) {
+  const data = await store(env).getImg(id);
+  if (!data) return new Response("not found", { status: 404 });
+  const b = new Uint8Array(data);
+  const type = b[0] === 0x89 ? "image/png" : "image/jpeg";
+  return new Response(b, { headers: { "content-type": type, "cache-control": "public, max-age=604800", ...CORS } });
+}
+
+function sharePage(id, origin, url) {
+  const img = `${origin}/api/img/${id}`;
+  const title = url.searchParams.get("t") || "CryptoNexus — Pi";
+  const desc = url.searchParams.get("d") || "Pi price on every exchange, whale moves and news";
+  return new Response(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escH(title)}</title>
+<meta property="og:title" content="${escH(title)}"><meta property="og:description" content="${escH(desc)}">
+<meta property="og:image" content="${img}"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1080">
+<meta property="og:url" content="${origin}/s/${id}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${img}">
+<style>body{margin:0;background:#100e17;color:#e7e3ef;font-family:Tahoma,sans-serif;text-align:center;padding:16px}
+img{width:100%;max-width:540px;border-radius:16px}a{display:inline-block;margin-top:14px;background:#e3a63f;color:#1a1300;padding:12px 22px;border-radius:24px;font-weight:bold;text-decoration:none}
+p{color:#9a93ab;font-size:14px}</style></head><body>
+<img src="${img}" alt="CryptoNexus">
+<p>📥 اضغط مطوّلًا على الصورة واختار حفظ · Long-press the image to save it</p>
+<a href="${MAIN_APP}">CryptoNexus ↗</a>
+<p>افتحه من تطبيق Pi Browser · Open it in Pi Browser</p>
+</body></html>`, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=3600" } });
+}
+
+function icsFile(url) {
+  const d = (url.searchParams.get("d") || "").replace(/[^0-9]/g, "").slice(0, 8);
+  if (d.length !== 8) return new Response("bad date", { status: 400 });
+  const clean = (t) => (t || "").replace(/[\r\n,;]/g, " ").slice(0, 200);
+  const title = clean(url.searchParams.get("t")) || "Pi";
+  const note = clean(url.searchParams.get("n"));
+  const start = new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}T00:00:00Z`);
+  const end = new Date(start.getTime() + 86400000).toISOString().slice(0, 10).replace(/-/g, "");
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//CryptoNexus//PiCalendar//EN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+    `UID:${d}-${rid()}@cryptonexus`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
+    `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${end}`, `SUMMARY:${title}`, `DESCRIPTION:${note}`,
+    "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", `DESCRIPTION:${title}`, "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  return new Response(ics, { headers: { "content-type": "text/calendar; charset=utf-8", "content-disposition": `attachment; filename="pi-${d}.ics"` } });
+}
+
 const mask = (u) => (u.length <= 3 ? u[0] + "**" : u.slice(0, 3) + "*".repeat(Math.min(4, u.length - 3)));
 
 export default {
@@ -486,6 +557,9 @@ export default {
       if (url.pathname === "/api/reward" && request.method === "POST") return await reward(env, request);
       if (url.pathname === "/api/track" && request.method === "POST") return await track(env, request);
       if (url.pathname === "/api/admin" && request.method === "POST") return await admin(env, request);
+      if (url.pathname === "/api/img" && request.method === "POST") return await imgUpload(env, request, url.origin);
+      if (url.pathname.startsWith("/api/img/")) return await imgGet(env, url.pathname.slice(9).replace(/[^a-z0-9]/g, ""));
+      if (url.pathname === "/api/ics") return icsFile(url);
       if (url.pathname === "/api/events") {
         const r = await env.ASSETS.fetch(new Request(new URL("/events.json", url)));
         return new Response(r.body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=600", ...CORS } });
@@ -503,6 +577,7 @@ export default {
       }
       if (url.pathname === "/api/health") return json({ ok: true, hasKey: !!env.PI_API_KEY, hasSeed: !!env.WALLET_SEED });
       if (url.pathname.startsWith("/api/")) return json({ ok: false, error: "not found" }, 404);
+      if (url.pathname.startsWith("/s/")) return sharePage(url.pathname.slice(3).replace(/[^a-z0-9]/g, ""), url.origin, url);
     } catch (e) {
       return json({ ok: false, error: String(e.message || e) }, 500);
     }

@@ -236,7 +236,11 @@
     <h2><span data-t="shareTitle"></span><span class="link" onclick="closeShare()" data-t="close"></span></h2>
     <canvas id="shareCanvas" width="1080" height="1080"></canvas>
     <label class="chk" id="shareWalletRow"><input type="checkbox" id="shareWallet" onchange="drawShare()"> <span data-t="shareWallet"></span></label>
-    <button class="btn" style="width:100%;margin-top:6px" onclick="doShare()" data-t="shareSend"></button>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:6px">
+      <button class="btn" style="background:#25d366;color:#04230f;padding:11px 4px" onclick="shareTo('wa')" data-t="shareWA"></button>
+      <button class="btn" style="background:#2aa3e0;color:#04192a;padding:11px 4px" onclick="shareTo('tg')" data-t="shareTG"></button>
+      <button class="btn" style="background:#3b6fe0;color:#fff;padding:11px 4px" onclick="shareTo('fb')" data-t="shareFB"></button>
+    </div>
     <div class="grid2" style="margin-top:8px">
       <button class="btn2" style="margin:0" onclick="copyShare()" data-t="shareCopy"></button>
       <button class="btn2" style="margin:0" onclick="saveShare()" data-t="shareSave"></button>
@@ -295,6 +299,7 @@ ar: {
   streakN:"🔥 إنت داخل بقالك {n} أيام ورا بعض، ما تقطعش السلسلة!", totalDays:"إجمالي أيام حضورك: {n}",
   updated:"آخر تحديث:", footer:"CryptoNexus — أسعار ومعلومات فقط، مش توصيات بيع أو شرا.",
   src:"مصدر البيانات", privacy:"سياسة الخصوصية", terms:"شروط الاستخدام",
+  shareWA:"واتساب", shareTG:"تليجرام", shareFB:"فيسبوك", sharePrep:"جاري تجهيز الصورة...", shareSaveHint:"هتتفتح الصورة في متصفح التليفون — اضغط عليها مطوّلًا واختار حفظ", shareFail:"ما قدرناش نجهّز الصورة، جرب تاني",
   cal:"📅 تقويم Pi", calDays:"باقي {n} يوم", calToday:"النهارده", calTomorrow:"بكرة", calApproxM:"خلال الشهر", calApproxQ:"خلال الربع", calAdd:"📅 أضف لتقويم التليفون", calSrc:"المصدر", calNone:"مفيش مواعيد قريبة",
   share:"📤 شارك", shareTitle:"شارك سعر Pi", shareText:"سعر Pi دلوقتي {p} ({c}). شوف سعره على كل المنصات وحركة الحيتان بالعربي ومجانًا:", shareWallet:"أظهر قيمة محفظتي في الصورة", shareSend:"📤 مشاركة", shareCopy:"📋 انسخ الرسالة", shareSave:"⬇️ حفظ الصورة", shareCopied:"✅ اتنسخت — الصقها في أي محادثة", shareCardPi:"سعر Pi الآن", shareCardWh:"🐋 Pi على المنصات", shareCardWallet:"💼 محفظتي", shareCardCta:"افتحه من Pi Browser", close:"إغلاق",
   whales:"🐋 حركة الحيتان", whTotal:"Pi على محافظ المنصات", wh24:"آخر 24 ساعة", wh7:"آخر 7 أيام", whNetIn:"دخل المنصات صافي {amt}", whNetOut:"خرج من المنصات صافي {amt}", whMeanIn:"دخول Pi للمنصات غالبًا معناه إن فيه ناس بتجهّز تبيع", whMeanOut:"خروج Pi من المنصات غالبًا معناه إن فيه ناس بتسحب وتحتفظ", whCollect:"لسه بنسجّل الأرصدة — التغير هيظهر بعد ما يكمل يوم من التسجيل", whMoves:"آخر التحويلات الكبيرة (أكتر من {n} Pi)", whNoMoves:"مفيش تحويلات كبيرة في آخر 24 ساعة", whIn:"إيداع في {ex}", whOut:"سحب من {ex}", whPerEx:"رصيد كل منصة", whNote:"بنتابع المحافظ المعروفة للمنصات على بلوكتشين Pi مباشرة. بعض المنصات عندها محافظ تانية مش معروفة، فالأرقام دي للمحافظ المعروفة بس.", mU:" مليون", kU:" ألف",
@@ -328,6 +333,7 @@ en: {
   streakN:"🔥 {n}-day streak — don't break it!", totalDays:"Total days: {n}",
   updated:"Last updated:", footer:"CryptoNexus — prices and information only, not buy or sell advice.",
   src:"Data source", privacy:"Privacy Policy", terms:"Terms of Service",
+  shareWA:"WhatsApp", shareTG:"Telegram", shareFB:"Facebook", sharePrep:"Preparing the image...", shareSaveHint:"The image opens in your phone's browser — long-press it and choose Save", shareFail:"Couldn't prepare the image, try again",
   cal:"📅 Pi calendar", calDays:"{n} days left", calToday:"Today", calTomorrow:"Tomorrow", calApproxM:"During the month", calApproxQ:"During the quarter", calAdd:"📅 Add to phone calendar", calSrc:"Source", calNone:"No upcoming dates",
   share:"📤 Share", shareTitle:"Share the Pi price", shareText:"Pi is {p} right now ({c}). See its price on every exchange and whale moves, free:", shareWallet:"Show my wallet value in the image", shareSend:"📤 Share", shareCopy:"📋 Copy message", shareSave:"⬇️ Save image", shareCopied:"✅ Copied — paste it in any chat", shareCardPi:"Pi price now", shareCardWh:"🐋 Pi on exchanges", shareCardWallet:"💼 My wallet", shareCardCta:"Open it in Pi Browser", close:"Close",
   whales:"🐋 Whale moves", whTotal:"Pi on exchange wallets", wh24:"Last 24h", wh7:"Last 7 days", whNetIn:"Net {amt} moved into exchanges", whNetOut:"Net {amt} moved out of exchanges", whMeanIn:"Pi moving onto exchanges often means people are getting ready to sell", whMeanOut:"Pi leaving exchanges often means people are withdrawing to hold", whCollect:"Still recording balances — the change appears after one full day", whMoves:"Latest big transfers (over {n} Pi)", whNoMoves:"No big transfers in the last 24h", whIn:"Deposit to {ex}", whOut:"Withdrawal from {ex}", whPerEx:"Balance per exchange", whNote:"We track the known exchange wallets directly on the Pi blockchain. Some exchanges have other, unlabeled wallets, so these numbers cover known wallets only.", mU:"M", kU:"K",
@@ -361,6 +367,7 @@ vi: {
   streakN:"🔥 Chuỗi {n} ngày liên tiếp — đừng để đứt nhé!", totalDays:"Tổng số ngày: {n}",
   updated:"Cập nhật lúc:", footer:"CryptoNexus — chỉ cung cấp giá và thông tin, không phải khuyến nghị mua bán.",
   src:"Nguồn dữ liệu", privacy:"Chính sách quyền riêng tư", terms:"Điều khoản dịch vụ",
+  shareWA:"WhatsApp", shareTG:"Telegram", shareFB:"Facebook", sharePrep:"Đang chuẩn bị ảnh...", shareSaveHint:"Ảnh sẽ mở trong trình duyệt điện thoại — nhấn giữ và chọn Lưu", shareFail:"Không thể chuẩn bị ảnh, hãy thử lại",
   cal:"📅 Lịch Pi", calDays:"Còn {n} ngày", calToday:"Hôm nay", calTomorrow:"Ngày mai", calApproxM:"Trong tháng", calApproxQ:"Trong quý", calAdd:"📅 Thêm vào lịch điện thoại", calSrc:"Nguồn", calNone:"Không có sự kiện sắp tới",
   share:"📤 Chia sẻ", shareTitle:"Chia sẻ giá Pi", shareText:"Giá Pi hiện tại {p} ({c}). Xem giá trên mọi sàn và biến động cá voi, miễn phí:", shareWallet:"Hiển thị giá trị ví của tôi trong ảnh", shareSend:"📤 Chia sẻ", shareCopy:"📋 Sao chép tin nhắn", shareSave:"⬇️ Lưu ảnh", shareCopied:"✅ Đã sao chép — dán vào bất kỳ cuộc trò chuyện nào", shareCardPi:"Giá Pi hiện tại", shareCardWh:"🐋 Pi trên các sàn", shareCardWallet:"💼 Ví của tôi", shareCardCta:"Mở bằng Pi Browser", close:"Đóng",
   whales:"🐋 Biến động cá voi", whTotal:"Pi trên ví sàn", wh24:"24h qua", wh7:"7 ngày qua", whNetIn:"Ròng {amt} chuyển vào sàn", whNetOut:"Ròng {amt} rút khỏi sàn", whMeanIn:"Pi chuyển vào sàn thường có nghĩa là có người chuẩn bị bán", whMeanOut:"Pi rút khỏi sàn thường có nghĩa là có người rút về để nắm giữ", whCollect:"Đang ghi nhận số dư — thay đổi sẽ hiển thị sau một ngày", whMoves:"Giao dịch lớn gần đây (trên {n} Pi)", whNoMoves:"Không có giao dịch lớn trong 24h qua", whIn:"Nạp vào {ex}", whOut:"Rút từ {ex}", whPerEx:"Số dư từng sàn", whNote:"Chúng tôi theo dõi các ví sàn đã biết trực tiếp trên blockchain Pi. Một số sàn có ví khác chưa được gắn nhãn, nên số liệu chỉ gồm các ví đã biết.", mU:"M", kU:"K",
@@ -394,6 +401,7 @@ id: {
   streakN:"🔥 Streak {n} hari berturut-turut — jangan sampai putus!", totalDays:"Total hari: {n}",
   updated:"Terakhir diperbarui:", footer:"CryptoNexus — hanya harga dan informasi, bukan saran jual beli.",
   src:"Sumber data", privacy:"Kebijakan Privasi", terms:"Ketentuan Layanan",
+  shareWA:"WhatsApp", shareTG:"Telegram", shareFB:"Facebook", sharePrep:"Menyiapkan gambar...", shareSaveHint:"Gambar terbuka di browser ponsel — tekan lama lalu pilih Simpan", shareFail:"Gagal menyiapkan gambar, coba lagi",
   cal:"📅 Kalender Pi", calDays:"{n} hari lagi", calToday:"Hari ini", calTomorrow:"Besok", calApproxM:"Sepanjang bulan", calApproxQ:"Sepanjang kuartal", calAdd:"📅 Tambah ke kalender ponsel", calSrc:"Sumber", calNone:"Tidak ada jadwal terdekat",
   share:"📤 Bagikan", shareTitle:"Bagikan harga Pi", shareText:"Harga Pi sekarang {p} ({c}). Lihat harganya di semua bursa dan pergerakan paus, gratis:", shareWallet:"Tampilkan nilai dompet saya di gambar", shareSend:"📤 Bagikan", shareCopy:"📋 Salin pesan", shareSave:"⬇️ Simpan gambar", shareCopied:"✅ Tersalin — tempel di obrolan mana pun", shareCardPi:"Harga Pi sekarang", shareCardWh:"🐋 Pi di bursa", shareCardWallet:"💼 Dompet saya", shareCardCta:"Buka di Pi Browser", close:"Tutup",
   whales:"🐋 Pergerakan paus", whTotal:"Pi di dompet bursa", wh24:"24 jam terakhir", wh7:"7 hari terakhir", whNetIn:"Bersih {amt} masuk ke bursa", whNetOut:"Bersih {amt} keluar dari bursa", whMeanIn:"Pi masuk ke bursa sering berarti orang bersiap menjual", whMeanOut:"Pi keluar dari bursa sering berarti orang menarik untuk disimpan", whCollect:"Masih merekam saldo — perubahan muncul setelah satu hari penuh", whMoves:"Transfer besar terbaru (di atas {n} Pi)", whNoMoves:"Tidak ada transfer besar dalam 24 jam", whIn:"Setor ke {ex}", whOut:"Tarik dari {ex}", whPerEx:"Saldo per bursa", whNote:"Kami memantau dompet bursa yang diketahui langsung di blockchain Pi. Beberapa bursa punya dompet lain yang belum dilabeli, jadi angka ini hanya dompet yang diketahui.", mU:"M", kU:"K",
@@ -427,6 +435,7 @@ fil: {
   streakN:"🔥 {n} araw na sunod-sunod — huwag mong putulin!", totalDays:"Kabuuang araw: {n}",
   updated:"Huling update:", footer:"CryptoNexus — presyo at impormasyon lang, hindi payo sa pagbili o pagbenta.",
   src:"Pinagmulan ng data", privacy:"Privacy Policy", terms:"Terms of Service",
+  shareWA:"WhatsApp", shareTG:"Telegram", shareFB:"Facebook", sharePrep:"Inihahanda ang larawan...", shareSaveHint:"Bubukas ang larawan sa browser ng phone — pindutin nang matagal at piliin ang I-save", shareFail:"Hindi naihanda ang larawan, subukan ulit",
   cal:"📅 Kalendaryo ng Pi", calDays:"{n} araw na lang", calToday:"Ngayon", calTomorrow:"Bukas", calApproxM:"Sa loob ng buwan", calApproxQ:"Sa loob ng quarter", calAdd:"📅 Idagdag sa kalendaryo ng phone", calSrc:"Pinagmulan", calNone:"Walang paparating na petsa",
   share:"📤 I-share", shareTitle:"I-share ang presyo ng Pi", shareText:"Ang Pi ay {p} ngayon ({c}). Tingnan ang presyo sa bawat exchange at galaw ng mga whale, libre:", shareWallet:"Ipakita ang halaga ng wallet ko sa larawan", shareSend:"📤 I-share", shareCopy:"📋 Kopyahin ang mensahe", shareSave:"⬇️ I-save ang larawan", shareCopied:"✅ Nakopya — i-paste sa kahit anong chat", shareCardPi:"Presyo ng Pi ngayon", shareCardWh:"🐋 Pi sa mga exchange", shareCardWallet:"💼 Aking wallet", shareCardCta:"Buksan sa Pi Browser", close:"Isara",
   whales:"🐋 Galaw ng mga whale", whTotal:"Pi sa mga exchange wallet", wh24:"Nakaraang 24 oras", wh7:"Nakaraang 7 araw", whNetIn:"Net {amt} pumasok sa mga exchange", whNetOut:"Net {amt} lumabas sa mga exchange", whMeanIn:"Kapag pumapasok ang Pi sa exchange, kadalasan may naghahandang magbenta", whMeanOut:"Kapag lumalabas ang Pi sa exchange, kadalasan may nagwi-withdraw para i-hold", whCollect:"Nire-record pa ang balanse — lalabas ang pagbabago pagkalipas ng isang araw", whMoves:"Pinakabagong malalaking transfer (higit {n} Pi)", whNoMoves:"Walang malaking transfer sa nakaraang 24 oras", whIn:"Deposit sa {ex}", whOut:"Withdrawal mula {ex}", whPerEx:"Balanse ng bawat exchange", whNote:"Sinusubaybayan namin ang mga kilalang exchange wallet direkta sa Pi blockchain. May ibang wallet ang ilang exchange na hindi pa kilala, kaya ang mga numerong ito ay para lang sa kilalang wallet.", mU:"M", kU:"K",
@@ -460,6 +469,7 @@ ko: {
   streakN:"🔥 {n}일 연속 출석 중 — 기록을 이어가세요!", totalDays:"총 출석일: {n}",
   updated:"마지막 업데이트:", footer:"CryptoNexus — 가격과 정보만 제공하며 매수·매도 권유가 아닙니다.",
   src:"데이터 출처", privacy:"개인정보 처리방침", terms:"이용약관",
+  shareWA:"WhatsApp", shareTG:"텔레그램", shareFB:"페이스북", sharePrep:"이미지 준비 중...", shareSaveHint:"휴대폰 브라우저에서 이미지가 열립니다 — 길게 눌러 저장하세요", shareFail:"이미지를 준비하지 못했어요. 다시 시도하세요",
   cal:"📅 파이 캘린더", calDays:"{n}일 남음", calToday:"오늘", calTomorrow:"내일", calApproxM:"이번 달 중", calApproxQ:"이번 분기 중", calAdd:"📅 휴대폰 캘린더에 추가", calSrc:"출처", calNone:"예정된 일정 없음",
   share:"📤 공유", shareTitle:"Pi 가격 공유", shareText:"지금 Pi는 {p} ({c})입니다. 모든 거래소 가격과 고래 동향을 무료로 확인하세요:", shareWallet:"이미지에 내 지갑 가치 표시", shareSend:"📤 공유하기", shareCopy:"📋 메시지 복사", shareSave:"⬇️ 이미지 저장", shareCopied:"✅ 복사됨 — 아무 채팅에나 붙여넣으세요", shareCardPi:"현재 Pi 가격", shareCardWh:"🐋 거래소의 Pi", shareCardWallet:"💼 내 지갑", shareCardCta:"Pi Browser에서 열기", close:"닫기",
   whales:"🐋 고래 동향", whTotal:"거래소 지갑의 Pi", wh24:"최근 24시간", wh7:"최근 7일", whNetIn:"순 {amt} 거래소로 유입", whNetOut:"순 {amt} 거래소에서 유출", whMeanIn:"Pi가 거래소로 들어가면 매도를 준비하는 경우가 많습니다", whMeanOut:"Pi가 거래소에서 빠져나가면 보유하려고 출금하는 경우가 많습니다", whCollect:"잔액 기록 중 — 하루가 지나면 변화가 표시됩니다", whMoves:"최근 대규모 이체 ({n} Pi 이상)", whNoMoves:"최근 24시간 대규모 이체 없음", whIn:"{ex} 입금", whOut:"{ex} 출금", whPerEx:"거래소별 잔액", whNote:"Pi 블록체인에서 알려진 거래소 지갑을 직접 추적합니다. 일부 거래소는 알려지지 않은 다른 지갑도 있어 이 수치는 알려진 지갑만 포함합니다.", mU:"M", kU:"K",
@@ -493,6 +503,7 @@ zh: {
   streakN:"🔥 已连续 {n} 天——别断了！", totalDays:"累计天数：{n}",
   updated:"最后更新：", footer:"CryptoNexus — 仅提供价格与信息，不构成买卖建议。",
   src:"数据来源", privacy:"隐私政策", terms:"服务条款",
+  shareWA:"WhatsApp", shareTG:"Telegram", shareFB:"Facebook", sharePrep:"正在准备图片...", shareSaveHint:"图片将在手机浏览器中打开——长按并选择保存", shareFail:"无法准备图片，请重试",
   cal:"📅 Pi 日历", calDays:"还剩 {n} 天", calToday:"今天", calTomorrow:"明天", calApproxM:"本月内", calApproxQ:"本季度内", calAdd:"📅 添加到手机日历", calSrc:"来源", calNone:"暂无近期日程",
   share:"📤 分享", shareTitle:"分享 Pi 价格", shareText:"Pi 当前价格 {p}（{c}）。免费查看各交易所价格和巨鲸动向：", shareWallet:"在图片中显示我的钱包价值", shareSend:"📤 分享", shareCopy:"📋 复制消息", shareSave:"⬇️ 保存图片", shareCopied:"✅ 已复制——粘贴到任意聊天", shareCardPi:"Pi 当前价格", shareCardWh:"🐋 交易所中的 Pi", shareCardWallet:"💼 我的钱包", shareCardCta:"在 Pi Browser 中打开", close:"关闭",
   whales:"🐋 巨鲸动向", whTotal:"交易所钱包中的 Pi", wh24:"近24小时", wh7:"近7天", whNetIn:"净流入交易所 {amt}", whNetOut:"净流出交易所 {amt}", whMeanIn:"Pi 流入交易所通常意味着有人准备卖出", whMeanOut:"Pi 流出交易所通常意味着有人提币持有", whCollect:"正在记录余额——满一天后显示变化", whMoves:"最近的大额转账（超过 {n} Pi）", whNoMoves:"近24小时没有大额转账", whIn:"存入 {ex}", whOut:"从 {ex} 提出", whPerEx:"各交易所余额", whNote:"我们直接在 Pi 区块链上追踪已知的交易所钱包。部分交易所还有其他未标记的钱包，因此这些数字仅包括已知钱包。", mU:"M", kU:"K",
@@ -526,6 +537,7 @@ hi: {
   streakN:"🔥 लगातार {n} दिन — स्ट्रीक मत तोड़िए!", totalDays:"कुल दिन: {n}",
   updated:"आख़िरी अपडेट:", footer:"CryptoNexus — सिर्फ़ कीमतें और जानकारी, खरीदने या बेचने की सलाह नहीं।",
   src:"डेटा स्रोत", privacy:"गोपनीयता नीति", terms:"सेवा की शर्तें",
+  shareWA:"WhatsApp", shareTG:"Telegram", shareFB:"Facebook", sharePrep:"इमेज तैयार हो रही है...", shareSaveHint:"इमेज फ़ोन के ब्राउज़र में खुलेगी — उस पर देर तक दबाएँ और सेव चुनें", shareFail:"इमेज तैयार नहीं हो पाई, फिर से कोशिश करें",
   cal:"📅 Pi कैलेंडर", calDays:"{n} दिन बाकी", calToday:"आज", calTomorrow:"कल", calApproxM:"महीने के दौरान", calApproxQ:"तिमाही के दौरान", calAdd:"📅 फ़ोन कैलेंडर में जोड़ें", calSrc:"स्रोत", calNone:"कोई आने वाली तारीख़ नहीं",
   share:"📤 शेयर", shareTitle:"Pi की कीमत शेयर करें", shareText:"Pi अभी {p} ({c}) पर है। हर एक्सचेंज पर इसकी कीमत और व्हेल गतिविधि मुफ़्त देखें:", shareWallet:"इमेज में मेरे वॉलेट की वैल्यू दिखाएँ", shareSend:"📤 शेयर करें", shareCopy:"📋 मैसेज कॉपी करें", shareSave:"⬇️ इमेज सेव करें", shareCopied:"✅ कॉपी हो गया — किसी भी चैट में पेस्ट करें", shareCardPi:"Pi की मौजूदा कीमत", shareCardWh:"🐋 एक्सचेंज पर Pi", shareCardWallet:"💼 मेरा वॉलेट", shareCardCta:"Pi Browser में खोलें", close:"बंद करें",
   whales:"🐋 व्हेल गतिविधि", whTotal:"एक्सचेंज वॉलेट में Pi", wh24:"पिछले 24 घंटे", wh7:"पिछले 7 दिन", whNetIn:"नेट {amt} एक्सचेंज में आए", whNetOut:"नेट {amt} एक्सचेंज से निकले", whMeanIn:"Pi का एक्सचेंज में जाना अक्सर बेचने की तैयारी का संकेत होता है", whMeanOut:"Pi का एक्सचेंज से निकलना अक्सर होल्ड करने के लिए निकासी का संकेत होता है", whCollect:"बैलेंस रिकॉर्ड हो रहे हैं — एक दिन बाद बदलाव दिखेगा", whMoves:"हाल के बड़े ट्रांसफ़र ({n} Pi से ज़्यादा)", whNoMoves:"पिछले 24 घंटे में कोई बड़ा ट्रांसफ़र नहीं", whIn:"{ex} में जमा", whOut:"{ex} से निकासी", whPerEx:"हर एक्सचेंज का बैलेंस", whNote:"हम Pi ब्लॉकचेन पर ज्ञात एक्सचेंज वॉलेट सीधे ट्रैक करते हैं। कुछ एक्सचेंज के दूसरे अज्ञात वॉलेट भी हैं, इसलिए ये आंकड़े सिर्फ़ ज्ञात वॉलेट के हैं।", mU:"M", kU:"K",
@@ -910,32 +922,48 @@ function drawShare(){
   x.fillStyle = "#1a1300"; x.font = F(38, 800); x.textAlign = "center"; x.direction = rtl ? "rtl" : "ltr";
   x.fillText("📲 " + t("shareCardCta"), W / 2, H - 92);
 }
-async function shareBlob(){
-  const cv = document.getElementById("shareCanvas");
-  return await new Promise(r => cv.toBlob(r, "image/png"));
+// Pi Browser blocks downloads and the share menu -> open links in the phone's own browser/apps
+function openExt(url){
+  try{ if(window.Pi && Pi.openUrlInSystemBrowser){ Pi.openUrlInSystemBrowser(url).catch(() => window.open(url, "_blank")); return; } }catch(e){}
+  window.open(url, "_blank");
 }
-async function doShare(){
+let shareUp = null, shareKey = "";
+function shareMsg(t2){ document.getElementById("shareMsg").textContent = t2 || ""; }
+async function uploadShare(){
+  const key = (document.getElementById("shareWallet").checked ? "w" : "") + pi.usd + LANG + CURC;
+  if(shareUp && shareKey === key) return shareUp;
+  shareMsg(t("sharePrep"));
+  const cv = document.getElementById("shareCanvas");
+  const blob = await new Promise(r => cv.toBlob(r, "image/jpeg", 0.88));
+  const r = await fetch(BACKEND + "/api/img", {method: "POST", headers: {"content-type": "image/jpeg"}, body: blob});
+  const d = await r.json();
+  if(!d.ok) throw new Error(d.error || "upload");
+  shareUp = d; shareKey = key; shareMsg("");
+  return d;
+}
+function sharePageUrl(d){
+  const c = pi.chg == null ? "" : (pi.chg >= 0 ? "▲ " : "▼ ") + Math.abs(pi.chg).toFixed(2) + "%";
+  return d.page + "?t=" + encodeURIComponent("Pi $" + fmt(pi.usd, 4) + " " + c) + "&d=" + encodeURIComponent(t("shareTitle") + " — CryptoNexus");
+}
+async function shareTo(where){
+  let page;
+  try{ page = sharePageUrl(await uploadShare()); }catch(e){ shareMsg(t("shareFail")); return; }
   const msg = shareTextMsg();
-  try{
-    const blob = await shareBlob();
-    const file = new File([blob], "cryptonexus.png", {type: "image/png"});
-    if(navigator.canShare && navigator.canShare({files: [file]})){ await navigator.share({files: [file], text: msg}); return; }
-    if(navigator.share){ await navigator.share({text: msg}); return; }
-  }catch(e){ if(e && e.name === "AbortError") return; }
-  copyShare();
+  if(where === "wa") openExt("https://wa.me/?text=" + encodeURIComponent(page + "\n\n" + msg));
+  if(where === "tg") openExt("https://t.me/share/url?url=" + encodeURIComponent(page) + "&text=" + encodeURIComponent(msg));
+  if(where === "fb") openExt("https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(page));
 }
 async function copyShare(){
-  const msg = shareTextMsg();
+  let msg = shareTextMsg();
+  try{ msg = sharePageUrl(await uploadShare()) + "\n\n" + msg; }catch(e){}
   try{ await navigator.clipboard.writeText(msg); }
   catch(e){ const ta = document.createElement("textarea"); ta.value = msg; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); }catch(x){} ta.remove(); }
-  document.getElementById("shareMsg").textContent = t("shareCopied");
+  shareMsg(t("shareCopied"));
 }
 async function saveShare(){
-  const blob = await shareBlob();
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "cryptonexus.png";
-  document.body.appendChild(a); a.click(); a.remove();
+  try{ const d = await uploadShare(); shareMsg(t("shareSaveHint")); openExt(d.page); }
+  catch(e){ shareMsg(t("shareFail")); }
 }
-
 
 // ===== 📅 Pi calendar =====
 let calEv;
@@ -984,16 +1012,7 @@ function renderCal(){
 }
 function addIcs(i){
   const e = calUpcoming()[i]; if(!e) return;
-  const d = e.date.replace(/-/g, ""), next = new Date(Date.parse(e.date + "T00:00:00Z") + dayMs).toISOString().slice(0, 10).replace(/-/g, "");
-  const ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//CryptoNexus//PiCalendar//EN","BEGIN:VEVENT",
-    "UID:" + d + "-" + e.type + "@cryptonexus", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
-    "DTSTART;VALUE=DATE:" + d, "DTEND;VALUE=DATE:" + next, "SUMMARY:" + evTitle(e).replace(/[,;]/g, " "),
-    "DESCRIPTION:" + (evNote(e) + " " + e.src).replace(/[,;\n]/g, " "),
-    "BEGIN:VALARM","TRIGGER:-P1D","ACTION:DISPLAY","DESCRIPTION:" + evTitle(e).replace(/[,;]/g, " "),"END:VALARM",
-    "END:VEVENT","END:VCALENDAR"].join("\r\n");
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([ics], {type: "text/calendar"})); a.download = "pi-" + e.date + ".ics";
-  document.body.appendChild(a); a.click(); a.remove();
+  openExt(BACKEND + "/api/ics?d=" + e.date + "&t=" + encodeURIComponent(evTitle(e)) + "&n=" + encodeURIComponent((evNote(e) + " " + e.src).trim()));
 }
 
 // ===== Streak, leaderboard, news =====
