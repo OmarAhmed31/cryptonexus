@@ -129,6 +129,14 @@ export default {
     const url = new URL(request.url);
     try {
       if (url.pathname === "/api/reward" && request.method === "POST") return await reward(env, request);
+      if (url.pathname === "/api/stats") {
+        const from = Keypair.fromSecret(env.WALLET_SEED).publicKey();
+        const r = await fetch(`${HORIZON}/accounts/${from}/payments?limit=200&order=desc`);
+        const d = await r.json();
+        const sent = (d._embedded?.records || []).filter(p => p.type === "payment" && p.from === from);
+        const wallets = [...new Set(sent.map(p => p.to))];
+        return json({ ok: true, unique_wallets: wallets.length, needed: 5, remaining: Math.max(0, 5 - wallets.length), total_sent: sent.length });
+      }
       if (url.pathname === "/api/health") {
         return json({ ok: true, hasKey: !!env.PI_API_KEY, hasSeed: !!env.WALLET_SEED });
       }

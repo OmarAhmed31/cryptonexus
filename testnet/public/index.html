@@ -29,6 +29,10 @@
     <p id="msg"></p>
   </div>
 
+  <div class="card">
+    <b>العداد:</b> <span id="count">...</span>
+  </div>
+
   <a href="https://cryptonexus.omar-ahmed151000.workers.dev">افتح CryptoNexus الأساسي ←</a>
 
 <script>
@@ -53,6 +57,16 @@ async function login() {
   }
 }
 
+async function loadCount() {
+  try {
+    const d = await (await fetch("/api/stats")).json();
+    document.getElementById("count").textContent = d.ok
+      ? `${d.unique_wallets} من 5 محافظ استلمت` + (d.remaining ? ` — باقي ${d.remaining}` : " ✅ اكتمل")
+      : "مش متاح دلوقتي";
+  } catch (e) { document.getElementById("count").textContent = "مش متاح دلوقتي"; }
+}
+loadCount();
+
 async function getReward() {
   const b = document.getElementById("rewardBtn");
   b.disabled = true;
@@ -64,7 +78,7 @@ async function getReward() {
       body: JSON.stringify({ accessToken: token }),
     });
     const d = await r.json();
-    if (d.ok) msg("تم ✅ وصلك " + d.amount + " Test-Pi. شكرًا!", "ok");
+    if (d.ok) { msg("تم ✅ وصلك " + d.amount + " Test-Pi. شكرًا!", "ok"); setTimeout(loadCount, 3000); }
     else { msg("حصلت مشكلة: " + d.error, "err"); b.disabled = false; }
   } catch (e) {
     msg("حصلت مشكلة في الاتصال، جرب تاني", "err");
