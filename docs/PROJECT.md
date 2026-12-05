@@ -16,8 +16,8 @@ then grow real users and, later, income.
 3. Utility + compliance (no trading recommendations, privacy/terms pages present).
 
 ## Architecture
-- `index.html` (main): single file, no build. 8 languages (ar, en, vi, id, fil, ko, zh, hi) via the `T` dictionary — every visible string must exist in ALL 8. Auto language from the phone, RTL for Arabic. Local currencies (`CUR`). Data: CoinGecko public API (Pi price, tickers, market_chart, markets). Features: Pi price, price chart (1d/7d/30d/1y), My wallet (localStorage `cn_amt`) + daily history (`cn_hist_<cur>`), since-last-visit (`cn_last`), exchanges with highest/lowest, converter, market top/gainers/losers, news, streak, leaderboard. Auto Pi sign-in on open, then `POST /api/track` to the backend.
-- `testnet/src/index.js` (backend worker): SQLite Durable Object `Stats` (users, daily, rewards). Routes: `/api/reward` (one-time 0.01 Test-Pi A2U per uid), `/api/track`, `/api/admin` (Pi token must belong to `oahmed11`), `/api/stats`, `/api/news?lang=ar|en` (RSS headlines+links only, cached 20 min), `/api/leaderboard` (masked names), `/api/health`.
+- `index.html` (main): single file, no build. 8 languages (ar, en, vi, id, fil, ko, zh, hi) via the `T` dictionary — every visible string must exist in ALL 8. Auto language from the phone, RTL for Arabic. Local currencies (`CUR`). Data: CoinGecko public API (Pi price, tickers, market_chart, markets). Layout: bottom tab bar — Home (summaries), Markets, Wallet, News (All/Pi chips, 10 at a time), More (leaderboard, language, currency, links). Eye-comfort theme: soft dark colors, no pure white. Features: Pi price, price chart (1d/7d/30d/1y), My wallet (localStorage `cn_amt`) + daily history (`cn_hist_<cur>`), since-last-visit (`cn_last`), exchanges with highest/lowest, converter, market top/gainers/losers, news, streak, leaderboard. Auto Pi sign-in on open, then `POST /api/track` to the backend.
+- `testnet/src/index.js` (backend worker): SQLite Durable Object `Stats` (users, daily, rewards). Routes: `/api/reward` (one-time 0.01 Test-Pi A2U per uid), `/api/track`, `/api/admin` (Pi token must belong to `oahmed11`), `/api/stats`, `/api/news?lang=<8 langs>&topic=all|pi` (Bing News RSS per language — one search per keyword, native language first, English only if <3; Google News and ar.cointelegraph are blocked from Workers; headlines+links only; fast indexOf parser because the free plan allows ~10ms CPU; cached 20 min — bump the cache key `news-vN` after changing news code), `/api/newsdiag` (tests each candidate source), `/api/leaderboard` (masked names), `/api/health`.
 - Secrets (Cloudflare only, never in code or chat): `PI_API_KEY`, `WALLET_SEED` (Testnet app wallet). The Mainnet wallet key is Omar's only — never ask for it.
 
 ## Rules
@@ -44,3 +44,4 @@ Status: ✅ done · 🟡 proposed (waiting for Omar) · ❌ rejected. Never re-p
 | 10 | Admin dashboard (users, active, daily) | ✅ |
 | 11 | Pi Ad Network (income) — needs real users first | 🟡 |
 | 12 | Paid price alert in Pi (A2U/U2A) | 🟡 |
+| 13 | Tabbed layout + eye-comfort theme + news per language | ✅ |
