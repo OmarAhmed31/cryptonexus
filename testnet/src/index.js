@@ -243,10 +243,11 @@ const BN = {
   zh: ["zh-Hant", "TW", "比特幣 OR 加密貨幣", "Pi Network OR 派幣"],
   hi: ["hi", "IN", "बिटकॉइन OR क्रिप्टो", "Pi Network"],
 };
-const bnUrl = (lang, topic) => {
+const bnUrl = (lang, q) => {
   const g = BN[lang] || BN.en;
-  return `https://www.bing.com/news/search?q=${encodeURIComponent(topic === "pi" ? g[3] : g[2])}&format=rss&setlang=${g[0]}&cc=${g[1]}`;
+  return `https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss&setlang=${g[0]}&cc=${g[1]}`;
 };
+const bnQueries = (lang, topic) => (BN[lang] || BN.en)[topic === "pi" ? 3 : 2].split(" OR ");
 const FALLBACK = ["https://cointelegraph.com/rss", "https://decrypt.co/feed", "https://www.coindesk.com/arc/outboundfeeds/rss/", "https://u.today/rss"];
 const ENT = { "&amp;": "&", "&quot;": '"', "&#39;": "'", "&lt;": "<", "&gt;": ">", "&nbsp;": " " };
 const decode = (t) => {
@@ -295,16 +296,21 @@ async function news(ctx, lang, topic, debug) {
   const key = new Request(`https://cache.local/news-v4-${lang}-${topic}`);
   if (!debug) { const hit = await cache.match(key); if (hit) return hit; }
   const diag = [];
-  const all = await fetchFeed(bnUrl(lang, topic), diag);
-  if (all.length < 6 && lang !== "en") all.push(...await fetchFeed(bnUrl("en", topic), diag));
-  if (all.length < 6 && topic === "all") {
-    const extra = await Promise.all(FALLBACK.slice(0, 2).map((f) => fetchFeed(f, diag)));
-    extra.forEach((x) => all.push(...x));
+  const dedupe = (arr) => {
+    const seen = new Set();
+    return arr.sort((a, b) => b.date - a.date)
+      .filter((x) => { const k = x.title.slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; });
+  };
+  // 1) news in the user's own language (one Bing search per keyword, merged)
+  const native = dedupe((await Promise.all(bnQueries(lang, topic).map((q) => fetchFeed(bnUrl(lang, q), diag)))).flat());
+  let items = native;
+  // 2) only if there is almost nothing in that language, add English after it
+  if (native.length < 3) {
+    let extra = lang !== "en" ? (await Promise.all(bnQueries("en", topic).map((q) => fetchFeed(bnUrl("en", q), diag)))).flat() : [];
+    if (topic === "all" && extra.length < 6) extra.push(...(await Promise.all(FALLBACK.slice(0, 2).map((f) => fetchFeed(f, diag)))).flat());
+    items = native.concat(dedupe(extra));
   }
-  const seen = new Set();
-  const items = all.sort((a, b) => b.date - a.date)
-    .filter((x) => { const k = x.title.slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; })
-    .slice(0, 40);
+  items = items.slice(0, 40);
   const res = json({ ok: items.length > 0, items, ...(debug ? { diag } : {}) });
   res.headers.set("cache-control", "public, max-age=1200");
   if (items.length && !debug) ctx.waitUntil(cache.put(key, res.clone()));
