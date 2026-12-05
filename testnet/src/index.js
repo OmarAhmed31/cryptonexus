@@ -284,7 +284,7 @@ function parseRss(xml, fallbackSource, max = 40) {
 }
 async function fetchFeed(url, diag) {
   try {
-    const r = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; CryptoNexus/1.0)", accept: "application/rss+xml, application/xml, text/xml" } });
+    const r = await fetch(url, { signal: AbortSignal.timeout(5000), headers: { "user-agent": "Mozilla/5.0 (compatible; CryptoNexus/1.0)", accept: "application/rss+xml, application/xml, text/xml" } });
     const txt = r.ok ? await r.text() : "";
     const items = r.ok ? parseRss(txt, new URL(url).hostname.replace("www.", "")) : [];
     diag.push({ url: url.slice(0, 80), status: r.status, items: items.length });
@@ -311,6 +311,26 @@ async function news(ctx, lang, topic, debug) {
   return res;
 }
 
+const NEWS_CANDIDATES = [
+  "https://news.google.com/rss/search?q=bitcoin&hl=en-US&gl=US&ceid=US:en",
+  "https://www.bing.com/news/search?q=bitcoin&format=rss&setlang=en-US&cc=US",
+  "https://www.bing.com/news/search?q=%D8%A8%D9%8A%D8%AA%D9%83%D9%88%D9%8A%D9%86&format=rss&setlang=ar&cc=EG",
+  "https://www.bing.com/news/search?q=bitcoin&format=rss&setlang=vi&cc=VN",
+  "https://cointelegraph.com/rss",
+  "https://ar.cointelegraph.com/rss",
+  "https://www.coindesk.com/arc/outboundfeeds/rss/",
+  "https://decrypt.co/feed",
+  "https://cryptopotato.com/feed/",
+  "https://u.today/rss",
+  "https://www.newsbtc.com/feed/",
+];
+async function newsDiag() {
+  const diag = [];
+  await Promise.all(NEWS_CANDIDATES.map((u) => fetchFeed(u, diag)));
+  return new Response(diag.map((d) => `${d.status ?? "ERR"}\t${d.items ?? 0}\t${d.url}\t${d.error || ""}`).join("\n"),
+    { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+}
+
 const mask = (u) => (u.length <= 3 ? u[0] + "**" : u.slice(0, 3) + "*".repeat(Math.min(4, u.length - 3)));
 
 export default {
@@ -321,6 +341,7 @@ export default {
       if (url.pathname === "/api/reward" && request.method === "POST") return await reward(env, request);
       if (url.pathname === "/api/track" && request.method === "POST") return await track(env, request);
       if (url.pathname === "/api/admin" && request.method === "POST") return await admin(env, request);
+      if (url.pathname === "/api/newsdiag") return await newsDiag();
       if (url.pathname === "/api/news") return await news(ctx, url.searchParams.get("lang") || "ar", url.searchParams.get("topic"), url.searchParams.has("debug"));
       if (url.pathname === "/api/leaderboard") {
         const rows = await store(env).leaderboard("main");
