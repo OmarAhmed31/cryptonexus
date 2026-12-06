@@ -67,6 +67,8 @@
   nav.bar button.on .i svg{stroke-width:2.2}
   .hbtn{background:var(--card2);border:1px solid var(--line);color:var(--mut);width:38px;height:38px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
   .hbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .hbtn.spin svg{animation:spin .8s linear infinite}
   .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
   .tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 4px 10px;text-align:center;cursor:pointer;color:var(--txt);font-size:12px;font-weight:600;line-height:1.4;transition:transform .12s ease}
   .tile:active{transform:scale(.96)}
@@ -102,10 +104,11 @@
 <!-- ================= HOME ================= -->
 <section class="page on" id="p-home">
   <div class="card tap" onclick="go('market')" id="priceCard">
-    <h2><span data-t="piNow"></span><button class="hbtn" style="width:34px;height:34px" onclick="event.stopPropagation();openShare()" aria-label="share"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button></h2>
+    <h2><span data-t="piNow"></span><span style="display:flex;gap:6px"><button class="hbtn" id="piRefresh" style="width:34px;height:34px" onclick="event.stopPropagation();refreshNow()" aria-label="refresh"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg></button><button class="hbtn" style="width:34px;height:34px" onclick="event.stopPropagation();openShare()" aria-label="share"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button></span></h2>
     <div class="big" id="piUsd">...</div>
     <div class="mut" id="piLoc"></div>
     <div id="piChg" style="margin-top:4px"></div>
+    <div id="piLive" class="mut" style="font-size:12px;margin-top:2px"></div>
     <div id="piStale" class="mut" style="display:none"></div>
     <div id="homeChart" style="height:70px;margin-top:10px"></div>
   </div>
@@ -368,6 +371,7 @@ ar: {
   chainPaste:"📋 الصق", chainHow:"إزاي ألاقي عنواني؟", hAddr:"افتح محفظة Pi (Pi Wallet) من Pi Browser ← دوس «Receive» أو «استلام» ← هيظهرلك عنوانك بيبدأ بحرف G ← دوس نسخ، وارجع هنا ودوس «📋 الصق». العنوان العام آمن، بس إوعى تنسخ الـ 24 كلمة السرية.",
   ckT:"🛡️ افحص قبل ما تبعت", ckHint:"هتبعت Pi لحد أو لمنصة؟ الصق العنوان الأول ونقولك ده عنوان مين، ولو فيه أي خطر.", ckCheck:"افحص", ckBad:"❌ العنوان ده غلط: فيه حرف ناقص أو زيادة أو متغيّر. اطلب العنوان تاني وانسخه نسخ بدل ما تكتبه بإيدك.", ckNotFound:"⚠️ العنوان مكتوب صح، بس المحفظة دي مش موجودة على الـ Mainnet. اتأكد من صاحبها إنه العنوان الصح قبل ما تبعت.", ckExMux:"✅ ده عنوان إيداع خاص بيك في {ex}، والعنوان نفسه فيه رقم حسابك، فمش محتاج Memo.", ckExShared:"⚠️ ده العنوان المشترك لمنصة {ex}. لو هتبعت عليه لازم تكتب الـ Memo اللي المنصة إدّتهولك، وإلا فلوسك ممكن تتأخر أو تضيع. الأأمن تاخد من المنصة عنوان إيداع بيبدأ بحرف M.", ckSvcShared:"⚠️ العنوان ده بيستقبل من ناس كتير بأرقام تعريف، يعني غالبًا منصة أو خدمة. لو طالبين منك Memo لازم تكتبه، والأأمن عنوان بيبدأ بحرف M.", ckSvcMux:"✅ ده عنوان فرعي (بيبدأ بـ M) تبع خدمة بتستقبل من ناس كتير، ومش محتاج Memo.", ckOk:"✅ محفظة عادية، ومفيش إشارات خطر واضحة في حركتها.", ckWarn:"⚠️ خلّي بالك، فيه علامات بتتكرر في محافظ النصب:", ckDanger:"🚨 خطر! المحفظة دي فيها نفس العلامات اللي بتظهر في محافظ النصب:", ckYoung:"اتعملت من {d} بس", ckCrowd:"استلمت Pi من {n} شخص مختلف", ckDrain:"بتفرّغ اللي بيوصلها بسرعة (فاضل فيها {pct}% بس من اللي استلمته)", ckSells:"بتبعت للمنصات كتير ({n} مرة)", ckAge:"عمرها", ckPays:"عدد التحويلات", ckLast:"آخر حركة", ckMore:"+200 (آخر 200 بس)", ckRule:"💡 القاعدة الذهبية: متبعتش Pi لحد قبل ما فلوسك توصلك، ومحدش من Pi هيطلب منك الـ 24 كلمة أبدًا.", ckNote:"الفحص بيقرا حركة المحفظة من البلوكتشين، ومش ضمان 100%.",
   tabTools:"الأدوات", qtCheck:"افحص عنوان", qtUnlock:"فك تجميدي", qtCal:"التقويم", qtShare:"شارك السعر",
+  liveFrom:"⚡ مباشر من {ex}",
   segPi:"سعر Pi", segWh:"الحيتان", segCoins:"العملات",
   shareWA:"واتساب", shareTG:"تليجرام", shareFB:"فيسبوك", sharePrep:"جاري تجهيز الصورة...", shareSaveHint:"هتتفتح الصورة في متصفح التليفون — دوس «شارك الصورة» أو اضغط عليها مطوّلًا واختار حفظ", shareFail:"ما قدرناش نجهّز الصورة، جرب تاني",
   cal:"📅 تقويم Pi", calDays:"باقي {n} يوم", calToday:"النهارده", calTomorrow:"بكرة", calApproxM:"خلال الشهر", calApproxQ:"خلال الربع", calAdd:"📅 أضف لتقويم التليفون", calSrc:"المصدر", calNone:"مفيش مواعيد قريبة",
@@ -408,6 +412,7 @@ en: {
   chainPaste:"📋 Paste", chainHow:"How do I find my address?", hAddr:"Open Pi Wallet in Pi Browser → tap «Receive» → your address starting with G appears → tap copy, come back here and tap «📋 Paste». Your public address is safe — never copy your 24-word passphrase.",
   ckT:"🛡️ Check before you send", ckHint:"Sending Pi to someone or to an exchange? Paste the address first and we'll tell you whose it is and whether anything looks risky.", ckCheck:"Check", ckBad:"❌ This address is wrong: a character is missing, extra or changed. Ask for the address again and copy-paste it instead of typing it.", ckNotFound:"⚠️ The address is valid, but this wallet doesn't exist on Mainnet. Confirm with the owner that it's the right address before sending.", ckExMux:"✅ This is your personal {ex} deposit address — your account number is built into it, so no Memo is needed.", ckExShared:"⚠️ This is {ex}'s shared deposit address. If you send to it you must enter the Memo the exchange gave you, or your Pi may be delayed or lost. Safer: get a deposit address starting with M from the exchange.", ckSvcShared:"⚠️ This address receives from many people using ID numbers — most likely an exchange or service. If they gave you a Memo you must enter it; an address starting with M is safer.", ckSvcMux:"✅ This is a sub-address (starts with M) of a service that receives from many people — no Memo needed.", ckOk:"✅ A normal wallet — no clear risk signs in its activity.", ckWarn:"⚠️ Careful — it shows signs often seen in scam wallets:", ckDanger:"🚨 Danger — this wallet has the same signs seen in scam wallets:", ckYoung:"created only {d} ago", ckCrowd:"received Pi from {n} different people", ckDrain:"empties what it receives quickly (only {pct}% of what it received is left)", ckSells:"sends to exchanges a lot ({n} times)", ckAge:"Age", ckPays:"Transfers", ckLast:"Last activity", ckMore:"200+ (last 200 only)", ckRule:"💡 Golden rule: never send Pi before your money arrives, and nobody from Pi will ever ask for your 24 words.", ckNote:"The check reads the wallet's activity on the blockchain — it isn't a 100% guarantee.",
   tabTools:"Tools", qtCheck:"Check address", qtUnlock:"My unlocks", qtCal:"Calendar", qtShare:"Share price",
+  liveFrom:"⚡ Live from {ex}",
   segPi:"Pi price", segWh:"Whales", segCoins:"Coins",
   shareWA:"WhatsApp", shareTG:"Telegram", shareFB:"Facebook", sharePrep:"Preparing the image...", shareSaveHint:"The image opens in your phone browser — tap «Share image» or long-press it to save", shareFail:"Couldn't prepare the image, try again",
   cal:"📅 Pi calendar", calDays:"{n} days left", calToday:"Today", calTomorrow:"Tomorrow", calApproxM:"During the month", calApproxQ:"During the quarter", calAdd:"📅 Add to phone calendar", calSrc:"Source", calNone:"No upcoming dates",
@@ -448,6 +453,7 @@ vi: {
   chainPaste:"📋 Dán", chainHow:"Tìm địa chỉ của tôi ở đâu?", hAddr:"Mở Pi Wallet trong Pi Browser → nhấn «Receive» → địa chỉ bắt đầu bằng G hiện ra → nhấn sao chép, quay lại đây và nhấn «📋 Dán». Địa chỉ công khai an toàn — đừng bao giờ sao chép 24 từ bí mật.",
   ckT:"🛡️ Kiểm tra trước khi gửi", ckHint:"Gửi Pi cho ai đó hoặc lên sàn? Dán địa chỉ trước, chúng tôi cho biết đó là của ai và có rủi ro không.", ckCheck:"Kiểm tra", ckBad:"❌ Địa chỉ sai: thiếu, thừa hoặc sai một ký tự. Hãy xin lại địa chỉ và sao chép thay vì gõ tay.", ckNotFound:"⚠️ Địa chỉ hợp lệ nhưng ví này không tồn tại trên Mainnet. Hãy xác nhận với chủ ví trước khi gửi.", ckExMux:"✅ Đây là địa chỉ nạp riêng của bạn trên {ex} — đã chứa số tài khoản, không cần Memo.", ckExShared:"⚠️ Đây là địa chỉ nạp chung của {ex}. Nếu gửi vào đây bạn phải nhập Memo sàn cấp, nếu không Pi có thể bị chậm hoặc mất. An toàn hơn: lấy địa chỉ nạp bắt đầu bằng M.", ckSvcShared:"⚠️ Địa chỉ này nhận từ rất nhiều người bằng mã ID — có thể là sàn hoặc dịch vụ. Nếu được cấp Memo thì phải nhập; địa chỉ bắt đầu bằng M an toàn hơn.", ckSvcMux:"✅ Đây là địa chỉ phụ (bắt đầu bằng M) của một dịch vụ nhận từ nhiều người — không cần Memo.", ckOk:"✅ Ví bình thường — không có dấu hiệu rủi ro rõ ràng.", ckWarn:"⚠️ Cẩn thận — có dấu hiệu thường thấy ở ví lừa đảo:", ckDanger:"🚨 Nguy hiểm — ví này có các dấu hiệu giống ví lừa đảo:", ckYoung:"mới tạo {d}", ckCrowd:"nhận Pi từ {n} người khác nhau", ckDrain:"rút hết tiền nhận được rất nhanh (chỉ còn {pct}%)", ckSells:"gửi lên sàn nhiều lần ({n} lần)", ckAge:"Tuổi ví", ckPays:"Số giao dịch", ckLast:"Hoạt động gần nhất", ckMore:"200+ (chỉ 200 gần nhất)", ckRule:"💡 Quy tắc vàng: đừng gửi Pi trước khi nhận được tiền, và Pi không bao giờ hỏi 24 từ của bạn.", ckNote:"Kiểm tra dựa trên hoạt động ví trên blockchain — không đảm bảo 100%.",
   tabTools:"Công cụ", qtCheck:"Kiểm tra ví", qtUnlock:"Mở khóa", qtCal:"Lịch", qtShare:"Chia sẻ giá",
+  liveFrom:"⚡ Trực tiếp từ {ex}",
   segPi:"Giá Pi", segWh:"Cá voi", segCoins:"Tiền mã hóa",
   shareWA:"WhatsApp", shareTG:"Telegram", shareFB:"Facebook", sharePrep:"Đang chuẩn bị ảnh...", shareSaveHint:"Ảnh sẽ mở trong trình duyệt điện thoại — nhấn giữ và chọn Lưu", shareFail:"Không thể chuẩn bị ảnh, hãy thử lại",
   cal:"📅 Lịch Pi", calDays:"Còn {n} ngày", calToday:"Hôm nay", calTomorrow:"Ngày mai", calApproxM:"Trong tháng", calApproxQ:"Trong quý", calAdd:"📅 Thêm vào lịch điện thoại", calSrc:"Nguồn", calNone:"Không có sự kiện sắp tới",
@@ -488,6 +494,7 @@ id: {
   chainPaste:"📋 Tempel", chainHow:"Di mana alamatku?", hAddr:"Buka Pi Wallet di Pi Browser → ketuk «Receive» → alamatmu yang diawali G muncul → ketuk salin, kembali ke sini dan ketuk «📋 Tempel». Alamat publik aman — jangan pernah menyalin 24 kata sandimu.",
   ckT:"🛡️ Cek sebelum kirim", ckHint:"Mau kirim Pi ke orang atau ke bursa? Tempel alamatnya dulu, kami beri tahu milik siapa dan apakah berisiko.", ckCheck:"Cek", ckBad:"❌ Alamat ini salah: ada karakter yang kurang, lebih, atau berubah. Minta alamat lagi dan salin-tempel, jangan diketik.", ckNotFound:"⚠️ Alamat valid, tapi dompet ini tidak ada di Mainnet. Pastikan ke pemiliknya sebelum mengirim.", ckExMux:"✅ Ini alamat deposit pribadimu di {ex} — nomor akunmu sudah di dalamnya, tidak perlu Memo.", ckExShared:"⚠️ Ini alamat deposit bersama {ex}. Jika mengirim ke sini, kamu wajib mengisi Memo dari bursa, atau Pi bisa tertunda atau hilang. Lebih aman: ambil alamat deposit yang diawali M.", ckSvcShared:"⚠️ Alamat ini menerima dari banyak orang dengan nomor ID — kemungkinan bursa atau layanan. Jika diberi Memo, wajib diisi; alamat diawali M lebih aman.", ckSvcMux:"✅ Ini sub-alamat (diawali M) dari layanan yang menerima dari banyak orang — tidak perlu Memo.", ckOk:"✅ Dompet biasa — tidak ada tanda risiko yang jelas.", ckWarn:"⚠️ Hati-hati — ada tanda yang sering muncul di dompet penipu:", ckDanger:"🚨 Bahaya — dompet ini punya tanda yang sama dengan dompet penipu:", ckYoung:"baru dibuat {d}", ckCrowd:"menerima Pi dari {n} orang berbeda", ckDrain:"cepat mengosongkan yang diterima (tersisa {pct}% saja)", ckSells:"sering kirim ke bursa ({n} kali)", ckAge:"Umur", ckPays:"Jumlah transfer", ckLast:"Aktivitas terakhir", ckMore:"200+ (200 terakhir saja)", ckRule:"💡 Aturan emas: jangan kirim Pi sebelum uangmu masuk, dan tidak ada pihak Pi yang akan meminta 24 katamu.", ckNote:"Pengecekan membaca aktivitas dompet di blockchain — bukan jaminan 100%.",
   tabTools:"Alat", qtCheck:"Cek alamat", qtUnlock:"Unlock-ku", qtCal:"Kalender", qtShare:"Bagikan harga",
+  liveFrom:"⚡ Langsung dari {ex}",
   segPi:"Harga Pi", segWh:"Paus", segCoins:"Koin",
   shareWA:"WhatsApp", shareTG:"Telegram", shareFB:"Facebook", sharePrep:"Menyiapkan gambar...", shareSaveHint:"Gambar terbuka di browser ponsel — tekan lama lalu pilih Simpan", shareFail:"Gagal menyiapkan gambar, coba lagi",
   cal:"📅 Kalender Pi", calDays:"{n} hari lagi", calToday:"Hari ini", calTomorrow:"Besok", calApproxM:"Sepanjang bulan", calApproxQ:"Sepanjang kuartal", calAdd:"📅 Tambah ke kalender ponsel", calSrc:"Sumber", calNone:"Tidak ada jadwal terdekat",
@@ -528,6 +535,7 @@ fil: {
   chainPaste:"📋 I-paste", chainHow:"Paano hanapin ang address ko?", hAddr:"Buksan ang Pi Wallet sa Pi Browser → i-tap ang «Receive» → lalabas ang address mo na nagsisimula sa G → i-tap ang copy, bumalik dito at i-tap ang «📋 I-paste». Ligtas ang public address — huwag kopyahin ang 24-word passphrase.",
   ckT:"🛡️ I-check bago magpadala", ckHint:"Magpapadala ng Pi sa tao o exchange? I-paste muna ang address at sasabihin namin kung kanino ito at kung may panganib.", ckCheck:"I-check", ckBad:"❌ Mali ang address na ito: may kulang, sobra o nabagong character. Hingin ulit ang address at i-copy-paste sa halip na i-type.", ckNotFound:"⚠️ Tama ang format pero wala ang wallet na ito sa Mainnet. Kumpirmahin sa may-ari bago magpadala.", ckExMux:"✅ Ito ang personal mong deposit address sa {ex} — kasama na ang account number mo, kaya hindi kailangan ng Memo.", ckExShared:"⚠️ Ito ang shared deposit address ng {ex}. Kung dito ka magpapadala, kailangan mong ilagay ang Memo na binigay ng exchange, kundi baka maantala o mawala ang Pi mo. Mas ligtas: kumuha ng deposit address na nagsisimula sa M.", ckSvcShared:"⚠️ Tumatanggap ang address na ito mula sa maraming tao gamit ang ID — malamang exchange o serbisyo. Kung may Memo, kailangan itong ilagay; mas ligtas ang address na nagsisimula sa M.", ckSvcMux:"✅ Sub-address ito (nagsisimula sa M) ng serbisyong tumatanggap mula sa maraming tao — hindi kailangan ng Memo.", ckOk:"✅ Karaniwang wallet — walang malinaw na senyales ng panganib.", ckWarn:"⚠️ Mag-ingat — may mga senyales na madalas makita sa scam wallet:", ckDanger:"🚨 Delikado — may parehong senyales ito ng mga scam wallet:", ckYoung:"ginawa lang {d} ang nakalipas", ckCrowd:"tumanggap ng Pi mula sa {n} na iba't ibang tao", ckDrain:"mabilis inuubos ang natatanggap ({pct}% na lang ang natitira)", ckSells:"madalas magpadala sa exchange ({n} beses)", ckAge:"Edad", ckPays:"Mga transfer", ckLast:"Huling galaw", ckMore:"200+ (huling 200 lang)", ckRule:"💡 Gintong tuntunin: huwag magpadala ng Pi bago dumating ang bayad, at walang taga-Pi na hihingi ng 24 words mo.", ckNote:"Binabasa ng check ang galaw ng wallet sa blockchain — hindi 100% garantiya.",
   tabTools:"Tools", qtCheck:"I-check address", qtUnlock:"Unlock ko", qtCal:"Kalendaryo", qtShare:"I-share presyo",
+  liveFrom:"⚡ Live mula sa {ex}",
   segPi:"Presyo ng Pi", segWh:"Mga whale", segCoins:"Mga coin",
   shareWA:"WhatsApp", shareTG:"Telegram", shareFB:"Facebook", sharePrep:"Inihahanda ang larawan...", shareSaveHint:"Bubukas ang larawan sa browser ng phone — pindutin nang matagal at piliin ang I-save", shareFail:"Hindi naihanda ang larawan, subukan ulit",
   cal:"📅 Kalendaryo ng Pi", calDays:"{n} araw na lang", calToday:"Ngayon", calTomorrow:"Bukas", calApproxM:"Sa loob ng buwan", calApproxQ:"Sa loob ng quarter", calAdd:"📅 Idagdag sa kalendaryo ng phone", calSrc:"Pinagmulan", calNone:"Walang paparating na petsa",
@@ -568,6 +576,7 @@ ko: {
   chainPaste:"📋 붙여넣기", chainHow:"내 주소는 어디서 찾나요?", hAddr:"Pi Browser에서 Pi Wallet을 열고 → «Receive»를 누르면 → G로 시작하는 주소가 나옵니다 → 복사한 뒤 여기로 돌아와 «📋 붙여넣기»를 누르세요. 공개 주소는 안전하지만 24단어 비밀 문구는 절대 복사하지 마세요.",
   ckT:"🛡️ 보내기 전에 확인", ckHint:"누군가에게 또는 거래소로 Pi를 보내나요? 먼저 주소를 붙여 넣으면 누구의 주소인지, 위험은 없는지 알려 드립니다.", ckCheck:"확인", ckBad:"❌ 잘못된 주소입니다: 문자가 빠졌거나 더 있거나 바뀌었습니다. 주소를 다시 받아 직접 입력하지 말고 복사해 붙여 넣으세요.", ckNotFound:"⚠️ 형식은 맞지만 이 지갑은 메인넷에 없습니다. 보내기 전에 주인에게 주소를 확인하세요.", ckExMux:"✅ {ex}의 개인 입금 주소입니다. 계정 번호가 주소에 포함되어 있어 Memo가 필요 없습니다.", ckExShared:"⚠️ {ex}의 공용 입금 주소입니다. 여기로 보내려면 거래소가 준 Memo를 꼭 입력해야 하며, 그렇지 않으면 Pi가 지연되거나 분실될 수 있습니다. 더 안전한 방법: M으로 시작하는 입금 주소를 받으세요.", ckSvcShared:"⚠️ 이 주소는 ID 번호로 많은 사람에게서 받고 있어 거래소나 서비스일 가능성이 큽니다. Memo를 받았다면 꼭 입력하세요. M으로 시작하는 주소가 더 안전합니다.", ckSvcMux:"✅ 많은 사람에게서 받는 서비스의 하위 주소(M으로 시작)입니다. Memo가 필요 없습니다.", ckOk:"✅ 일반 지갑입니다. 뚜렷한 위험 신호가 없습니다.", ckWarn:"⚠️ 주의 — 사기 지갑에서 자주 보이는 신호가 있습니다:", ckDanger:"🚨 위험 — 사기 지갑과 같은 신호가 있습니다:", ckYoung:"생성된 지 {d}밖에 안 됨", ckCrowd:"서로 다른 {n}명에게서 Pi를 받음", ckDrain:"받은 Pi를 빠르게 비움 (받은 것의 {pct}%만 남음)", ckSells:"거래소로 자주 보냄 ({n}회)", ckAge:"지갑 나이", ckPays:"이체 수", ckLast:"마지막 활동", ckMore:"200+ (최근 200건만)", ckRule:"💡 황금 규칙: 돈을 받기 전에는 절대 Pi를 보내지 말고, Pi 측은 절대 24단어를 묻지 않습니다.", ckNote:"블록체인의 지갑 활동을 읽어 판단하며 100% 보장은 아닙니다.",
   tabTools:"도구", qtCheck:"주소 확인", qtUnlock:"내 언락", qtCal:"캘린더", qtShare:"가격 공유",
+  liveFrom:"⚡ {ex} 실시간",
   segPi:"Pi 가격", segWh:"고래", segCoins:"코인",
   shareWA:"WhatsApp", shareTG:"텔레그램", shareFB:"페이스북", sharePrep:"이미지 준비 중...", shareSaveHint:"휴대폰 브라우저에서 이미지가 열립니다 — 길게 눌러 저장하세요", shareFail:"이미지를 준비하지 못했어요. 다시 시도하세요",
   cal:"📅 파이 캘린더", calDays:"{n}일 남음", calToday:"오늘", calTomorrow:"내일", calApproxM:"이번 달 중", calApproxQ:"이번 분기 중", calAdd:"📅 휴대폰 캘린더에 추가", calSrc:"출처", calNone:"예정된 일정 없음",
@@ -608,6 +617,7 @@ zh: {
   chainPaste:"📋 粘贴", chainHow:"怎么找到我的地址？", hAddr:"在 Pi Browser 中打开 Pi Wallet → 点「Receive」→ 会显示以 G 开头的地址 → 点复制，回到这里点「📋 粘贴」。公开地址是安全的——切勿复制 24 个助记词。",
   ckT:"🛡️ 发送前先检查", ckHint:"要给别人或交易所发 Pi？先粘贴地址，我们告诉你这是谁的地址、有没有风险。", ckCheck:"检查", ckBad:"❌ 地址错误：少了、多了或改了一个字符。请重新索要地址并复制粘贴，不要手动输入。", ckNotFound:"⚠️ 地址格式正确，但该钱包在主网上不存在。发送前请与对方确认地址。", ckExMux:"✅ 这是你在 {ex} 的专属充值地址——已包含你的账户编号，无需 Memo。", ckExShared:"⚠️ 这是 {ex} 的共用充值地址。发送到这里必须填写交易所给你的 Memo，否则 Pi 可能延迟到账或丢失。更安全：向交易所获取以 M 开头的充值地址。", ckSvcShared:"⚠️ 该地址通过 ID 编号接收很多人的转账——很可能是交易所或服务。如果给了 Memo 必须填写；以 M 开头的地址更安全。", ckSvcMux:"✅ 这是某个接收多人转账的服务的子地址（以 M 开头），无需 Memo。", ckOk:"✅ 普通钱包——活动中没有明显的风险迹象。", ckWarn:"⚠️ 注意——有诈骗钱包中常见的迹象：", ckDanger:"🚨 危险——该钱包具有诈骗钱包的相同迹象：", ckYoung:"创建仅 {d}", ckCrowd:"从 {n} 个不同的人收到 Pi", ckDrain:"收到后很快转空（只剩收到的 {pct}%）", ckSells:"经常转到交易所（{n} 次）", ckAge:"钱包年龄", ckPays:"转账次数", ckLast:"最近活动", ckMore:"200+（仅最近 200 笔）", ckRule:"💡 黄金法则：钱没到账前绝不先发 Pi，Pi 官方也绝不会索要你的 24 个助记词。", ckNote:"检查基于区块链上的钱包活动——并非 100% 保证。",
   tabTools:"工具", qtCheck:"检查地址", qtUnlock:"我的解锁", qtCal:"日历", qtShare:"分享价格",
+  liveFrom:"⚡ 来自 {ex} 的实时价格",
   segPi:"Pi 价格", segWh:"巨鲸", segCoins:"币种",
   shareWA:"WhatsApp", shareTG:"Telegram", shareFB:"Facebook", sharePrep:"正在准备图片...", shareSaveHint:"图片将在手机浏览器中打开——长按并选择保存", shareFail:"无法准备图片，请重试",
   cal:"📅 Pi 日历", calDays:"还剩 {n} 天", calToday:"今天", calTomorrow:"明天", calApproxM:"本月内", calApproxQ:"本季度内", calAdd:"📅 添加到手机日历", calSrc:"来源", calNone:"暂无近期日程",
@@ -648,6 +658,7 @@ hi: {
   chainPaste:"📋 पेस्ट", chainHow:"मेरा पता कहाँ मिलेगा?", hAddr:"Pi Browser में Pi Wallet खोलें → «Receive» दबाएँ → G से शुरू होने वाला पता दिखेगा → कॉपी करें, यहाँ लौटें और «📋 पेस्ट» दबाएँ। पब्लिक पता सुरक्षित है — 24 शब्दों वाला पासफ़्रेज़ कभी कॉपी न करें।",
   ckT:"🛡️ भेजने से पहले जाँचें", ckHint:"किसी को या एक्सचेंज पर Pi भेज रहे हैं? पहले पता पेस्ट करें, हम बताएँगे यह किसका है और कोई खतरा है या नहीं।", ckCheck:"जाँचें", ckBad:"❌ यह पता गलत है: कोई अक्षर कम, ज़्यादा या बदला हुआ है। पता दोबारा माँगें और टाइप करने की बजाय कॉपी-पेस्ट करें।", ckNotFound:"⚠️ पता सही फ़ॉर्मैट में है, पर यह वॉलेट मेननेट पर नहीं है। भेजने से पहले मालिक से पता पक्का करें।", ckExMux:"✅ यह {ex} में आपका निजी डिपॉज़िट पता है — इसमें आपका अकाउंट नंबर शामिल है, Memo की ज़रूरत नहीं।", ckExShared:"⚠️ यह {ex} का साझा डिपॉज़िट पता है। यहाँ भेजने पर एक्सचेंज का दिया Memo ज़रूर डालें, वरना Pi देर से आ सकता है या खो सकता है। ज़्यादा सुरक्षित: एक्सचेंज से M से शुरू होने वाला डिपॉज़िट पता लें।", ckSvcShared:"⚠️ यह पता ID नंबरों से बहुत लोगों से लेता है — शायद एक्सचेंज या सर्विस है। Memo मिला है तो ज़रूर डालें; M से शुरू होने वाला पता ज़्यादा सुरक्षित है।", ckSvcMux:"✅ यह बहुत लोगों से लेने वाली सर्विस का सब-पता (M से शुरू) है — Memo की ज़रूरत नहीं।", ckOk:"✅ सामान्य वॉलेट — गतिविधि में कोई साफ़ खतरा नहीं दिखता।", ckWarn:"⚠️ सावधान — इसमें स्कैम वॉलेट जैसे संकेत हैं:", ckDanger:"🚨 खतरा — इस वॉलेट में स्कैम वॉलेट वाले ही संकेत हैं:", ckYoung:"सिर्फ़ {d} पहले बना", ckCrowd:"{n} अलग-अलग लोगों से Pi मिला", ckDrain:"जो आता है जल्दी खाली कर देता है (सिर्फ़ {pct}% बचा)", ckSells:"एक्सचेंज पर बार-बार भेजता है ({n} बार)", ckAge:"उम्र", ckPays:"ट्रांसफ़र", ckLast:"आख़िरी गतिविधि", ckMore:"200+ (सिर्फ़ आख़िरी 200)", ckRule:"💡 सुनहरा नियम: पैसे आने से पहले Pi कभी न भेजें, और Pi की ओर से कोई कभी आपके 24 शब्द नहीं माँगेगा।", ckNote:"जाँच ब्लॉकचेन पर वॉलेट की गतिविधि पढ़ती है — 100% गारंटी नहीं।",
   tabTools:"टूल्स", qtCheck:"पता जाँचें", qtUnlock:"मेरे अनलॉक", qtCal:"कैलेंडर", qtShare:"कीमत शेयर",
+  liveFrom:"⚡ {ex} से लाइव",
   segPi:"Pi कीमत", segWh:"व्हेल", segCoins:"कॉइन",
   shareWA:"WhatsApp", shareTG:"Telegram", shareFB:"Facebook", sharePrep:"इमेज तैयार हो रही है...", shareSaveHint:"इमेज फ़ोन के ब्राउज़र में खुलेगी — उस पर देर तक दबाएँ और सेव चुनें", shareFail:"इमेज तैयार नहीं हो पाई, फिर से कोशिश करें",
   cal:"📅 Pi कैलेंडर", calDays:"{n} दिन बाकी", calToday:"आज", calTomorrow:"कल", calApproxM:"महीने के दौरान", calApproxQ:"तिमाही के दौरान", calAdd:"📅 फ़ोन कैलेंडर में जोड़ें", calSrc:"स्रोत", calNone:"कोई आने वाली तारीख़ नहीं",
@@ -845,7 +856,8 @@ async function loadPi(){
     st.style.display = "block";
     return;
   }
-  pi = {usd: d.usd, loc: d[CURC], chg: d.usd_24h_change};
+  pi = {usd: d.usd, loc: d[CURC], chg: d.usd_24h_change, fx: d[CURC] / d.usd};
+  applyLive();
   cache.set("pi_" + CURC, pi);
   document.getElementById("piStale").style.display = "none";
   renderPi();
@@ -862,6 +874,29 @@ function renderPi(){
   document.getElementById("piUsd").textContent = "$" + fmtPx(pi.usd);
   document.getElementById("piLoc").textContent = CURC === "usd" ? "" : "≈ " + moneyTxt(pi.loc);
   document.getElementById("piChg").innerHTML = t("chg24") + " " + chg(pi.chg);
+}
+
+
+// ===== ⚡ Live price: straight from the exchange every 15 s (CoinGecko lags a few minutes) =====
+let live = null;
+function applyLive(){
+  if(!live || !pi.fx || Date.now() - live.at > 60000) { document.getElementById("piLive").textContent = ""; return; }
+  pi.usd = live.last; pi.loc = live.last * pi.fx; if(live.chg != null) pi.chg = live.chg;
+  document.getElementById("piLive").textContent = t("liveFrom", {ex: live.ex});
+}
+async function loadLive(){
+  try{
+    const d = await (await fetch(BACKEND + "/api/price")).json();
+    if(!d.ok) return;
+    live = {last: d.last, chg: d.chg, ex: d.ex, at: Date.now()};
+    if(!pi.fx) return;
+    applyLive(); cache.set("pi_" + CURC, pi);
+    renderPi(); convert(); renderWallet(); renderHomeWallet(); renderSummary();
+  }catch(e){}
+}
+async function refreshNow(){
+  const b = document.getElementById("piRefresh"); b.classList.add("spin");
+  try{ await Promise.allSettled([loadLive(), refresh()]); } finally { b.classList.remove("spin"); }
 }
 
 // ===== My wallet (saved on this phone only) =====
@@ -1607,6 +1642,9 @@ loadNews();
 loadBoard();
 refresh();
 setInterval(refresh, 120000);
+loadLive();
+setInterval(() => { if(document.visibilityState === "visible") loadLive(); }, 15000);
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") loadLive(); });
 </script>
 </body>
 </html>
