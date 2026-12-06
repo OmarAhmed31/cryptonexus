@@ -37,7 +37,9 @@ then grow real users and, later, income.
 7. **Before telling Omar something is fixed:** verify it live (endpoint or screenshot), not only locally. Re-check every number two or three times — he advertises and trades on them.
 
 ## Ideas log
-Status: ✅ done · 🟡 proposed (waiting for Omar) · ❌ rejected. Never re-propose ✅ or ❌ items.
+Status: ✅ done · 🟡 proposed (waiting for Omar) · ⏸️ postponed by Omar · ❌ rejected. Never re-propose ✅, ❌ or ⏸️ items.
+
+**Omar's direction (Dec 6 2026):** we are still building the base. New ideas must add real value for the user (useful information or a tool that solves a real Pi problem), not engagement games, growth tricks or marketing. Ideas 26–27 postponed for that reason.
 
 | # | Idea | Status |
 |---|------|--------|
@@ -66,5 +68,5 @@ Status: ✅ done · 🟡 proposed (waiting for Omar) · ❌ rejected. Never re-p
 | 23 | "Profit after fees" next to the exchange price gap — Omar: not needed | ❌ |
 | 24 | 🛡️ Check before you send: paste a G/M address → checksum check (typos), Mainnet existence, known exchange (shared G needs Memo / personal M address), service with many muxed IDs, scam signs (new + many senders + drains fast) from on-chain history | ✅ |
 | 25 | Layout: Home = glance (price hero, today in brief, 4 quick tiles, wallet, whales, exchanges, news); new Tools tab (check address, calendar, converter); Market split into Pi price / Whales / Coins; settings behind header gear; line icons instead of emoji in the nav | ✅ |
-| 26 | 🎯 Daily Pi guess: each day tap "up" or "down" for tomorrow's Pi price (no prizes, points only); next day shows if you were right, guess streak + accuracy, weekly top guessers on the leaderboard. Shown as a game, never as advice | 🟡 |
-| 27 | 📢 Telegram daily channel bot: one Telegram channel per language posts every morning the share-card image (Pi price, 24h, whales, next calendar date) + link to the app; Omar creates the bot with @BotFather and puts its token in Cloudflare himself | 🟡 |
+| 26 | 🎯 Daily Pi guess: each day tap "up" or "down" for tomorrow's Pi price (no prizes, points only); next day shows if you were right, guess streak + accuracy, weekly top guessers on the leaderboard. Shown as a game, never as advice | ⏸️ |
+| 27 | 📢 Telegram daily channel bot: one Telegram channel per language posts every morning the share-card image (Pi price, 24h, whales, next calendar date) + link to the app; Omar creates the bot with @BotFather and puts its token in Cloudflare himself | ⏸️ |
