@@ -34,6 +34,7 @@ then grow real users and, later, income.
 4. **Whale moves:** never call a move a "withdrawal to hold" without checking where it went. Each move is labeled by the receiving wallet's behaviour (trader between exchanges / holder / moved on / personal / unlabeled service). Before adding any wallet to the exchange list, verify it on chain — don't guess.
 5. **Prices:** Pi price always with 5 decimals (`pxD`); small coins use `autoD` (never show $0). Highest/lowest exchange only among exchanges with ≥5% of the top volume; skip exchanges whose last trade is >1h old.
 6. **Arabic display:** a number next to a unit/currency inside a sentence must be isolated (`<bdi>` for the number, unit outside) so it reads "5.44 جنيه", never "جنيه 5.44". Check the Arabic screenshot after any UI change.
+8. **Prices must be live and consistent:** the main price comes from `/api/price` (OKX → Gate → Bitget, every 15 s) and the exchange list from `/api/tickers` (each exchange's own API). CoinGecko ticker prices lag by minutes to hours — only use one to fill an exchange we can't read, and only if it traded in the last 10 min and is within 1.5% of the live prices. OKX (429) and Bitget (403) refuse our server — don't try to get around that.
 7. **Before telling Omar something is fixed:** verify it live (endpoint or screenshot), not only locally. Re-check every number two or three times — he advertises and trades on them.
 
 ## Ideas log
