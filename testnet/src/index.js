@@ -377,12 +377,14 @@ async function fetchFeed(url, diag) {
 // Keep only fresh, on-topic headlines:
 //  - "كريبتو" is also an Egyptian film title -> drop cinema stories
 //  - "Pi Network" searches also return "Network International" etc. -> the title must really mention Pi
+const PRICE_PAGE = /^[\w .-]+ price \([A-Z]{2,6}\)$|live price|price chart|price today|سعر .* (اليوم|الآن|مباشر)$/i;
 const NOT_CRYPTO = /فيلم|سينما|السينما|إيرادات|شباك التذاكر|مسلسل|العرض الأول|box office|movie|film/i;
 const IS_PI = /(^|[^A-Za-z])pi([^A-Za-z]|$)|باي نتورك|بي نتورك|عملة باي|파이|派币|派幣/i;
 function newsOk(x, topic) {
   const maxAge = (topic === "pi" ? 21 : 10) * 86400000;
   if (!x.date || Date.now() - x.date > maxAge) return false;
   if (NOT_CRYPTO.test(x.title)) return false;
+  if (PRICE_PAGE.test(x.title.trim())) return false;      // "Pi Network Price (PI)" = a price page, not news
   if (topic === "pi" && !IS_PI.test(x.title)) return false;
   return true;
 }
@@ -390,7 +392,7 @@ async function news(ctx, lang, topic, debug) {
   if (!BN[lang]) lang = "en";
   topic = topic === "pi" ? "pi" : "all";
   const cache = caches.default;
-  const key = new Request(`https://cache.local/news-v6-${lang}-${topic}`);
+  const key = new Request(`https://cache.local/news-v7-${lang}-${topic}`);
   if (!debug) { const hit = await cache.match(key); if (hit) return hit; }
   const diag = [];
   const dedupe = (arr) => {
