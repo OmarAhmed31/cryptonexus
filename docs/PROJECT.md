@@ -65,3 +65,4 @@ Status: ✅ done · 🟡 proposed (waiting for Omar) · ❌ rejected. Never re-p
 | 22 | 📊 Weekly whale report: every big move stored in the DO `moves` table (cron every 30 min) → `/api/weekly` (last 7 days vs the 7 before, top 5, exchange balance change) + share image | ✅ |
 | 23 | "Profit after fees" next to the exchange price gap — Omar: not needed | ❌ |
 | 24 | 🛡️ Check before you send: paste a G/M address → checksum check (typos), Mainnet existence, known exchange (shared G needs Memo / personal M address), service with many muxed IDs, scam signs (new + many senders + drains fast) from on-chain history | ✅ |
+| 25 | Layout: Home = glance (price hero, today in brief, 4 quick tiles, wallet, whales, exchanges, news); new Tools tab (check address, calendar, converter); Market split into Pi price / Whales / Coins; settings behind header gear; line icons instead of emoji in the nav | ✅ |
