@@ -741,6 +741,44 @@ async function livePrice() {
   return json({ ok: false }, 502);
 }
 
+
+// ---------- ⚡ Live Pi price on every exchange, read from each exchange's own public API ----------
+// (CoinGecko's ticker list lags by minutes to hours, so it showed old, lower prices next to the live main price)
+const EX_FEEDS = {
+  OKX: async () => { const x = (await gj("https://www.okx.com/api/v5/market/ticker?instId=PI-USDT")).data[0];
+    return { price: +x.last, vol: +x.volCcy24h, ts: +x.ts }; },
+  Gate: async () => { const x = (await gj("https://api.gateio.ws/api/v4/spot/tickers?currency_pair=PI_USDT"))[0];
+    return { price: +x.last, vol: +x.quote_volume }; },
+  Bitget: async () => { const x = (await gj("https://api.bitget.com/api/v2/spot/market/tickers?symbol=PIUSDT")).data[0];
+    return { price: +x.lastPr, vol: +x.usdtVolume, ts: +x.ts }; },
+  MEXC: async () => { const x = await gj("https://api.mexc.com/api/v3/ticker/24hr?symbol=PIUSDT");
+    return { price: +x.lastPrice, vol: +x.quoteVolume, ts: +x.closeTime }; },
+  HTX: async () => { const x = (await gj("https://api.huobi.pro/market/detail/merged?symbol=piusdt")).tick;
+    return { price: +x.close, vol: +x.vol }; },
+  LBank: async () => { const x = (await gj("https://api.lbkex.com/v2/ticker.do?symbol=pi_usdt")).data[0];
+    return { price: +x.ticker.latest, vol: +x.ticker.turnover, ts: +x.timestamp }; },
+  "XT.COM": async () => { const x = (await gj("https://sapi.xt.com/v4/public/ticker/24h?symbol=pi_usdt")).result[0];
+    return { price: +x.c, vol: +x.v, ts: +x.t }; },
+  DigiFinex: async () => { const x = (await gj("https://openapi.digifinex.com/v3/ticker?symbol=pi_usdt")).ticker[0];
+    return { price: +x.last, vol: +x.base_vol * +x.last }; },
+};
+async function gj(u) { const r = await fetch(u, { signal: AbortSignal.timeout(4000), headers: { "user-agent": "CryptoNexus/1.0" } }); if (!r.ok) throw new Error(r.status); return r.json(); }
+async function liveTickers(url) {
+  const cache = caches.default, key = new Request("https://cache.local/tickers-v1");
+  if (!url.searchParams.get("diag")) { const hit = await cache.match(key); if (hit) return hit; }
+  const names = Object.keys(EX_FEEDS), diag = {};
+  const got = await Promise.all(names.map(async (n) => {
+    try { const r = await EX_FEEDS[n](); if (r.price > 0) return { name: n, price: r.price, vol: r.vol > 0 ? r.vol : null }; diag[n] = "no price"; }
+    catch (e) { diag[n] = String(e.message || e); }
+    return null;
+  }));
+  const list = got.filter(Boolean).sort((a, b) => (b.vol || 0) - (a.vol || 0));
+  const res = json({ ok: list.length > 0, at: Date.now(), list, ...(url.searchParams.get("diag") ? { diag } : {}) });
+  res.headers.set("cache-control", "public, max-age=15");
+  if (list.length && !url.searchParams.get("diag")) await cache.put(key, res.clone());
+  return res;
+}
+
 async function snapshotCex(env) {
   const b = await cexBalances();
   if (b.ok) await store(env).addSnap(b.total, b.per);
@@ -866,6 +904,7 @@ export default {
       if (url.pathname === "/api/wallet") return await walletInfo(url);
       if (url.pathname === "/api/check") return await checkAddr(url);
       if (url.pathname === "/api/price") return await livePrice();
+      if (url.pathname === "/api/tickers") return await liveTickers(url);
       if (url.pathname === "/api/newsdiag") return await newsDiag();
       if (url.pathname === "/api/news") return await news(ctx, url.searchParams.get("lang") || "ar", url.searchParams.get("topic"), url.searchParams.has("debug"));
       if (url.pathname === "/api/leaderboard") {
