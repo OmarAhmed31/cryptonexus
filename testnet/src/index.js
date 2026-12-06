@@ -706,6 +706,41 @@ async function checkAddr(url) {
   return res;
 }
 
+
+// ---------- ⚡ Live Pi price straight from the exchanges (CoinGecko lags a few minutes) ----------
+async function livePrice() {
+  const cache = caches.default, key = new Request("https://cache.local/live-v1");
+  const hit = await cache.match(key); if (hit) return hit;
+  const tries = [
+    async () => {
+      const d = await (await fetch("https://www.okx.com/api/v5/market/ticker?instId=PI-USDT", { signal: AbortSignal.timeout(4000) })).json();
+      const x = d.data && d.data[0]; const last = parseFloat(x.last), open = parseFloat(x.open24h);
+      return { ex: "OKX", last, chg: open > 0 ? (last / open - 1) * 100 : null, ts: Number(x.ts) || Date.now() };
+    },
+    async () => {
+      const d = await (await fetch("https://api.gateio.ws/api/v4/spot/tickers?currency_pair=PI_USDT", { signal: AbortSignal.timeout(4000) })).json();
+      const x = d[0]; return { ex: "Gate", last: parseFloat(x.last), chg: parseFloat(x.change_percentage), ts: Date.now() };
+    },
+    async () => {
+      const d = await (await fetch("https://api.bitget.com/api/v2/spot/market/tickers?symbol=PIUSDT", { signal: AbortSignal.timeout(4000) })).json();
+      const x = d.data[0]; const last = parseFloat(x.lastPr), open = parseFloat(x.open);
+      return { ex: "Bitget", last, chg: open > 0 ? (last / open - 1) * 100 : null, ts: Number(x.ts) || Date.now() };
+    },
+  ];
+  for (const f of tries) {
+    try {
+      const r = await f();
+      if (r.last > 0) {
+        const res = json({ ok: true, ...r, at: Date.now() });
+        res.headers.set("cache-control", "public, max-age=5");
+        await cache.put(key, res.clone());
+        return res;
+      }
+    } catch (e) { /* next exchange */ }
+  }
+  return json({ ok: false }, 502);
+}
+
 async function snapshotCex(env) {
   const b = await cexBalances();
   if (b.ok) await store(env).addSnap(b.total, b.per);
@@ -830,6 +865,7 @@ export default {
       if (url.pathname === "/api/weekly") return await weekly(env);
       if (url.pathname === "/api/wallet") return await walletInfo(url);
       if (url.pathname === "/api/check") return await checkAddr(url);
+      if (url.pathname === "/api/price") return await livePrice();
       if (url.pathname === "/api/newsdiag") return await newsDiag();
       if (url.pathname === "/api/news") return await news(ctx, url.searchParams.get("lang") || "ar", url.searchParams.get("topic"), url.searchParams.has("debug"));
       if (url.pathname === "/api/leaderboard") {
