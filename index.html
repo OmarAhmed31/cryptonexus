@@ -1322,19 +1322,32 @@ function renderNews(){
 // ===== Pi on exchanges =====
 let exList = null;
 async function loadExchanges(){
-  let d;
-  try{ d = await (await fetch(`${API}/coins/pi-network/tickers?depth=false&order=volume_desc`)).json(); }
-  catch(e){ if(!exList){ exList = false; renderExchanges(); renderHomeEx(); } return; }
+  // live prices read from each exchange's own API (fresh); CoinGecko only fills exchanges we can't read, and only if it traded in the last 10 min
+  const [lr, cr] = await Promise.allSettled([
+    fetch(BACKEND + "/api/tickers").then(r => r.json()),
+    fetch(`${API}/coins/pi-network/tickers?depth=false&order=volume_desc`).then(r => r.json()),
+  ]);
+  const liveL = lr.status === "fulfilled" && lr.value.ok ? lr.value.list : [];
+  const cg = cr.status === "fulfilled" ? (cr.value.tickers || []) : [];
+  if(!liveL.length && !cg.length){ if(!exList){ exList = false; renderExchanges(); renderHomeEx(); } return; }
   const seen = new Set(), list = [];
-  for(const x of d.tickers || []){
-    if(!["USDT","USD","USDC"].includes(x.target) || x.is_stale || x.is_anomaly || seen.has(x.market.name)) continue;
-    if(x.last_traded_at && Date.now() - Date.parse(x.last_traded_at) > 3600000) continue; // old last trade = old price
-    seen.add(x.market.name);
-    list.push({name: x.market.name, pair: x.base + "/" + x.target, price: x.converted_last.usd, vol: x.converted_volume.usd});
-    if(list.length >= 8) break;
+  for(const x of liveL){ seen.add(x.name.toLowerCase()); list.push({name: x.name, pair: "PI/USDT", price: x.price, vol: x.vol, live: true}); }
+  // with enough live prices, a CoinGecko price far from them is an old price -> leave it out
+  const lp = liveL.map(x => x.price).sort((a, b) => a - b), mid = lp.length >= 3 ? lp[Math.floor(lp.length / 2)] : null;
+  const cgVol = {};
+  for(const x of cg){
+    if(!["USDT","USD","USDC"].includes(x.target) || x.is_stale || x.is_anomaly) continue;
+    const k = x.market.name.toLowerCase(); if(!(k in cgVol)) cgVol[k] = x.converted_volume.usd;
+    if(seen.has(k)) continue;
+    if(!x.last_traded_at || Date.now() - Date.parse(x.last_traded_at) > 600000) continue;   // older than 10 min = old price
+    if(mid && Math.abs(x.converted_last.usd / mid - 1) > 0.015) continue;
+    seen.add(k);
+    list.push({name: x.market.name, pair: x.base + "/" + x.target, price: x.converted_last.usd, vol: x.converted_volume.usd, live: false});
   }
-  exList = list;
-  if(list.length) cache.set("ex", list);
+  for(const x of list) if(!(x.vol > 0) && cgVol[x.name.toLowerCase()]) x.vol = cgVol[x.name.toLowerCase()];
+  list.sort((a, b) => (b.vol || 0) - (a.vol || 0));
+  exList = list.slice(0, 8);
+  if(exList.length) cache.set("ex", exList);
   renderExchanges();
   renderHomeEx();
 }
@@ -1342,7 +1355,7 @@ const pxD = p => p < 0.1 ? 5 : 4;   // enough decimals to tell close prices apar
 const fmtPx = p => p == null ? "-" : Number(p).toLocaleString("en-US", {minimumFractionDigits: pxD(p), maximumFractionDigits: pxD(p)}); // fixed decimals: 0.04710 stays 0.04710
 // Highest/lowest only among exchanges with real trading (≥5% of the top volume): thin markets give unreliable prices
 function exLiquid(list){ const top = Math.max(...list.map(x => x.vol || 0)); return list.filter(x => (x.vol || 0) >= top * 0.05); }
-function exHiLo(list){ const l = exLiquid(list); return [l.reduce((a, b) => b.price > a.price ? b : a), l.reduce((a, b) => b.price < a.price ? b : a)]; }
+function exHiLo(list){ const lv = list.filter(x => x.live), l = exLiquid(lv.length >= 2 ? lv : list); return [l.reduce((a, b) => b.price > a.price ? b : a), l.reduce((a, b) => b.price < a.price ? b : a)]; }
 function renderExchanges(){
   const list = exList, el = document.getElementById("exchanges");
   if(list === false){ el.innerHTML = errBox("loadExchanges()"); document.getElementById("spread").innerHTML = ""; return; }

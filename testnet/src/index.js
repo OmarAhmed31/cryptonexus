@@ -753,14 +753,12 @@ const EX_FEEDS = {
     return { price: +x.lastPr, vol: +x.usdtVolume, ts: +x.ts }; },
   MEXC: async () => { const x = await gj("https://api.mexc.com/api/v3/ticker/24hr?symbol=PIUSDT");
     return { price: +x.lastPrice, vol: +x.quoteVolume, ts: +x.closeTime }; },
-  HTX: async () => { const x = (await gj("https://api.huobi.pro/market/detail/merged?symbol=piusdt")).tick;
-    return { price: +x.close, vol: +x.vol }; },
   LBank: async () => { const x = (await gj("https://api.lbkex.com/v2/ticker.do?symbol=pi_usdt")).data[0];
     return { price: +x.ticker.latest, vol: +x.ticker.turnover, ts: +x.timestamp }; },
   "XT.COM": async () => { const x = (await gj("https://sapi.xt.com/v4/public/ticker/24h?symbol=pi_usdt")).result[0];
     return { price: +x.c, vol: +x.v, ts: +x.t }; },
   DigiFinex: async () => { const x = (await gj("https://openapi.digifinex.com/v3/ticker?symbol=pi_usdt")).ticker[0];
-    return { price: +x.last, vol: +x.base_vol * +x.last }; },
+    return { price: +x.last, vol: +x.base_vol }; },   // base_vol is already in USDT
 };
 async function gj(u) { const r = await fetch(u, { signal: AbortSignal.timeout(4000), headers: { "user-agent": "CryptoNexus/1.0" } }); if (!r.ok) throw new Error(r.status); return r.json(); }
 async function liveTickers(url) {
