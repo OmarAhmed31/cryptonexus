@@ -1,12 +1,12 @@
 {
- "updated": "2026-12-05",
+ "updated": "2026-12-06",
  "note": "Edit this file to add/remove events. date = ISO day (UTC). approx = shown as a period, not a day. Every event needs a source URL.",
  "events": [
   {
    "date": "2026-12-19",
    "type": "deadline",
    "title": {
-    "ar": "آخر ميعاد لاستلام دومينات .pi للفايزين في المزاد",
+    "ar": "آخر ميعاد لاستلام دومينات ‎.pi للفايزين في المزاد",
     "en": ".pi domain claim deadline for auction winners",
     "vi": "Hạn chót nhận tên miền .pi cho người thắng đấu giá",
     "id": "Batas klaim domain .pi bagi pemenang lelang",
@@ -15,7 +15,7 @@
     "zh": ".pi 域名拍卖得主认领截止",
     "hi": ".pi डोमेन नीलामी विजेताओं के लिए क्लेम की आख़िरी तारीख़"
    },
-   "src": "https://minepi.com/blog/pi-domains-auction-concludes/"
+   "src": "https://x.com/openmainnet/status/2003412503485612431"
   },
   {
    "date": "2026-12-31",
