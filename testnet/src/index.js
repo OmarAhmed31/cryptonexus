@@ -54,6 +54,7 @@ export class Stats extends DurableObject {
   labScore(ts, out) { this.sql.exec(`UPDATE lab_preds SET out=? WHERE ts=?`, out, ts); return true; }
   labList(limit) { return this.sql.exec(`SELECT ts, p, price, ver, out FROM lab_preds ORDER BY ts DESC LIMIT ?`, limit).toArray(); }
   labAll() { return this.sql.exec(`SELECT ts, p, out FROM lab_preds WHERE out IS NOT NULL ORDER BY ts`).toArray(); }
+  labCount() { return this.sql.exec(`SELECT COUNT(*) AS n, SUM(out IS NOT NULL) AS scored, MAX(ts) AS last FROM lab_preds`).toArray()[0]; }
   labUsers() { return this.sql.exec(`SELECT username, added_by, ts FROM lab_users ORDER BY ts`).toArray(); }
   labUserSet(username, by, add) {
     if (add) this.sql.exec(`INSERT OR REPLACE INTO lab_users(username, added_by, ts) VALUES(?,?,?)`, username, by, Date.now());
@@ -994,6 +995,8 @@ export default {
       if (url.pathname === "/api/track" && request.method === "POST") return await track(env, request);
       if (url.pathname === "/api/admin" && request.method === "POST") return await admin(env, request);
       if (url.pathname === "/api/lab" && request.method === "POST") return await lab(env, request);
+      // public heartbeat for monitoring only: counts and time, never the predictions themselves
+      if (url.pathname === "/api/labstatus") { const c = await store(env).labCount(); return json({ ok: true, n: c.n || 0, scored: c.scored || 0, last: c.last || null, model: LAB_MODEL.version }); }
       if (url.pathname === "/api/img" && request.method === "POST") return await imgUpload(env, request, url.origin);
       if (url.pathname.startsWith("/api/img/")) return await imgGet(env, url.pathname.slice(9).replace(/[^a-z0-9]/g, ""));
       if (url.pathname === "/api/ics") return icsFile(url);
