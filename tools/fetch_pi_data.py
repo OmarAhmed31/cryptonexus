@@ -22,7 +22,7 @@ def gate(pair, start):
 
 def okx(inst):
     rows, after = {}, None
-    for _ in range(200):
+    for _ in range(400):
         u = f"https://www.okx.com/api/v5/market/history-candles?instId={inst}&bar=1H&limit=100" + (f"&after={after}" if after else "")
         d = get(u).get("data", [])
         if not d: break
@@ -54,7 +54,7 @@ def save(name, rows):
 
 START = 1740000000  # 2025-02-19, just before Pi listed (2025-02-20)
 for name, fn in [("pi_1h_mexc.csv", lambda: mexc("PIUSDT", START)), ("btc_1h_mexc.csv", lambda: mexc("BTCUSDT", START)),
-                 ("pi_1h_okx.csv", lambda: okx("PI-USDT")), ("pi_1h_gate.csv", lambda: gate("PI_USDT", START)),
+                 ("pi_1h_okx.csv", lambda: okx("PI-USDT")), ("btc_1h_okx.csv", lambda: okx("BTC-USDT")), ("pi_1h_gate.csv", lambda: gate("PI_USDT", START)),
                  ("btc_1h_gate.csv", lambda: gate("BTC_USDT", START))]:
     try:
         save(name, fn())
