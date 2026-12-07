@@ -729,6 +729,60 @@ async function checkAddr(url) {
 }
 
 
+// ---------- 📦 Where is my transfer? (tx hash or sender address → what the Pi Mainnet says; nothing stored) ----------
+const HASH_RE = /^[0-9a-f]{64}$/;
+function payRow(op, txMemo) {
+  // payment / create_account operation → one transfer line; memo comes from the transaction, muxed id from the M address
+  const pay = op.type === "payment" && op.asset_type === "native", cre = op.type === "create_account";
+  if (!pay && !cre) return null;
+  const from = pay ? op.from : op.funder, to = pay ? op.to : op.account, amt = parseFloat(pay ? op.amount : op.starting_balance) || 0;
+  return { t: Date.parse(op.created_at), from, to, amt, fromEx: CEX_OF[from] || null, toEx: CEX_OF[to] || null,
+           mux: !!op.to_muxed_id, memo: txMemo || null, hash: op.transaction_hash };
+}
+function txMemo(tx) { return tx && tx.memo_type && tx.memo_type !== "none" && tx.memo != null ? String(tx.memo).slice(0, 64) : null; }
+async function trackTx(url) {
+  const q = (url.searchParams.get("q") || "").replace(/\s/g, "");
+  const cache = caches.default;
+  if (HASH_RE.test(q.toLowerCase())) {
+    const h = q.toLowerCase(), key = new Request(`https://cache.local/tx-v1-${h}`);
+    const hit = await cache.match(key); if (hit) return hit;
+    const tr = await fetch(`${PI_MAIN}/transactions/${h}`, { signal: AbortSignal.timeout(7000) });
+    if (tr.status === 404) return json({ ok: true, kind: "tx", found: false });     // not cached: it may appear in a few seconds
+    if (!tr.ok) return json({ ok: false, error: "chain_unavailable" }, 502);
+    const tx = await tr.json(), memo = txMemo(tx);
+    let pays = [], other = 0;
+    if (tx.successful) {
+      const or = await fetch(`${PI_MAIN}/transactions/${h}/operations?limit=20`, { signal: AbortSignal.timeout(7000) });
+      const ops = or.ok ? ((await or.json())._embedded?.records || []) : [];
+      for (const op of ops) { const r = payRow(op, memo); if (r) pays.push(r); else other++; }
+    }
+    const res = json({ ok: true, kind: "tx", found: true, success: !!tx.successful, t: Date.parse(tx.created_at),
+                       memo, pays: pays.slice(0, 5), more: Math.max(0, pays.length - 5), other });
+    res.headers.set("cache-control", "public, max-age=86400");                       // a recorded transaction never changes
+    await cache.put(key, res.clone());
+    return res;
+  }
+  const p = parseAddr(q.toUpperCase());
+  if (!p) return json({ ok: true, kind: "bad" });
+  const base = p.base, key = new Request(`https://cache.local/txa-v1-${base}`);
+  const hit = await cache.match(key); if (hit) return hit;
+  const r = await fetch(`${PI_MAIN}/accounts/${base}/payments?order=desc&limit=15&join=transactions`, { signal: AbortSignal.timeout(7000) });
+  if (r.status === 404) return json({ ok: true, kind: "addr", found: false });
+  if (!r.ok) return json({ ok: false, error: "chain_unavailable" }, 502);
+  const recs = (await r.json())._embedded?.records || [];
+  const pays = [];
+  for (const op of recs) {
+    const row = payRow(op, txMemo(op.transaction));
+    if (!row || (row.from !== base && row.to !== base)) continue;
+    row.dir = row.from === base ? "out" : "in";
+    pays.push(row); if (pays.length >= 5) break;
+  }
+  const res = json({ ok: true, kind: "addr", found: recs.length > 0, pays });   // every funded account has at least its create_account
+  res.headers.set("cache-control", "public, max-age=60");
+  await cache.put(key, res.clone());
+  return res;
+}
+
 // ---------- ⚡ Live Pi price straight from the exchanges (CoinGecko lags a few minutes) ----------
 async function livePrice() {
   const cache = caches.default, key = new Request("https://cache.local/live-v1");
@@ -1008,6 +1062,7 @@ export default {
       if (url.pathname === "/api/weekly") return await weekly(env);
       if (url.pathname === "/api/wallet") return await walletInfo(url);
       if (url.pathname === "/api/check") return await checkAddr(url);
+      if (url.pathname === "/api/tx") return await trackTx(url);
       if (url.pathname === "/api/price") return await livePrice();
       if (url.pathname === "/api/tickers") return await liveTickers(url);
       if (url.pathname === "/api/newsdiag") return await newsDiag();
