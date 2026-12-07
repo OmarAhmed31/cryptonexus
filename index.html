@@ -754,8 +754,8 @@ async function loadHomeChart(){
 }
 function renderHomeChart(){
   if(!homeVals || homeVals.length < 2) return;
-  const c = (homeVals[homeVals.length - 1] - homeVals[0]) / homeVals[0];
-  drawLine("homeChart", homeVals, c >= 0 ? "#3cc488" : "#ef6b73");
+  const hv = withLive(homeVals), c = (hv[hv.length - 1] - hv[0]) / hv[0];
+  drawLine("homeChart", hv, c >= 0 ? "#3cc488" : "#ef6b73");
 }
 function renderHomeWallet(){
   const el = document.getElementById("homeWallet"), a = getAmt();
@@ -892,6 +892,7 @@ async function loadLive(){
     if(!pi.fx) return;
     applyLive(); cache.set("pi_" + CURC, pi);
     renderPi(); convert(); renderWallet(); renderHomeWallet(); renderSummary();
+    renderHomeChart(); if(document.getElementById("p-market").classList.contains("on")) renderChart();
   }catch(e){}
 }
 async function refreshNow(){
@@ -962,8 +963,10 @@ async function loadChart(){
     renderChart();
   }catch(e){ document.getElementById("chart").innerHTML = errBox("loadChart()"); }
 }
+// The chart (CoinGecko) lags by minutes; end it at the live exchange price so change/high/low agree with the price shown above
+function withLive(vals){ return vals && vals.length > 1 && live && Date.now() - live.at < 60000 ? [...vals, live.last] : vals; }
 function renderChart(){
-  const vals = chartVals;
+  const vals = withLive(chartVals);
   if(vals === null){ document.getElementById("chart").innerHTML = skel(3); return; }
   if(vals.length < 2){ document.getElementById("chart").innerHTML = `<div class="mut">${t("noData")}</div>`; return; }
   const c = (vals[vals.length - 1] - vals[0]) / vals[0] * 100;
