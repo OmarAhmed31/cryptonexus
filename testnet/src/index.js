@@ -5,6 +5,7 @@
 //   PI_API_KEY  -> API key of the Testnet app
 //   WALLET_SEED -> secret seed (starts with S) of the Testnet app wallet
 import { DurableObject } from "cloudflare:workers";
+import LAB_MODEL from "./model4h.json";
 import {
   Keypair, TransactionBuilder, Operation, Asset, Memo, Account,
 } from "@stellar/stellar-base";
@@ -40,6 +41,24 @@ export class Stats extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS cexsnap(ts INTEGER PRIMARY KEY, total REAL, data TEXT)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS imgs(id TEXT PRIMARY KEY, data BLOB, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS moves(hash TEXT, dir TEXT, t INTEGER, amt REAL, ex TEXT, kind TEXT, PRIMARY KEY(hash, dir))`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS lab_preds(ts INTEGER PRIMARY KEY, p REAL, price REAL, ver TEXT, out REAL)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS lab_users(username TEXT PRIMARY KEY, added_by TEXT, ts INTEGER)`);
+  }
+
+  // 🔮 lab: every hourly prediction is stored, then scored when its 4 hours have passed
+  labAdd(ts, p, price, ver) {
+    this.sql.exec(`INSERT OR IGNORE INTO lab_preds(ts, p, price, ver, out) VALUES(?,?,?,?,NULL)`, ts, p, price, ver);
+    return true;
+  }
+  labOpen() { return this.sql.exec(`SELECT ts, price FROM lab_preds WHERE out IS NULL ORDER BY ts`).toArray(); }
+  labScore(ts, out) { this.sql.exec(`UPDATE lab_preds SET out=? WHERE ts=?`, out, ts); return true; }
+  labList(limit) { return this.sql.exec(`SELECT ts, p, price, ver, out FROM lab_preds ORDER BY ts DESC LIMIT ?`, limit).toArray(); }
+  labAll() { return this.sql.exec(`SELECT ts, p, out FROM lab_preds WHERE out IS NOT NULL ORDER BY ts`).toArray(); }
+  labUsers() { return this.sql.exec(`SELECT username, added_by, ts FROM lab_users ORDER BY ts`).toArray(); }
+  labUserSet(username, by, add) {
+    if (add) this.sql.exec(`INSERT OR REPLACE INTO lab_users(username, added_by, ts) VALUES(?,?,?)`, username, by, Date.now());
+    else this.sql.exec(`DELETE FROM lab_users WHERE username=?`, username);
+    return true;
   }
 
   // every big whale move seen (kept 60 days) -> weekly report
@@ -779,6 +798,87 @@ async function liveTickers(url) {
   return res;
 }
 
+// ---------- 🔮 Lab: Pi 4h direction model (logistic regression trained offline, features computed here exactly like training) ----------
+function labFeatures(pi, btc) {
+  // pi, btc: arrays of {ts (sec), o, h, l, c, vq} sorted by ts, hourly. Returns features for the LAST closed candle of pi.
+  const n = pi.length, bmap = new Map(btc.map((x) => [x.ts, x.c]));
+  const lc = pi.map((x) => Math.log(x.c));
+  let last = null; const bc = pi.map((x) => { const v = bmap.get(x.ts); if (v) last = v; return last != null ? Math.log(last) : NaN; });
+  const i = n - 1, f = {};
+  for (const h of [1, 4, 12, 24, 72, 168]) { f["r" + h] = lc[i] - lc[i - h]; f["b" + h] = bc[i] - bc[i - h]; }
+  const std = (arr, end, w) => { let s = 0, s2 = 0; for (let k = end - w + 1; k <= end; k++) { s += arr[k]; s2 += arr[k] * arr[k]; } const m = s / w; return Math.sqrt(Math.max(0, (s2 - w * m * m) / (w - 1))); };
+  const r1 = lc.map((v, k) => (k ? v - lc[k - 1] : NaN)), br1 = bc.map((v, k) => (k ? v - bc[k - 1] : NaN));
+  f.vol24 = std(r1, i, 24); f.vol168 = std(r1, i, 168); f.volr = f.vol24 / f.vol168; f.bvol24 = std(br1, i, 24);
+  const meanC = (w) => { let s = 0; for (let k = i - w + 1; k <= i; k++) s += pi[k].c; return s / w; };
+  for (const w of [24, 168, 720]) f["ma" + w] = lc[i] - Math.log(meanC(w));
+  const rsi = (w) => { let up = null, dn = null; const a = 1 / w;
+    for (let k = 1; k <= i; k++) { const d = pi[k].c - pi[k - 1].c, u = Math.max(d, 0), dd = Math.max(-d, 0);
+      if (up === null) { up = u; dn = dd; } else { up = a * u + (1 - a) * up; dn = a * dd + (1 - a) * dn; } }
+    return 100 - 100 / (1 + up / dn); };
+  f.rsi14 = rsi(14); f.rsi4h = rsi(56);
+  const q = pi.map((x) => Math.log1p(x.vq));
+  const meanQ = (end, w) => { let s = 0; for (let k = end - w + 1; k <= end; k++) s += q[k]; return s / w; };
+  f.vz = (meanQ(i, 24) - meanQ(i, 720)) / std(q, i, 720);
+  let mx = -Infinity, mn = Infinity; for (let k = i - 719; k <= i; k++) { mx = Math.max(mx, pi[k].c); mn = Math.min(mn, pi[k].c); }
+  f.dd30 = lc[i] - Math.log(mx); f.up30 = lc[i] - Math.log(mn);
+  let hh = -Infinity, ll = Infinity; for (let k = i - 167; k <= i; k++) { hh = Math.max(hh, pi[k].h); ll = Math.min(ll, pi[k].l); }
+  f.pos7 = (pi[i].c - ll) / (hh - ll);
+  f.rel24 = f.r24 - f.b24; f.rel168 = f.r168 - f.b168;
+  const d = new Date(pi[i].ts * 1000), hr = d.getUTCHours(), dw = (d.getUTCDay() + 6) % 7;   // Monday = 0 like pandas
+  f.hs = Math.sin(2 * Math.PI * hr / 24); f.hc = Math.cos(2 * Math.PI * hr / 24); f.dws = Math.sin(2 * Math.PI * dw / 7); f.dwc = Math.cos(2 * Math.PI * dw / 7);
+  return f;
+}
+function labPredict(model, f) {
+  let z = model.intercept;
+  model.features.forEach((k, j) => { z += model.coef[j] * ((f[k] - model.mean[j]) / model.scale[j]); });
+  return 1 / (1 + Math.exp(-z));
+}
+
+async function gateCandles(pair) {
+  const d = await gj(`https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${pair}&interval=1h&limit=1000`);
+  // [ts, quote_vol, close, high, low, open, base_vol, closed] -> keep closed candles only
+  return d.filter((k) => String(k[7]) === "true").map((k) => ({ ts: +k[0], o: +k[5], h: +k[3], l: +k[4], c: +k[2], vq: +k[1] }));
+}
+// hourly (from the cron): predict the next 4 h from the last closed candle, and score predictions whose 4 h have passed
+async function labTick(env) {
+  const [pi, btc] = await Promise.all([gateCandles("PI_USDT"), gateCandles("BTC_USDT")]);
+  if (pi.length < 900) return { ok: false, error: "not enough candles" };
+  const db = store(env), last = pi[pi.length - 1];
+  const p = labPredict(LAB_MODEL, labFeatures(pi, btc));
+  if (Number.isFinite(p)) await db.labAdd(last.ts, p, last.c, LAB_MODEL.version);
+  const byTs = new Map(pi.map((x) => [x.ts, x.c])), H = LAB_MODEL.horizon * 3600;
+  for (const o of await db.labOpen()) {
+    const later = byTs.get(o.ts + H);
+    if (later) await db.labScore(o.ts, Math.log(later / o.price));
+  }
+  return { ok: true, ts: last.ts, p };
+}
+const LAB_OWNER = "oahmed11";
+function labStats(rows) {
+  const s = (rs) => { if (!rs.length) return null; const up = rs.filter((r) => r.out > 0).length / rs.length;
+    return { n: rs.length, acc: rs.filter((r) => (r.p > 0.5) === (r.out > 0)).length / rs.length, base: Math.max(up, 1 - up), upAll: up }; };
+  const hi = rows.filter((r) => r.p >= LAB_MODEL.q80), lo = rows.filter((r) => r.p <= LAB_MODEL.q20);
+  return { all: s(rows), hi: hi.length ? { n: hi.length, up: hi.filter((r) => r.out > 0).length / hi.length } : null,
+           lo: lo.length ? { n: lo.length, up: lo.filter((r) => r.out > 0).length / lo.length } : null };
+}
+async function lab(env, request) {
+  const body = await request.json().catch(() => ({}));
+  let user; try { user = await getUser(body.accessToken); } catch (e) { return json({ ok: false, error: "login" }, 401); }
+  const db = store(env), uname = user.username, owner = uname === LAB_OWNER;
+  const users = await db.labUsers();
+  if (!owner && !users.some((u) => u.username === uname)) return json({ ok: false, error: "denied" }, 403);
+  if (owner && body.action && body.username) {
+    const u = String(body.username).trim().replace(/^@/, "").slice(0, 40);
+    if (u && u !== LAB_OWNER) await db.labUserSet(u, uname, body.action === "add");
+  }
+  let list = await db.labList(48);
+  if (!list.length || Date.now() / 1000 - list[0].ts > 3 * 3600) { try { await labTick(env); list = await db.labList(48); } catch (e) {} }
+  const m = LAB_MODEL;
+  return json({ ok: true, user: uname, owner, users: owner ? await db.labUsers() : undefined,
+    model: { version: m.version, horizon: m.horizon, q20: m.q20, q80: m.q80, trainedTo: m.trainedTo, nTrain: m.nTrain, backtest: m.backtest },
+    now: list[0] || null, recent: list, live: labStats(await db.labAll()) });
+}
+
 async function snapshotCex(env) {
   const b = await cexBalances();
   if (b.ok) await store(env).addSnap(b.total, b.per);
@@ -884,6 +984,7 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(snapshotCex(env));
     ctx.waitUntil(recordMoves(env));
+    if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() < 30) ctx.waitUntil(labTick(env).catch(() => {}));
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -892,6 +993,7 @@ export default {
       if (url.pathname === "/api/reward" && request.method === "POST") return await reward(env, request);
       if (url.pathname === "/api/track" && request.method === "POST") return await track(env, request);
       if (url.pathname === "/api/admin" && request.method === "POST") return await admin(env, request);
+      if (url.pathname === "/api/lab" && request.method === "POST") return await lab(env, request);
       if (url.pathname === "/api/img" && request.method === "POST") return await imgUpload(env, request, url.origin);
       if (url.pathname.startsWith("/api/img/")) return await imgGet(env, url.pathname.slice(9).replace(/[^a-z0-9]/g, ""));
       if (url.pathname === "/api/ics") return icsFile(url);
