@@ -8,8 +8,9 @@ def get(url):
         return json.loads(r.read().decode())
 
 def gate(pair, start):
-    rows, t = {}, start
+    rows = {}
     now = int(time.time())
+    t = max(start, now - 9990 * 3600)   # Gate keeps the last 10000 points only
     while t < now:
         end = min(t + 999 * 3600, now)
         d = get(f"https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair={pair}&interval=1h&from={t}&to={end}")
@@ -32,6 +33,19 @@ def okx(inst):
         time.sleep(0.15)
     return [rows[k] for k in sorted(rows)]
 
+def mexc(sym, start):
+    rows, t = {}, start * 1000
+    now = int(time.time()) * 1000
+    while t < now:
+        end = min(t + 999 * 3600 * 1000, now)
+        d = get(f"https://api.mexc.com/api/v3/klines?symbol={sym}&interval=60m&startTime={t}&endTime={end}&limit=1000")
+        for k in d:   # [openTime ms, o, h, l, c, vol, closeTime, quoteVol]
+            ts = int(k[0]) // 1000
+            rows[ts] = (ts, float(k[1]), float(k[2]), float(k[3]), float(k[4]), float(k[5]), float(k[7]))
+        t = end + 3600 * 1000
+        time.sleep(0.2)
+    return [rows[k] for k in sorted(rows)]
+
 def save(name, rows):
     os.makedirs("data", exist_ok=True)
     with open(f"data/{name}", "w", newline="") as f:
@@ -39,9 +53,10 @@ def save(name, rows):
     print(name, len(rows), "rows", rows[0][0] if rows else None, rows[-1][0] if rows else None)
 
 START = 1740000000  # 2025-02-19, just before Pi listed (2025-02-20)
-save("pi_1h_gate.csv", gate("PI_USDT", START))
-save("btc_1h_gate.csv", gate("BTC_USDT", START))
-try:
-    save("pi_1h_okx.csv", okx("PI-USDT"))
-except Exception as e:
-    print("okx failed", e)
+for name, fn in [("pi_1h_mexc.csv", lambda: mexc("PIUSDT", START)), ("btc_1h_mexc.csv", lambda: mexc("BTCUSDT", START)),
+                 ("pi_1h_okx.csv", lambda: okx("PI-USDT")), ("pi_1h_gate.csv", lambda: gate("PI_USDT", START)),
+                 ("btc_1h_gate.csv", lambda: gate("BTC_USDT", START))]:
+    try:
+        save(name, fn())
+    except Exception as e:
+        print(name, "failed:", e)
