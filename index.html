@@ -989,6 +989,31 @@ function admRender(s) {
   h += `<div class="card"><h2>مرات فتح التطبيق</h2><div class="mut" style="margin-bottom:6px">بيتحسب كل اللي فتح، حتى لو مسجلش دخول (رقم بس، من غير أي بيانات عن الشخص). المرة الواحدة = فتحة في جلسة واحدة.${since ? ` بدأ العد ${since}.` : ""}</div>
     <div class="lgrid">${kpi(tot("pi"), "من Pi Browser")}${kpi(tot("web"), "من متصفح عادي")}${kpi((s.openTotals || []).filter(r => r.kind.endsWith("_new")).reduce((t, r) => t + r.n, 0), "أول مرة على الجهاز")}</div>
     ${Object.keys(od).length ? `<table class="ltab" style="margin-top:8px"><tr><th>اليوم</th><th>Pi Browser</th><th>متصفح عادي</th><th>جداد</th></tr>${Object.keys(od).sort().reverse().map(d => `<tr><td dir="ltr" style="text-align:right">${d.slice(5)}</td><td class="n">${od[d].pi}</td><td class="n">${od[d].web}</td><td class="n">${od[d].nw}</td></tr>`).join("")}</table>` : '<div class="mut">لسه مفيش فتحات متسجلة</div>'}</div>`;
+  // usage counters (each = number of sessions that did it)
+  const E = {}; (s.evTotals || []).forEach(r => { const [k, v] = r.name.split(":"); (E[k] = E[k] || {})[v] = r.n; });
+  const rows = (o, lab) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<tr><td>${lab ? (lab[k] || esc(k)) : esc(k)}</td><td class="n">${n}</td></tr>`).join("");
+  const sum = (o) => Object.values(o || {}).reduce((t, n) => t + n, 0);
+  const pctOf = (a, b) => b ? Math.round(a / b * 100) + "%" : "—";
+  if (s.evTotals && s.evTotals.length) {
+    const SRC = {direct: "مباشر (من غير لينك)", pi_browser: "من جوه Pi Browser", facebook: "فيسبوك", telegram: "تليجرام", whatsapp: "واتساب", google: "جوجل"};
+    h += `<div class="card"><h2>الزوار جايين منين</h2><div class="mut" style="margin-bottom:6px">عشان تعرف أنهي إعلان جاب ناس: ضيف في آخر لينك كل إعلان كود باسم مختلف بحروف إنجليزي، مثلاً <bdi dir="ltr"><b>?src=fb1</b></bdi> لجروب و <bdi dir="ltr"><b>?src=tg1</b></bdi> لجروب تاني.</div>
+      <table class="ltab"><tr><th>المصدر</th><th>فتحات</th><th>جداد</th></tr>${Object.entries(E.src || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<tr><td>${SRC[k] || esc(k)}</td><td class="n">${n}</td><td class="n">${(E.srcn || {})[k] || 0}</td></tr>`).join("")}</table></div>`;
+    const R = E.ret || {};
+    h += `<div class="card"><h2>مين بيرجع تاني</h2><div class="lgrid">${kpi(R.new || 0, "زوار جداد")}${kpi(`${R.any || 0} <span class="mut" style="font-size:13px">(${pctOf(R.any || 0, R.new)})</span>`, "رجعوا في يوم تاني")}${kpi(`${R["7"] || 0} <span class="mut" style="font-size:13px">(${pctOf(R["7"] || 0, R.new)})</span>`, "رجعوا بعد أسبوع+")}</div>
+      <div class="mut" style="margin-top:6px">النسبة من الجداد بس (اللي جم بعد ما العد بدأ). الجداد اللي لسه جايين النهارده مكملوش يوم، فالنسبة بتطلع أقل في الأول وبتتظبط مع الوقت.</div></div>`;
+    const TAB = {home: "الرئيسية", market: "السوق", tools: "الأدوات", wallet: "محفظتي", news: "الأخبار", more: "المزيد"};
+    const F = {ckpaste: "فحص عنوان (لزق)", check_typed: "فحص عنوان (كتابة)", trpaste: "تتبع معاملة (لزق)", tx_typed: "تتبع معاملة (كتابة)", tropen: "فتح معاملة", chainpaste: "رصيد العنوان (لزق)", chainset: "رصيد العنوان", chainuse: "رصيد العنوان (استخدم)", chainchange: "تغيير العنوان",
+      convert: "المحوّل", sellcalc: "حاسبة البيع", savewallet: "حفظ المحفظة", editwallet: "تعديل المحفظة", addics: "إضافة فتح للتقويم", togglemine: "إخفاء الأرقام", refreshnow: "تحديث السعر", loadpi: "إعادة تحميل السعر", morenews: "أخبار أكتر", setrange: "مدة الرسم", login: "زرار الدخول",
+      help: "علامة ؟ (شرح)", mseg_pi: "السوق: Pi", mseg_wh: "السوق: الحيتان", mseg_coins: "السوق: العملات", sseg_ck: "الأدوات: فحص", sseg_tr: "الأدوات: تتبع", tab_top: "العملات: الأكبر", tab_gain: "العملات: الأكثر صعود", tab_lose: "العملات: الأكثر هبوط", settopic_all: "أخبار: الكل", settopic_pi: "أخبار: Pi"};
+    h += `<div class="card"><h2>أكتر الحاجات استخدامًا</h2><div class="mut" style="margin-bottom:6px">الرقم = عدد الجلسات اللي استخدمت الحاجة دي (مرة واحدة لكل جلسة).</div>
+      <table class="ltab"><tr><th colspan="2">الصفحات</th></tr>${rows(E.tab, TAB)}<tr><th colspan="2">المميزات</th></tr>${rows(E.f, F)}</table></div>`;
+    const SH = {open_gain: "فتح صورة الربح", open_week: "فتح صورة الأسبوع", wa: "واتساب", tg: "تليجرام", fb: "فيسبوك", save: "حفظ الصورة", copy: "نسخ"};
+    h += `<div class="card"><h2>المشاركات</h2>${E.share ? `<table class="ltab">${rows(E.share, SH)}</table>` : '<div class="mut">لسه محدش شارك</div>'}</div>`;
+    const LG = {ar: "العربي", en: "الإنجليزي", vi: "الفيتنامي", id: "الإندونيسي", ko: "الكوري", zh: "الصيني", es: "الإسباني", fr: "الفرنسي", hi: "الهندي", tr: "التركي", pt: "البرتغالي", ru: "الروسي"};
+    h += `<div class="card"><h2>لغة الزوار</h2><table class="ltab">${Object.entries(E.lang || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<tr><td>${LG[k] || (LANGS[k] && LANGS[k].name) || esc(k)}</td><td class="n">${n}</td><td class="mut">${pctOf(n, sum(E.lang))}</td></tr>`).join("")}</table></div>`;
+    const HR = E.hour || {}, hmax = Math.max(1, ...Object.values(HR));
+    h += `<div class="card"><h2>ساعات الذروة (بتوقيت مصر)</h2>${Array.from({length: 24}, (_, i) => String(i).padStart(2, "0")).map(k => `<div style="display:flex;align-items:center;gap:6px;margin:2px 0"><span class="mut" style="width:42px;direction:ltr;font-size:12px">${k}:00</span><div style="flex:1"><div style="height:8px;border-radius:4px;background:var(--pi);width:${(HR[k] || 0) / hmax * 100}%;min-width:${HR[k] ? 3 : 0}px"></div></div><span class="mut" style="width:28px;font-size:12px;direction:ltr">${HR[k] || ""}</span></div>`).join("")}</div>`;
+  }
   h += `<div class="card"><h2>النشاط اليومي (آخر 14 يوم)</h2>
     <div class="mut" style="margin-bottom:6px"><span style="color:#7b3fe4">■</span> الأساسي &nbsp; <span style="color:var(--pi)">■</span> التجريبي</div>
     ${s.daily.length ? s.daily.map(d => `<div style="display:flex;align-items:center;gap:6px;margin:3px 0"><span class="mut" style="width:44px;direction:ltr;font-size:12px">${d.day.slice(5)}</span>
@@ -1947,9 +1972,60 @@ later(loadWeekly);
 loadChain();
 every(loadWhales, 300000, 900000);
 login(true);
-// count this open (once per browser session): Pi Browser or normal browser, first time on this device or returning — a number only
-try{ if(!sessionStorage.getItem("cn_open")){ sessionStorage.setItem("cn_open", "1"); const fresh = !store.get("cn_seen"); store.set("cn_seen", "1");
-  fetch(BACKEND + "/api/open", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({pi: /PiBrowser/i.test(navigator.userAgent), fresh})}).catch(() => {}); } }catch(e){}
+// ===== anonymous usage counts (numbers only, nothing about the person) =====
+// each event counts at most once per browser session, so numbers mean "sessions that did X"
+const EV_SENT = new Set((() => { try{ return JSON.parse(sessionStorage.getItem("cn_ev") || "[]"); }catch(e){ return []; } })());
+let evQ = [], evT = null;
+function ev(name){
+  name = String(name).toLowerCase().replace(/[^a-z0-9:_.-]/g, "").slice(0, 34);
+  if(!name || EV_SENT.has(name)) return;
+  EV_SENT.add(name); try{ sessionStorage.setItem("cn_ev", JSON.stringify([...EV_SENT])); }catch(e){}
+  evQ.push(name); clearTimeout(evT); evT = setTimeout(evFlush, 1500);
+}
+function evFlush(open){
+  if(!evQ.length && !open) return;
+  const e = evQ.splice(0, 12);
+  fetch(BACKEND + "/api/open", {method: "POST", headers: {"content-type": "application/json"}, keepalive: true, body: JSON.stringify({...(open || {}), e})}).catch(() => {});
+  if(evQ.length) evT = setTimeout(evFlush, 300);
+}
+const cairoDay = (d = new Date()) => new Intl.DateTimeFormat("en-CA", {timeZone: "Africa/Cairo"}).format(d);
+try{ if(!sessionStorage.getItem("cn_open")){
+  sessionStorage.setItem("cn_open", "1");
+  const fresh = !store.get("cn_seen"), pi = /PiBrowser/i.test(navigator.userAgent), today = cairoDay();
+  store.set("cn_seen", "1");
+  // where they came from: ?src=… on our ad links first, then Facebook click ids / the referring site
+  const q = new URLSearchParams(location.search), ref = (() => { try{ return new URL(document.referrer).hostname; }catch(e){ return ""; } })();
+  let src = (q.get("src") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 20);
+  if(!src) src = q.get("fbclid") || /facebook|fb\.com/.test(ref) ? "facebook" : /t\.me|telegram/.test(ref) ? "telegram" : /whatsapp|wa\.me/.test(ref) ? "whatsapp"
+    : /google\./.test(ref) ? "google" : (ref && ref !== location.hostname) ? ref.replace(/^www\./, "").slice(0, 20) : pi ? "pi_browser" : "direct";
+  evQ.push("src:" + src); if(fresh) evQ.push("srcn:" + src);
+  evQ.push("lang:" + LANG);
+  evQ.push("hour:" + new Intl.DateTimeFormat("en-GB", {timeZone: "Africa/Cairo", hour: "2-digit", hourCycle: "h23"}).format(new Date()));
+  // came back? a device joins the count on its first visit after counting started (older devices are left out so the % is honest)
+  if(fresh){ store.set("cn_first", today); store.set("cn_cohort", "1"); evQ.push("ret:new"); }
+  else if(store.get("cn_cohort") === "1"){
+    const days = Math.round((new Date(today) - new Date(store.get("cn_first"))) / 86400000);
+    if(days >= 1 && !store.get("cn_r1")){ store.set("cn_r1", "1"); evQ.push("ret:any"); }
+    if(days >= 7 && !store.get("cn_r7")){ store.set("cn_r7", "1"); evQ.push("ret:7"); }
+  }
+  evQ.forEach(n => EV_SENT.add(n)); try{ sessionStorage.setItem("cn_ev", JSON.stringify([...EV_SENT])); }catch(e){}
+  evFlush({pi, fresh});
+} }catch(e){}
+// what people tap (real taps only, not the app's own calls)
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[onclick]"); if(!el) return;
+  for(const m of el.getAttribute("onclick").matchAll(/([a-zA-Z]+)\(\s*['"]?([a-zA-Z0-9]*)/g)){
+    const [, fn, arg] = m;
+    if(fn === "go"){ if(!["lab", "admin"].includes(arg)) ev("tab:" + arg); }
+    else if(fn === "shareTo") ev("share:" + arg);
+    else if(fn === "openShare") ev("share:open_" + (arg || "gain"));
+    else if(["saveShare", "copyShare"].includes(fn)) ev("share:" + fn.replace("Share", ""));
+    else if(["mseg", "sseg", "tab", "setTopic"].includes(fn)) ev("f:" + fn + "_" + arg);
+    else if(["tip", "closeTip", "closeShare", "welDone", "labUsers", "admUsers", "admCall", "if"].includes(fn)) { if(fn === "tip") ev("f:help"); }
+    else ev("f:" + fn);
+  }
+}, true);
+document.addEventListener("change", (e) => { const m = {amt: "convert", from: "convert", ckIn: "check_typed", trIn: "tx_typed"}[e.target.id]; if(m) ev("f:" + m); }, true);
 later(loadChart);
 loadNews();
 later(loadBoard);
