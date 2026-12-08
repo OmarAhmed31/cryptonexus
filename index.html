@@ -35,7 +35,7 @@
   .row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);gap:10px}
   .row:last-child{border-bottom:0}
   .num{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;font-size:14px}
-  .up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut);font-size:12.5px}
+  .up{color:var(--up)}.dn{color:var(--dn)}.pi-c{color:var(--pi)}.mut{color:var(--mut);font-size:12.5px}
   .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
   .pill.up{background:rgba(60,196,136,.12)}.pill.dn{background:rgba(239,107,115,.12)}
   .conv{display:flex;gap:8px;flex-wrap:wrap}
@@ -281,6 +281,12 @@
   <div id="labApp"></div>
 </section>
 
+<!-- ================= ADMIN (private: shown only when the server says this Pi username is an admin) ================= -->
+<section class="page" id="p-admin">
+  <div class="ptitle">📊 لوحة المدير</div>
+  <div id="admApp"></div>
+</section>
+
 <!-- ================= NEWS ================= -->
 <section class="page" id="p-news">
   <div class="ptitle" data-t="news"></div>
@@ -298,6 +304,10 @@
   <div class="card tap labEntry" style="display:none;border-color:rgba(227,166,63,.45)" onclick="go('lab')">
     <h2><span>🔮 مختبر التوقع</span><span class="link">فتح</span></h2>
     <div class="mut">صفحة خاصة بيك: توقع اتجاه Pi في الـ 4 ساعات الجاية، ودقته المتقاسة، ومين يقدر يدخل.</div>
+  </div>
+  <div class="card tap admEntry" style="display:none;border-color:rgba(123,63,228,.5)" onclick="go('admin')">
+    <h2><span>📊 لوحة المدير</span><span class="link">فتح</span></h2>
+    <div class="mut">عدد المستخدمين والنشاط اليومي وشروط الدومين، ليك إنت بس.</div>
   </div>
   <div class="card">
     <h2><span data-t="board"></span></h2>
@@ -769,6 +779,7 @@ function mseg(name){
 }
 function go(tab, anchor){
   if(tab === "lab"){ const el = document.getElementById("labApp"); if(!el.innerHTML) el.innerHTML = skel(6); labCall(); }
+  if(tab === "admin"){ const el = document.getElementById("admApp"); if(!el.innerHTML) el.innerHTML = skel(6); admCall(); }
   if(tab === "market"){ const c = anchor && document.getElementById(anchor); mseg(c && c.dataset.seg ? c.dataset.seg : (anchor ? "pi" : (store.get("cn_mseg") || "pi"))); }
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + tab));
   document.querySelectorAll("nav.bar button").forEach(b => b.classList.toggle("on", b.dataset.go === tab));
@@ -871,7 +882,7 @@ async function login(silent){
     const auth = await Pi.authenticate(["username"], onIncompletePaymentFound);
     store.set("cn_user", auth.user.username);
     showUser(auth.user.username);
-    labToken = auth.accessToken; labCall();
+    labToken = auth.accessToken; labCall(); admCall();
     fetch(BACKEND + "/api/track", {
       method: "POST", headers: {"content-type": "application/json"},
       body: JSON.stringify({accessToken: auth.accessToken, app: "main"})
@@ -926,7 +937,7 @@ function labRender(d) {
     ${d.recent.slice(0, 24).map(r => { const b = labBucket(r.p);
       const res = r.out == null ? '<span class="mut">⏳ مستني</span>' : `<span class="${r.out > 0 ? "up" : "dn"}" style="direction:ltr;display:inline-block">${r.out > 0 ? "▲" : "▼"} ${(Math.abs(Math.expm1(r.out)) * 100).toFixed(2)}%</span> ${((r.p > 0.5) === (r.out > 0)) ? "✅" : "❌"}`;
       return `<tr><td>${fmtT(r.ts)}</td><td class="n">${pct(r.p)}</td><td class="${b.c}">${b.t}</td><td>${res}</td></tr>`; }).join("")}</table></div>`;
-  h += `<div class="card"><h2>عن النموذج</h2><div class="mut">انحدار لوجستي على 31 مؤشر من سعر Pi وحجم تداوله وبيتكوين (اتجاهات وتقلب وRSI وبُعد السعر عن متوسطاته وساعة اليوم). اتدرب على ${LM.nTrain.toLocaleString("en-US")} ساعة لحد ${LM.trainedTo.slice(0, 10)}، والإصدار ${LM.version}. جرّبنا كمان مدة 24 ساعة وأسبوع، ومقدرتش تغلب التخمين الساذج في النص الأخير، فما عرضناهاش.</div></div>`;
+  h += `<div class="card"><h2>عن النموذج</h2><div class="mut">انحدار لوجستي على 31 مؤشر من سعر Pi وحجم تداوله وبيتكوين (اتجاهات وتقلب وRSI وبُعد السعر عن متوسطاته وساعة اليوم). اتدرب على ${LM.nTrain.toLocaleString("en-US")} ساعة لحد ${LM.trainedTo.slice(0, 10)}، والإصدار ${LM.version}. جرّبنا كمان مدة 24 ساعة وأسبوع، ومقدرتش تغلب التخمين الساذج في النص الأخير، فما عرضناهاش.</div>${d.market && d.market.n ? `<div class="mut" style="margin-top:6px">📥 بنسجّل كل ساعة دفتر الأوامر وبيانات العقود (التمويل والعقود المفتوحة) عشان نجربها في النموذج: ${d.market.n.toLocaleString("en-US")} ساعة متسجلة لحد دلوقتي.</div>` : ""}</div>`;
   if (d.owner) {
     h += `<div class="card"><h2>مين يقدر يدخل الصفحة دي</h2>
       <div style="display:flex;gap:8px"><input id="nu" class="sel" style="flex:1" placeholder="يوزر Pi (من غير @)" dir="ltr"><button class="btn" style="width:auto;margin:0" onclick="labUsers('add', document.getElementById('nu').value)">ضيف</button></div>
@@ -940,6 +951,46 @@ async function labCall(extra){
     const d = await (await fetch(BACKEND + "/api/lab", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({accessToken: labToken, ...(extra || {})})})).json();
     document.querySelectorAll(".labEntry").forEach(e => e.style.display = d.ok ? "" : "none");
     if(d.ok) labRender(d);
+    return d;
+  }catch(e){ return null; }
+}
+// ===== 📊 Admin board (server checks the Pi username; nothing here is visible to anyone else) =====
+const agoAr = (t) => { const m = Math.round((Date.now() - t) / 60000); if (m < 1) return "دلوقتي"; if (m < 60) return `من ${m} دقيقة`;
+  const h = Math.round(m / 60); return h < 24 ? `من ${h} ساعة` : `من ${Math.round(h / 24)} يوم`; };
+function admRender(s) {
+  const main = s.main, test = s.test, goalA = s.onChainWallets ?? s.rewarded, ok = (v) => v ? '<span class="up">✓</span>' : '<span class="mut">—</span>';
+  const maxDay = Math.max(1, ...s.daily.map(d => Math.max(d.main, d.test)));
+  const kpi = (v, l) => `<div class="lkpi"><span class="mut">${l}</span><b>${v}</b></div>`;
+  let h = `<div class="card"><h2>الأهداف</h2><div style="line-height:2">
+    شرط المحفظة (Test-Pi لـ 5 محافظ): <b class="${goalA >= 5 ? "up" : "pi-c"}"><bdi dir="ltr" style="white-space:nowrap">${goalA} / 5</bdi> ${goalA >= 5 ? "✅" : ""}</b><br>
+    شرط الدومين (5 يسجلوا دخول في الأساسي): <b class="${main.total >= 5 ? "up" : "pi-c"}"><bdi dir="ltr" style="white-space:nowrap">${main.total} / 5</bdi> ${main.total >= 5 ? "✅" : ""}</b></div>
+    <div class="mut">Pi بتحسب بس اللي عاملين KYC، فرقم Pi ممكن يطلع أقل.</div></div>`;
+  const a = s.a2u;
+  if (a && !a.error) h += `<div class="card"><h2>تحويلات Test-Pi زي ما Pi شايفاها</h2>
+    <div>محافظ متحسوبة عند Pi: <b class="${a.completedWallets >= 5 ? "up" : "pi-c"}"><bdi dir="ltr">${a.completedWallets} / 5</bdi></b></div>
+    <table class="ltab" style="margin-top:6px"><tr><th>المحفظة</th><th>المبلغ</th><th>الحالة</th><th>إمتى</th></tr>
+    ${a.list.map(r => `<tr><td dir="ltr" style="font-size:11px">${r.to ? esc(r.to.slice(0, 5) + "…" + r.to.slice(-4)) : "—"}</td><td class="n">${r.amount ?? "—"}</td><td>${{completed: "✅ متحسوب", fixed: "🔧 اتصلح", pending: "⏳ معلّق", cancelled: "ملغي"}[r.status] || esc(r.status)}</td><td class="mut">${agoAr(r.at)}</td></tr>`).join("")}</table></div>`;
+  else if (a && a.error) h += `<div class="card"><h2>تحويلات Test-Pi</h2><div class="dn">${esc(a.error)}</div></div>`;
+  h += `<div class="card"><h2>الأبليكيشن الأساسي</h2><div class="lgrid">
+    ${kpi(main.total, "كل المستخدمين")}${kpi(main.active24h, "نشطين 24 ساعة")}${kpi(main.active7d, "نشطين 7 أيام")}
+    ${kpi(main.newToday, "جداد 24 ساعة")}${kpi(main.visits, "كل الزيارات")}${kpi(test.total, "الصفحة التجريبية")}</div></div>`;
+  h += `<div class="card"><h2>النشاط اليومي (آخر 14 يوم)</h2>
+    <div class="mut" style="margin-bottom:6px"><span style="color:#7b3fe4">■</span> الأساسي &nbsp; <span style="color:var(--pi)">■</span> التجريبي</div>
+    ${s.daily.length ? s.daily.map(d => `<div style="display:flex;align-items:center;gap:6px;margin:3px 0"><span class="mut" style="width:44px;direction:ltr;font-size:12px">${d.day.slice(5)}</span>
+      <div style="flex:1"><div style="height:9px;border-radius:5px;background:#7b3fe4;width:${Math.max(3, d.main / maxDay * 100)}%"></div>
+      <div style="height:9px;border-radius:5px;background:var(--pi);margin-top:2px;width:${Math.max(3, d.test / maxDay * 100)}%"></div></div>
+      <span class="mut" style="width:44px;font-size:12px;direction:ltr">${d.main} · ${d.test}</span></div>`).join("") : '<div class="mut">لسه مفيش بيانات</div>'}</div>`;
+  h += `<div class="card"><h2>المستخدمين (${s.users.length})</h2><table class="ltab"><tr><th>المستخدم</th><th>الأساسي</th><th>التجريبي</th><th>زيارات</th><th>آخر ظهور</th></tr>
+    ${s.users.map(u => `<tr><td dir="ltr" style="text-align:right">@${esc(u.username)}</td><td>${ok(u.main)}</td><td>${ok(u.test)}</td><td class="n">${u.visits}</td><td class="mut">${agoAr(u.last_seen)}</td></tr>`).join("") || '<tr><td class="mut" colspan="5">لسه محدش سجل</td></tr>'}</table></div>
+    <button class="btn2" onclick="admCall()">↻ تحديث</button>`;
+  document.getElementById("admApp").innerHTML = h;
+}
+async function admCall(){
+  if(!labToken) return null;
+  try{
+    const d = await (await fetch(BACKEND + "/api/admin", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({accessToken: labToken})})).json();
+    document.querySelectorAll(".admEntry").forEach(e => e.style.display = d.ok ? "" : "none");
+    if(d.ok) admRender(d);
     return d;
   }catch(e){ return null; }
 }
@@ -1814,7 +1865,7 @@ eyeIcons();
 rerenderAll();
 renderCal();
 welcomeMaybe();
-go(["lab"].includes(store.get("cn_tab")) ? "home" : (store.get("cn_tab") || "home"));   // the private lab only opens after sign-in
+go(["lab", "admin"].includes(store.get("cn_tab")) ? "home" : (store.get("cn_tab") || "home"));   // the private lab only opens after sign-in
 loadHomeChart();
 loadWhales();
 loadCal();

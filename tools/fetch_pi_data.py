@@ -52,11 +52,75 @@ def save(name, rows):
         w = csv.writer(f); w.writerow(["ts", "open", "high", "low", "close", "vol_base", "vol_quote"]); w.writerows(rows)
     print(name, len(rows), "rows", rows[0][0] if rows else None, rows[-1][0] if rows else None)
 
+def merge(name, header, rows):
+    """futures history is short on the exchanges, so keep what earlier runs saved and add the new rows"""
+    old = {}
+    path = f"data/{name}"
+    if os.path.exists(path):
+        with open(path) as f:
+            r = csv.reader(f); next(r, None)
+            for row in r:
+                if row: old[int(row[0])] = row
+    for row in rows: old[int(row[0])] = row
+    os.makedirs("data", exist_ok=True)
+    with open(path, "w", newline="") as f:
+        w = csv.writer(f); w.writerow(header); w.writerows(old[k] for k in sorted(old))
+    print(name, len(old), "rows (", len(rows), "fetched now )")
+
+def gate_funding():
+    # funding settles every few hours; [{t, r}]
+    rows, to = {}, int(time.time())
+    for _ in range(50):
+        d = get(f"https://api.gateio.ws/api/v4/futures/usdt/funding_rate?contract=PI_USDT&limit=1000&to={to}")
+        if not d: break
+        for x in d: rows[int(x["t"])] = (int(x["t"]), float(x["r"]))
+        new_to = min(int(x["t"]) for x in d) - 1
+        if new_to >= to or len(d) < 2: break
+        to = new_to; time.sleep(0.25)
+    return [rows[k] for k in sorted(rows)]
+
+def gate_stats(start):
+    # hourly open interest, long/short account ratio, taker volumes, liquidations
+    keys = ["open_interest", "open_interest_usd", "lsr_account", "lsr_taker", "long_taker_size", "short_taker_size", "long_liq_size", "short_liq_size", "mark_price"]
+    rows, t, now = {}, start, int(time.time())
+    while t < now:
+        try:
+            d = get(f"https://api.gateio.ws/api/v4/futures/usdt/contract_stats?contract=PI_USDT&interval=1h&from={t}&limit=100")
+        except Exception:
+            d = []
+        if d:
+            for x in d: rows[int(x["time"])] = [int(x["time"])] + [x.get(k) for k in keys]
+            t = max(int(x["time"]) for x in d) + 3600
+        else:
+            t += 100 * 3600
+        time.sleep(0.2)
+    return ["ts"] + keys, [rows[k] for k in sorted(rows)]
+
+def okx_funding():
+    rows, after = {}, None
+    for _ in range(100):
+        u = "https://www.okx.com/api/v5/public/funding-rate-history?instId=PI-USDT-SWAP&limit=100" + (f"&after={after}" if after else "")
+        d = get(u).get("data", [])
+        if not d: break
+        for x in d:
+            ts = int(x["fundingTime"]) // 1000
+            rows[ts] = (ts, float(x["realizedRate"] or x["fundingRate"]))
+        after = d[-1]["fundingTime"]; time.sleep(0.15)
+    return [rows[k] for k in sorted(rows)]
+
 START = 1740000000  # 2025-02-19, just before Pi listed (2025-02-20)
 for name, fn in [("pi_1h_mexc.csv", lambda: mexc("PIUSDT", START)), ("btc_1h_mexc.csv", lambda: mexc("BTCUSDT", START)),
                  ("pi_1h_okx.csv", lambda: okx("PI-USDT")), ("btc_1h_okx.csv", lambda: okx("BTC-USDT")), ("pi_1h_gate.csv", lambda: gate("PI_USDT", START)),
                  ("btc_1h_gate.csv", lambda: gate("BTC_USDT", START))]:
     try:
         save(name, fn())
+    except Exception as e:
+        print(name, "failed:", e)
+
+for name, fn in [("pi_funding_gate.csv", lambda: (["ts", "rate"], gate_funding())), ("pi_stats_gate.csv", lambda: gate_stats(START)),
+                 ("pi_funding_okx.csv", lambda: (["ts", "rate"], okx_funding()))]:
+    try:
+        header, rows = fn()
+        merge(name, header, rows)
     except Exception as e:
         print(name, "failed:", e)

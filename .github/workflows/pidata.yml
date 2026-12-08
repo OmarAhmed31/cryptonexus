@@ -10,8 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch candles
-        run: python3 tools/fetch_pi_data.py
+      - name: Fetch candles + futures
+        run: |
+          # bring back the futures files saved by earlier runs (exchanges keep only a short history)
+          git fetch origin data-pi && git archive origin/data-pi data | tar -x || true
+          python3 tools/fetch_pi_data.py
       - name: Save to data branch
         run: |
           mkdir -p /tmp/out && cp -r data /tmp/out/

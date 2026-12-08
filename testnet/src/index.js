@@ -42,6 +42,7 @@ export class Stats extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS imgs(id TEXT PRIMARY KEY, data BLOB, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS moves(hash TEXT, dir TEXT, t INTEGER, amt REAL, ex TEXT, kind TEXT, PRIMARY KEY(hash, dir))`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS lab_preds(ts INTEGER PRIMARY KEY, p REAL, price REAL, ver TEXT, out REAL)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS lab_market(ts INTEGER PRIMARY KEY, mid REAL, spread REAL, bid1 REAL, ask1 REAL, bid2 REAL, ask2 REAL, bid5 REAL, ask5 REAL, span REAL, funding REAL, oi REAL, lsr REAL, mark REAL, okx_funding REAL)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS lab_users(username TEXT PRIMARY KEY, added_by TEXT, ts INTEGER)`);
   }
 
@@ -54,6 +55,9 @@ export class Stats extends DurableObject {
   labScore(ts, out) { this.sql.exec(`UPDATE lab_preds SET out=? WHERE ts=?`, out, ts); return true; }
   labList(limit) { return this.sql.exec(`SELECT ts, p, price, ver, out FROM lab_preds ORDER BY ts DESC LIMIT ?`, limit).toArray(); }
   labAll() { return this.sql.exec(`SELECT ts, p, out FROM lab_preds WHERE out IS NOT NULL ORDER BY ts`).toArray(); }
+  marketAdd(r) { this.sql.exec(`INSERT OR REPLACE INTO lab_market VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, r.ts, r.mid, r.spread, r.bid1, r.ask1, r.bid2, r.ask2, r.bid5, r.ask5, r.span, r.funding, r.oi, r.lsr, r.mark, r.okx_funding); }
+  marketCount() { return this.sql.exec(`SELECT COUNT(*) AS n, MIN(ts) AS first, MAX(ts) AS last FROM lab_market`).toArray()[0]; }
+  marketList(n) { return this.sql.exec(`SELECT * FROM lab_market ORDER BY ts DESC LIMIT ?`, n).toArray(); }
   labCount() { return this.sql.exec(`SELECT COUNT(*) AS n, SUM(out IS NOT NULL) AS scored, MAX(ts) AS last FROM lab_preds`).toArray()[0]; }
   labUsers() { return this.sql.exec(`SELECT username, added_by, ts FROM lab_users ORDER BY ts`).toArray(); }
   labUserSet(username, by, add) {
@@ -908,6 +912,29 @@ async function labTick(env) {
   }
   return { ok: true, ts: last.ts, p };
 }
+// hourly (from the cron): order-book depth and futures positioning, stored so the model can be tested on them later
+// depth = USDT resting within 1/2/5% of the mid; span = how far (in %) the fetched book reaches, so we know if 5% was covered
+async function labSnapshot(env) {
+  const num = (x) => { const v = parseFloat(x); return Number.isFinite(v) ? v : null; };
+  const [ob, ct, st, ok] = await Promise.allSettled([
+    gj("https://api.gateio.ws/api/v4/spot/order_book?currency_pair=PI_USDT&limit=100"),
+    gj("https://api.gateio.ws/api/v4/futures/usdt/contracts/PI_USDT"),
+    gj("https://api.gateio.ws/api/v4/futures/usdt/contract_stats?contract=PI_USDT&interval=1h&limit=1"),
+    gj("https://www.okx.com/api/v5/public/funding-rate?instId=PI-USDT-SWAP")]);
+  const r = { ts: Math.floor(Date.now() / 3600000) * 3600, mid: null, spread: null, bid1: null, ask1: null, bid2: null, ask2: null, bid5: null, ask5: null, span: null, funding: null, oi: null, lsr: null, mark: null, okx_funding: null };
+  if (ob.status === "fulfilled" && ob.value.bids?.length && ob.value.asks?.length) {
+    const b = ob.value.bids.map(([p, q]) => [+p, +q]), a = ob.value.asks.map(([p, q]) => [+p, +q]);
+    const mid = (b[0][0] + a[0][0]) / 2, sum = (side, lim, below) => side.filter(([p]) => (below ? p >= mid * (1 - lim) : p <= mid * (1 + lim))).reduce((t, [p, q]) => t + p * q, 0);
+    Object.assign(r, { mid, spread: (a[0][0] - b[0][0]) / mid, bid1: sum(b, 0.01, 1), ask1: sum(a, 0.01, 0), bid2: sum(b, 0.02, 1), ask2: sum(a, 0.02, 0), bid5: sum(b, 0.05, 1), ask5: sum(a, 0.05, 0),
+      span: Math.min(1 - b[b.length - 1][0] / mid, a[a.length - 1][0] / mid - 1) * 100 });
+  }
+  if (ct.status === "fulfilled") { r.funding = num(ct.value.funding_rate); r.mark = num(ct.value.mark_price); }
+  if (st.status === "fulfilled" && st.value[0]) { r.oi = num(st.value[0].open_interest_usd); r.lsr = num(st.value[0].lsr_account); }
+  if (ok.status === "fulfilled" && ok.value.data?.[0]) r.okx_funding = num(ok.value.data[0].fundingRate);
+  if (r.mid == null && r.funding == null && r.oi == null) return { ok: false };
+  await store(env).marketAdd(r);
+  return { ok: true, r };
+}
 const LAB_OWNER = "oahmed11";
 function labStats(rows) {
   const s = (rs) => { if (!rs.length) return null; const up = rs.filter((r) => r.out > 0).length / rs.length;
@@ -931,7 +958,7 @@ async function lab(env, request) {
   const m = LAB_MODEL;
   return json({ ok: true, user: uname, owner, users: owner ? await db.labUsers() : undefined,
     model: { version: m.version, horizon: m.horizon, q20: m.q20, q80: m.q80, trainedTo: m.trainedTo, nTrain: m.nTrain, backtest: m.backtest },
-    now: list[0] || null, recent: list, live: labStats(await db.labAll()) });
+    now: list[0] || null, recent: list, live: labStats(await db.labAll()), market: await db.marketCount() });
 }
 
 async function snapshotCex(env) {
@@ -1039,7 +1066,10 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(snapshotCex(env));
     ctx.waitUntil(recordMoves(env));
-    if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() < 30) ctx.waitUntil(labTick(env).catch(() => {}));
+    if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() < 30) {
+      ctx.waitUntil(labTick(env).catch(() => {}));
+      ctx.waitUntil(labSnapshot(env).catch(() => {}));
+    }
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -1050,7 +1080,7 @@ export default {
       if (url.pathname === "/api/admin" && request.method === "POST") return await admin(env, request);
       if (url.pathname === "/api/lab" && request.method === "POST") return await lab(env, request);
       // public heartbeat for monitoring only: counts and time, never the predictions themselves
-      if (url.pathname === "/api/labstatus") { const c = await store(env).labCount(); return json({ ok: true, n: c.n || 0, scored: c.scored || 0, last: c.last || null, model: LAB_MODEL.version }); }
+      if (url.pathname === "/api/labstatus") { const db = store(env), c = await db.labCount(), m = await db.marketCount(); return json({ ok: true, n: c.n || 0, scored: c.scored || 0, last: c.last || null, model: LAB_MODEL.version, market: { n: m.n || 0, first: m.first || null, last: m.last || null } }); }
       if (url.pathname === "/api/img" && request.method === "POST") return await imgUpload(env, request, url.origin);
       if (url.pathname.startsWith("/api/img/")) return await imgGet(env, url.pathname.slice(9).replace(/[^a-z0-9]/g, ""));
       if (url.pathname === "/api/ics") return icsFile(url);
