@@ -44,6 +44,7 @@ export class Stats extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS lab_preds(ts INTEGER PRIMARY KEY, p REAL, price REAL, ver TEXT, out REAL)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS lab_market(ts INTEGER PRIMARY KEY, mid REAL, spread REAL, bid1 REAL, ask1 REAL, bid2 REAL, ask2 REAL, bid5 REAL, ask5 REAL, span REAL, funding REAL, oi REAL, lsr REAL, mark REAL, okx_funding REAL)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS lab_users(username TEXT PRIMARY KEY, added_by TEXT, ts INTEGER)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS adm_users(username TEXT PRIMARY KEY, added_by TEXT, ts INTEGER)`);
   }
 
   // 🔮 lab: every hourly prediction is stored, then scored when its 4 hours have passed
@@ -60,6 +61,11 @@ export class Stats extends DurableObject {
   marketList(n) { return this.sql.exec(`SELECT * FROM lab_market ORDER BY ts DESC LIMIT ?`, n).toArray(); }
   labCount() { return this.sql.exec(`SELECT COUNT(*) AS n, SUM(out IS NOT NULL) AS scored, MAX(ts) AS last FROM lab_preds`).toArray()[0]; }
   labUsers() { return this.sql.exec(`SELECT username, added_by, ts FROM lab_users ORDER BY ts`).toArray(); }
+  admUsers() { return this.sql.exec(`SELECT username, added_by, ts FROM adm_users ORDER BY ts`).toArray(); }
+  admUserSet(username, by, add) {
+    if (add) this.sql.exec(`INSERT OR REPLACE INTO adm_users(username, added_by, ts) VALUES(?,?,?)`, username, by, Date.now());
+    else this.sql.exec(`DELETE FROM adm_users WHERE username=?`, username);
+  }
   labUserSet(username, by, add) {
     if (add) this.sql.exec(`INSERT OR REPLACE INTO lab_users(username, added_by, ts) VALUES(?,?,?)`, username, by, Date.now());
     else this.sql.exec(`DELETE FROM lab_users WHERE username=?`, username);
@@ -331,10 +337,17 @@ async function a2uStatus(env) {
 }
 
 async function admin(env, request) {
-  const { accessToken } = await request.json();
-  const user = await getUser(accessToken);
-  if (!ADMINS.includes(user.username)) return json({ ok: false, error: "الصفحة دي للمدير بس" }, 403);
-  const s = await store(env).stats();
+  const body = await request.json().catch(() => ({}));
+  let user; try { user = await getUser(body.accessToken); } catch (e) { return json({ ok: false, error: "login" }, 401); }
+  // owner (ADMINS) can add/remove viewers; viewers only see the board
+  const db = store(env), owner = ADMINS.includes(user.username);
+  if (!owner && !(await db.admUsers()).some((u) => u.username === user.username)) return json({ ok: false, error: "الصفحة دي للمدير بس" }, 403);
+  if (owner && body.action && body.username) {
+    const u = String(body.username).trim().replace(/^@/, "").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 40);
+    if (u && !ADMINS.includes(u)) await db.admUserSet(u, user.username, body.action === "add");
+  }
+  const s = await db.stats();
+  s.owner = owner; if (owner) s.viewers = await db.admUsers();
   s.onChainWallets = await chainCount(env);
   try { s.a2u = await a2uStatus(env); } catch (e) { s.a2u = { error: String(e.message || e) }; }
   return json({ ok: true, admin: user.username, ...s });
@@ -982,7 +995,7 @@ async function lab(env, request) {
   const users = await db.labUsers();
   if (!owner && !users.some((u) => u.username === uname)) return json({ ok: false, error: "denied" }, 403);
   if (owner && body.action && body.username) {
-    const u = String(body.username).trim().replace(/^@/, "").slice(0, 40);
+    const u = String(body.username).trim().replace(/^@/, "").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 40);
     if (u && u !== LAB_OWNER) await db.labUserSet(u, uname, body.action === "add");
   }
   let list = await db.labList(48);

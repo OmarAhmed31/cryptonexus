@@ -991,13 +991,17 @@ function admRender(s) {
       <span class="mut" style="width:44px;font-size:12px;direction:ltr">${d.main} · ${d.test}</span></div>`).join("") : '<div class="mut">لسه مفيش بيانات</div>'}</div>`;
   h += `<div class="card"><h2>المستخدمين (${s.users.length})</h2><table class="ltab"><tr><th>المستخدم</th><th>الأساسي</th><th>التجريبي</th><th>زيارات</th><th>آخر ظهور</th></tr>
     ${s.users.map(u => `<tr><td dir="ltr" style="text-align:right">@${esc(u.username)}</td><td>${ok(u.main)}</td><td>${ok(u.test)}</td><td class="n">${u.visits}</td><td class="mut">${agoAr(u.last_seen)}</td></tr>`).join("") || '<tr><td class="mut" colspan="5">لسه محدش سجل</td></tr>'}</table></div>
+    ${s.owner ? `<div class="card"><h2>مين يشوف اللوحة دي</h2><div class="mut" style="margin-bottom:8px">إنت بتشوفها دايمًا. ضيف يوزر Pi لحد عاوزه يشوف نفس الأرقام (مش هيقدر يضيف أو يشيل حد).</div>
+      <div style="display:flex;gap:8px"><input id="anu" class="sel" style="flex:1" placeholder="يوزر Pi (من غير @)" dir="ltr"><button class="btn" style="width:auto;margin:0" onclick="admUsers('add', document.getElementById('anu').value)">ضيف</button></div>
+      <table class="ltab" style="margin-top:8px">${(s.viewers || []).map(u => `<tr><td dir="ltr" style="text-align:right">@${esc(u.username)}</td><td><button class="btn2" style="margin:0;padding:5px 10px;width:auto" onclick="admUsers('remove','${esc(u.username)}')">شيل</button></td></tr>`).join("") || `<tr><td class="mut">إنت بس اللي بتشوفها دلوقتي</td></tr>`}</table></div>` : ""}
     <button class="btn2" onclick="admCall()">↻ تحديث</button>`;
   document.getElementById("admApp").innerHTML = h;
 }
-async function admCall(){
+async function admUsers(action, username){ if(username && username.trim()) await admCall({action, username: username.trim()}); }
+async function admCall(extra){
   if(!labToken) return null;
   try{
-    const d = await (await fetch(BACKEND + "/api/admin", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({accessToken: labToken})})).json();
+    const d = await (await fetch(BACKEND + "/api/admin", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({accessToken: labToken, ...(extra || {})})})).json();
     document.querySelectorAll(".admEntry").forEach(e => e.style.display = d.ok ? "" : "none");
     if(d.ok) admRender(d);
     return d;
