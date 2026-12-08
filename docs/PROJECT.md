@@ -27,6 +27,9 @@ then grow real users and, later, income.
 - No trading recommendations anywhere (prices and information only).
 - Commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
+## Privacy policy rule (Omar 8/12)
+- privacy.html must always match what the app really collects/stores. Any new feature that collects or stores anything → update privacy.html (Arabic + English) in the same commit. Pi reviews these URLs; a mismatch can get the app rejected or removed.
+
 ## Accuracy rules (from the Dec 5 2026 pre-launch review — Omar: these mistakes must never happen again)
 1. **Every number or date shown to users needs a source that is about the right YEAR.** Open the source and check its date. (Mistake: a "December unlock 170M" figure came from a 2025 article and was shown as December 2026.) If no reliable source exists, show no number — say it's an estimate or leave it out.
 2. **Calendar (`testnet/public/events.json`):** every `src` must be opened and must state the fact. Pi publishes no official unlock schedule; never invent amounts. Re-check upcoming events weekly; remove past or changed ones.
