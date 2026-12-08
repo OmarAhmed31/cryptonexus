@@ -69,6 +69,17 @@
   .hbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   @keyframes spin{to{transform:rotate(360deg)}}
   .hbtn.spin svg{animation:spin .8s linear infinite}
+  .lbig{font-size:40px;font-weight:800;direction:ltr;text-align:right}
+  .lgauge{height:10px;border-radius:6px;background:linear-gradient(90deg,var(--dn),#5a5468 50%,var(--up));position:relative;margin:14px 0 6px;direction:ltr}
+  .lgauge i{position:absolute;top:-5px;width:4px;height:20px;background:#fff;border-radius:2px}
+  .lgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .lkpi{background:var(--card2);border-radius:12px;padding:10px;text-align:center}
+  .lkpi b{display:block;font-size:18px;direction:ltr}
+  .ltab{width:100%;border-collapse:collapse;font-size:12.5px}
+  .ltab th,.ltab td{padding:7px 3px;border-bottom:1px solid var(--line);text-align:start}
+  .ltab th{color:var(--mut);font-weight:normal}
+  .ltab td.n{direction:ltr;text-align:right}
+  .lnote{background:var(--card2);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13px;line-height:1.85}
   .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
   .tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 4px 10px;text-align:center;cursor:pointer;color:var(--txt);font-size:12px;font-weight:600;line-height:1.4;transition:transform .12s ease}
   .tile:active{transform:scale(.96)}
@@ -227,6 +238,10 @@
 <!-- ================= TOOLS ================= -->
 <section class="page" id="p-tools">
   <div class="ptitle" data-t="tabTools"></div>
+  <div class="card tap labEntry" style="display:none;border-color:rgba(227,166,63,.45)" onclick="go('lab')">
+    <h2><span>🔮 مختبر التوقع</span><span class="link">فتح</span></h2>
+    <div class="mut">صفحة خاصة بيك: توقع اتجاه Pi في الـ 4 ساعات الجاية، ودقته المتقاسة، ومين يقدر يدخل.</div>
+  </div>
   <div class="card" id="checkCard">
     <h2><span data-t="sendT"></span></h2>
     <div class="tabs" id="sSeg" style="margin-bottom:12px">
@@ -260,6 +275,12 @@
   </div>
 </section>
 
+<!-- ================= LAB (private: shown only when the server allows this Pi username) ================= -->
+<section class="page" id="p-lab">
+  <div class="ptitle">🔮 مختبر التوقع</div>
+  <div id="labApp"></div>
+</section>
+
 <!-- ================= NEWS ================= -->
 <section class="page" id="p-news">
   <div class="ptitle" data-t="news"></div>
@@ -274,6 +295,10 @@
 <!-- ================= MORE ================= -->
 <section class="page" id="p-more">
   <div class="ptitle" data-t="tabMore"></div>
+  <div class="card tap labEntry" style="display:none;border-color:rgba(227,166,63,.45)" onclick="go('lab')">
+    <h2><span>🔮 مختبر التوقع</span><span class="link">فتح</span></h2>
+    <div class="mut">صفحة خاصة بيك: توقع اتجاه Pi في الـ 4 ساعات الجاية، ودقته المتقاسة، ومين يقدر يدخل.</div>
+  </div>
   <div class="card">
     <h2><span data-t="board"></span></h2>
     <div class="mut" style="margin-bottom:6px" data-t="boardHint"></div>
@@ -743,6 +768,7 @@ function mseg(name){
   store.set("cn_mseg", name);
 }
 function go(tab, anchor){
+  if(tab === "lab"){ const el = document.getElementById("labApp"); if(!el.innerHTML) el.innerHTML = skel(6); labCall(); }
   if(tab === "market"){ const c = anchor && document.getElementById(anchor); mseg(c && c.dataset.seg ? c.dataset.seg : (anchor ? "pi" : (store.get("cn_mseg") || "pi"))); }
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + tab));
   document.querySelectorAll("nav.bar button").forEach(b => b.classList.toggle("on", b.dataset.go === tab));
@@ -845,12 +871,79 @@ async function login(silent){
     const auth = await Pi.authenticate(["username"], onIncompletePaymentFound);
     store.set("cn_user", auth.user.username);
     showUser(auth.user.username);
+    labToken = auth.accessToken; labCall();
     fetch(BACKEND + "/api/track", {
       method: "POST", headers: {"content-type": "application/json"},
       body: JSON.stringify({accessToken: auth.accessToken, app: "main"})
     }).then(r => r.json()).then(d => { if(d.ok){ lastStreak = d; showStreak(); } loadBoard(); }).catch(() => {});
   }catch(e){ if(!silent) alert(t("loginFail")); }
 }
+
+
+// ===== 🔮 Private prediction lab (server decides who may see it: owner + usernames he added) =====
+let labToken = null, LM = null;
+const pct = (v, d = 1) => (v * 100).toFixed(d) + "%";
+const fmtT = (ts) => new Date(ts * 1000).toLocaleString("ar-EG-u-nu-latn", { weekday: "short", hour: "numeric", minute: "2-digit", day: "numeric", month: "short", timeZone: "Africa/Cairo" });
+function labBucket(p) {
+  if (p >= LM.q80) return { t: "ميل واضح للصعود", c: "up" };
+  if (p <= LM.q20) return { t: "ميل واضح للهبوط", c: "dn" };
+  return { t: "مفيش إشارة واضحة", c: "mut" };
+}
+function labRender(d) {
+  LM = d.model;
+  const bt = LM.backtest, H = LM.horizon;
+  let h = "";
+  if (d.now) {
+    const b = labBucket(d.now.p), end = d.now.ts + 3600 + H * 3600;
+    h += `<div class="card"><h2>التوقع الحالي — الـ ${H} ساعات الجاية</h2>
+      <div class="mut">احتمال إن Pi يطلع</div>
+      <div class="lbig ${b.c}">${pct(d.now.p)}</div>
+      <div class="${b.c}" style="font-weight:700;font-size:16px">${b.t}</div>
+      <div class="lgauge"><i style="left:calc(${(d.now.p * 100).toFixed(1)}% - 2px)"></i></div>
+      <div class="mut" style="display:flex;justify-content:space-between;direction:ltr"><span>هبوط</span><span>صعود</span></div>
+      <div class="mut" style="margin-top:8px">سعر Pi وقت التوقع: <b style="direction:ltr;display:inline-block">$${d.now.price}</b> · التوقع لحد ${fmtT(end)}</div>
+    </div>`;
+  }
+  const row = (lbl, s) => `<tr><td>${lbl}</td><td class="n">${s.n.toLocaleString("en-US")}</td><td class="n"><b class="${s.acc > s.base ? "up" : "dn"}">${pct(s.acc)}</b></td><td class="n">${pct(s.base)}</td><td class="n">${pct(s.upHi)}</td><td class="n">${pct(s.upLo)}</td><td class="n">${pct(s.upAll)}</td></tr>`;
+  h += `<div class="card"><h2>النموذج اتقاس إزاي (على بيانات ما شافهاش)</h2>
+    <div class="mut">كل شهر من ${bt.start} لـ ${bt.end} اتدرب على اللي قبله بس، واتقاس على الشهر ده. القسمين لوحدهم عشان نتأكد إنه ثابت.</div>
+    <table class="ltab" style="margin-top:8px"><tr><th></th><th>توقعات</th><th>دقته</th><th>التخمين الساذج</th><th>طلع لما قال «صعود واضح»</th><th>طلع لما قال «هبوط واضح»</th><th>طلع عادةً</th></tr>
+    ${row("الكل", bt.all)}${row("النص الأول", bt.h1)}${row("النص التاني", bt.h2)}</table>
+    <div class="lnote">📌 <b>إزاي تقرا الجدول:</b> التخمين الساذج هو إنك تقول دايمًا الاتجاه الأكتر حصولًا، ودقته ${pct(bt.all.base)}. النموذج دقته ${pct(bt.all.acc)}، يعني بيغلبه بحوالي ${((bt.all.acc - bt.all.base) * 100).toFixed(1)} نقطة، وغلبه في النصّين. ولما قال «صعود واضح» Pi طلع ${pct(bt.all.upHi)} من المرات، ولما قال «هبوط واضح» طلع ${pct(bt.all.upLo)} بس، والعادي إنه بيطلع ${pct(bt.all.upAll)}.</div>
+    <div class="lnote">⚠️ <b>بصراحة:</b> متوسط حركة السعر في ${H} ساعات بعد «صعود واضح» كان ${bt.all.retHi >= 0 ? "+" : ""}${bt.all.retHi}% بس، وده أقل من رسوم الشراء والبيع (حوالي 0.2%). يعني التوقع ده لوحده مش طريقة تكسب بيها. فايدته الأكبر في «هبوط واضح»: بيقولك إمتى الشراء غالبًا مش في وقته.</div>
+  </div>`;
+  const L = d.live;
+  h += `<div class="card"><h2>الدقة الحقيقية من ساعة ما اشتغل</h2>`;
+  if (L && L.all) {
+    h += `<div class="lgrid"><div class="lkpi"><span class="mut">توقعات اتحسمت</span><b>${L.all.n}</b></div>
+      <div class="lkpi"><span class="mut">دقته</span><b class="${L.all.acc > L.all.base ? "up" : "dn"}">${pct(L.all.acc)}</b></div>
+      <div class="lkpi"><span class="mut">التخمين الساذج</span><b>${pct(L.all.base)}</b></div></div>
+      <div class="mut" style="margin-top:8px">لما قال «صعود واضح»: طلع ${L.hi ? pct(L.hi.up) + " من " + L.hi.n : "—"} · لما قال «هبوط واضح»: طلع ${L.lo ? pct(L.lo.up) + " من " + L.lo.n : "—"}</div>
+      ${L.all.n < 100 ? `<div class="mut">العدد لسه صغير، والرقم هيبقى له معنى بعد حوالي 100 توقع (4 أيام تقريبًا).</div>` : ""}`;
+  } else h += `<div class="mut">لسه مفيش توقعات اتحسمت. كل توقع بيتحسم بعد ${H} ساعات من وقته.</div>`;
+  h += `</div>`;
+  h += `<div class="card"><h2>آخر التوقعات</h2><table class="ltab"><tr><th>الوقت</th><th>احتمال الصعود</th><th>الإشارة</th><th>اللي حصل</th></tr>
+    ${d.recent.slice(0, 24).map(r => { const b = labBucket(r.p);
+      const res = r.out == null ? '<span class="mut">⏳ مستني</span>' : `<span class="${r.out > 0 ? "up" : "dn"}" style="direction:ltr;display:inline-block">${r.out > 0 ? "▲" : "▼"} ${(Math.abs(Math.expm1(r.out)) * 100).toFixed(2)}%</span> ${((r.p > 0.5) === (r.out > 0)) ? "✅" : "❌"}`;
+      return `<tr><td>${fmtT(r.ts)}</td><td class="n">${pct(r.p)}</td><td class="${b.c}">${b.t}</td><td>${res}</td></tr>`; }).join("")}</table></div>`;
+  h += `<div class="card"><h2>عن النموذج</h2><div class="mut">انحدار لوجستي على 31 مؤشر من سعر Pi وحجم تداوله وبيتكوين (اتجاهات وتقلب وRSI وبُعد السعر عن متوسطاته وساعة اليوم). اتدرب على ${LM.nTrain.toLocaleString("en-US")} ساعة لحد ${LM.trainedTo.slice(0, 10)}، والإصدار ${LM.version}. جرّبنا كمان مدة 24 ساعة وأسبوع، ومقدرتش تغلب التخمين الساذج في النص الأخير، فما عرضناهاش.</div></div>`;
+  if (d.owner) {
+    h += `<div class="card"><h2>مين يقدر يدخل الصفحة دي</h2>
+      <div style="display:flex;gap:8px"><input id="nu" class="sel" style="flex:1" placeholder="يوزر Pi (من غير @)" dir="ltr"><button class="btn" style="width:auto;margin:0" onclick="labUsers('add', document.getElementById('nu').value)">ضيف</button></div>
+      <table class="ltab" style="margin-top:8px">${(d.users || []).map(u => `<tr><td dir="ltr" style="text-align:right">@${esc(u.username)}</td><td><button class="btn2" style="margin:0;padding:5px 10px;width:auto" onclick="labUsers('remove','${esc(u.username)}')">شيل</button></td></tr>`).join("") || `<tr><td class="mut">إنت بس اللي بتدخل دلوقتي</td></tr>`}</table></div>`;
+  }
+  document.getElementById("labApp").innerHTML = h;
+}
+async function labCall(extra){
+  if(!labToken) return null;
+  try{
+    const d = await (await fetch(BACKEND + "/api/lab", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({accessToken: labToken, ...(extra || {})})})).json();
+    document.querySelectorAll(".labEntry").forEach(e => e.style.display = d.ok ? "" : "none");
+    if(d.ok) labRender(d);
+    return d;
+  }catch(e){ return null; }
+}
+async function labUsers(action, username){ if(username && username.trim()) await labCall({action, username: username.trim()}); }
 
 // ===== Pi price =====
 async function loadPi(){
@@ -1721,7 +1814,7 @@ eyeIcons();
 rerenderAll();
 renderCal();
 welcomeMaybe();
-go(store.get("cn_tab") || "home");
+go(["lab"].includes(store.get("cn_tab")) ? "home" : (store.get("cn_tab") || "home"));   // the private lab only opens after sign-in
 loadHomeChart();
 loadWhales();
 loadCal();
