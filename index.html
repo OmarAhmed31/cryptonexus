@@ -1523,7 +1523,7 @@ const pxD = p => p < 0.1 ? 5 : 4;   // enough decimals to tell close prices apar
 const fmtPx = p => p == null ? "-" : Number(p).toLocaleString("en-US", {minimumFractionDigits: pxD(p), maximumFractionDigits: pxD(p)}); // fixed decimals: 0.04710 stays 0.04710
 // Highest/lowest only among exchanges with real trading (≥5% of the top volume): thin markets give unreliable prices
 function exLiquid(list){ const top = Math.max(...list.map(x => x.vol || 0)); return list.filter(x => (x.vol || 0) >= top * 0.05); }
-function exHiLo(list){ const lv = list.filter(x => x.live), l = exLiquid(lv.length >= 2 ? lv : list); return [l.reduce((a, b) => b.price > a.price ? b : a), l.reduce((a, b) => b.price < a.price ? b : a)]; }
+function exHiLo(list){ const liq = exLiquid(list), lv = liq.filter(x => x.live), l = lv.length >= 2 ? lv : liq; return [l.reduce((a, b) => b.price > a.price ? b : a), l.reduce((a, b) => b.price < a.price ? b : a)]; }
 function renderExchanges(){
   const list = exList, el = document.getElementById("exchanges");
   if(list === false){ el.innerHTML = errBox("loadExchanges()"); document.getElementById("spread").innerHTML = ""; return; }
