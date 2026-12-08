@@ -983,6 +983,12 @@ function admRender(s) {
   h += `<div class="card"><h2>الأبليكيشن الأساسي</h2><div class="lgrid">
     ${kpi(main.total, "كل المستخدمين")}${kpi(main.active24h, "نشطين 24 ساعة")}${kpi(main.active7d, "نشطين 7 أيام")}
     ${kpi(main.newToday, "جداد 24 ساعة")}${kpi(main.visits, "كل الزيارات")}${kpi(test.total, "الصفحة التجريبية")}</div></div>`;
+  const tot = (k) => (s.openTotals || []).filter(r => r.kind.startsWith(k)).reduce((t, r) => t + r.n, 0);
+  const since = (s.openTotals || []).map(r => r.since).sort()[0];
+  const od = {}; (s.opens || []).forEach(r => { const o = od[r.day] = od[r.day] || {pi: 0, web: 0, nw: 0}; o[r.kind.startsWith("pi") ? "pi" : "web"] += r.n; if (r.kind.endsWith("_new")) o.nw += r.n; });
+  h += `<div class="card"><h2>مرات فتح التطبيق</h2><div class="mut" style="margin-bottom:6px">بيتحسب كل اللي فتح، حتى لو مسجلش دخول (رقم بس، من غير أي بيانات عن الشخص). المرة الواحدة = فتحة في جلسة واحدة.${since ? ` بدأ العد ${since}.` : ""}</div>
+    <div class="lgrid">${kpi(tot("pi"), "من Pi Browser")}${kpi(tot("web"), "من متصفح عادي")}${kpi((s.openTotals || []).filter(r => r.kind.endsWith("_new")).reduce((t, r) => t + r.n, 0), "أول مرة على الجهاز")}</div>
+    ${Object.keys(od).length ? `<table class="ltab" style="margin-top:8px"><tr><th>اليوم</th><th>Pi Browser</th><th>متصفح عادي</th><th>جداد</th></tr>${Object.keys(od).sort().reverse().map(d => `<tr><td dir="ltr" style="text-align:right">${d.slice(5)}</td><td class="n">${od[d].pi}</td><td class="n">${od[d].web}</td><td class="n">${od[d].nw}</td></tr>`).join("")}</table>` : '<div class="mut">لسه مفيش فتحات متسجلة</div>'}</div>`;
   h += `<div class="card"><h2>النشاط اليومي (آخر 14 يوم)</h2>
     <div class="mut" style="margin-bottom:6px"><span style="color:#7b3fe4">■</span> الأساسي &nbsp; <span style="color:var(--pi)">■</span> التجريبي</div>
     ${s.daily.length ? s.daily.map(d => `<div style="display:flex;align-items:center;gap:6px;margin:3px 0"><span class="mut" style="width:44px;direction:ltr;font-size:12px">${d.day.slice(5)}</span>
@@ -1941,6 +1947,9 @@ later(loadWeekly);
 loadChain();
 every(loadWhales, 300000, 900000);
 login(true);
+// count this open (once per browser session): Pi Browser or normal browser, first time on this device or returning — a number only
+try{ if(!sessionStorage.getItem("cn_open")){ sessionStorage.setItem("cn_open", "1"); const fresh = !store.get("cn_seen"); store.set("cn_seen", "1");
+  fetch(BACKEND + "/api/open", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({pi: /PiBrowser/i.test(navigator.userAgent), fresh})}).catch(() => {}); } }catch(e){}
 later(loadChart);
 loadNews();
 later(loadBoard);

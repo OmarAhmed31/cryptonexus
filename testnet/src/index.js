@@ -44,6 +44,7 @@ export class Stats extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS lab_preds(ts INTEGER PRIMARY KEY, p REAL, price REAL, ver TEXT, out REAL)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS lab_market(ts INTEGER PRIMARY KEY, mid REAL, spread REAL, bid1 REAL, ask1 REAL, bid2 REAL, ask2 REAL, bid5 REAL, ask5 REAL, span REAL, funding REAL, oi REAL, lsr REAL, mark REAL, okx_funding REAL)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS lab_users(username TEXT PRIMARY KEY, added_by TEXT, ts INTEGER)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS opens(day TEXT, kind TEXT, n INTEGER, PRIMARY KEY(day, kind))`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS adm_users(username TEXT PRIMARY KEY, added_by TEXT, ts INTEGER)`);
   }
 
@@ -61,6 +62,8 @@ export class Stats extends DurableObject {
   marketList(n) { return this.sql.exec(`SELECT * FROM lab_market ORDER BY ts DESC LIMIT ?`, n).toArray(); }
   labCount() { return this.sql.exec(`SELECT COUNT(*) AS n, SUM(out IS NOT NULL) AS scored, MAX(ts) AS last FROM lab_preds`).toArray()[0]; }
   labUsers() { return this.sql.exec(`SELECT username, added_by, ts FROM lab_users ORDER BY ts`).toArray(); }
+  // anonymous app-open counter: only a number per day and kind (pi/web, new/returning) — no user data
+  addOpen(kind) { this.sql.exec(`INSERT INTO opens(day, kind, n) VALUES(?,?,1) ON CONFLICT(day, kind) DO UPDATE SET n = n + 1`, today(), kind); }
   admUsers() { return this.sql.exec(`SELECT username, added_by, ts FROM adm_users ORDER BY ts`).toArray(); }
   admUserSet(username, by, add) {
     if (add) this.sql.exec(`INSERT OR REPLACE INTO adm_users(username, added_by, ts) VALUES(?,?,?)`, username, by, Date.now());
@@ -192,7 +195,9 @@ export class Stats extends DurableObject {
        FROM users GROUP BY uid ORDER BY last_seen DESC LIMIT 300`
     ).toArray();
     const rewarded = one(`SELECT COUNT(*) c FROM rewards`).c;
-    return { main: perApp("main"), test: perApp("test"), rewarded, daily, users };
+    const opens = this.sql.exec(`SELECT day, kind, n FROM opens WHERE day >= ? ORDER BY day DESC`, new Date(now - 13 * day).toISOString().slice(0, 10)).toArray();
+    const openTotals = this.sql.exec(`SELECT kind, SUM(n) n, MIN(day) since FROM opens GROUP BY kind`).toArray();
+    return { main: perApp("main"), test: perApp("test"), rewarded, daily, users, opens, openTotals };
   }
 }
 const store = (env) => env.STATS.get(env.STATS.idFromName("global"));
@@ -1122,6 +1127,11 @@ export default {
     try {
       if (url.pathname === "/api/reward" && request.method === "POST") return await reward(env, request);
       if (url.pathname === "/api/track" && request.method === "POST") return await track(env, request);
+      if (url.pathname === "/api/open" && request.method === "POST") {
+        const b = await request.json().catch(() => ({}));
+        await store(env).addOpen((b.pi ? "pi" : "web") + (b.fresh ? "_new" : ""));
+        return json({ ok: true });
+      }
       if (url.pathname === "/api/admin" && request.method === "POST") return await admin(env, request);
       if (url.pathname === "/api/lab" && request.method === "POST") return await lab(env, request);
       // public heartbeat for monitoring only: counts and time, never the predictions themselves
