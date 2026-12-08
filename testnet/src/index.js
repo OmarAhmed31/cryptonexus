@@ -857,6 +857,38 @@ async function liveTickers(url) {
   return res;
 }
 
+// ---------- 💸 Sell calculator: live bids from each exchange's public order book (client walks them for the amount) ----------
+// Exchanges that refuse our server (OKX 429, Bitget 403) are reported in `fail` and shown as unknown — never guessed.
+const BOOK_FEEDS = {
+  Gate: async () => (await gj("https://api.gateio.ws/api/v4/spot/order_book?currency_pair=PI_USDT&limit=100")).bids,
+  MEXC: async () => (await gj("https://api.mexc.com/api/v3/depth?symbol=PIUSDT&limit=500")).bids,
+  LBank: async () => (await gj("https://api.lbkex.com/v2/depth.do?symbol=pi_usdt&size=200")).data.bids,
+  "XT.COM": async () => (await gj("https://sapi.xt.com/v4/public/depth?symbol=pi_usdt&limit=500")).result.bids,
+  DigiFinex: async () => (await gj("https://openapi.digifinex.com/v3/order_book?symbol=pi_usdt&limit=150")).bids,
+  OKX: async () => (await gj("https://www.okx.com/api/v5/market/books?instId=PI-USDT&sz=400")).data[0].bids,
+  Bitget: async () => (await gj("https://api.bitget.com/api/v2/spot/market/orderbook?symbol=PIUSDT&type=step0&limit=150")).data.bids,
+};
+async function books(url) {
+  const cache = caches.default, key = new Request("https://cache.local/books-v1");
+  const diag = url.searchParams.get("diag");
+  if (!diag) { const hit = await cache.match(key); if (hit) return hit; }
+  const names = Object.keys(BOOK_FEEDS), fail = [], why = {};
+  const got = await Promise.all(names.map(async (n) => {
+    try {
+      const raw = await BOOK_FEEDS[n]();
+      const bids = raw.map((x) => [+x[0], +x[1]]).filter((x) => x[0] > 0 && x[1] > 0).sort((a, b) => b[0] - a[0]).slice(0, 500);
+      if (bids.length) return { name: n, bids };
+      why[n] = "empty";
+    } catch (e) { why[n] = String(e.message || e); }
+    fail.push(n); return null;
+  }));
+  const list = got.filter(Boolean);
+  const res = json({ ok: list.length > 0, at: Date.now(), books: list, fail, ...(diag ? { why } : {}) });
+  res.headers.set("cache-control", "public, max-age=10");
+  if (list.length && !diag) await cache.put(key, res.clone());
+  return res;
+}
+
 // ---------- 🔮 Lab: Pi 4h direction model (logistic regression trained offline, features computed here exactly like training) ----------
 function labFeatures(pi, btc) {
   // pi, btc: arrays of {ts (sec), o, h, l, c, vq} sorted by ts, hourly. Returns features for the LAST closed candle of pi.
@@ -1095,6 +1127,7 @@ export default {
       if (url.pathname === "/api/tx") return await trackTx(url);
       if (url.pathname === "/api/price") return await livePrice();
       if (url.pathname === "/api/tickers") return await liveTickers(url);
+      if (url.pathname === "/api/books") return await books(url);
       if (url.pathname === "/api/newsdiag") return await newsDiag();
       if (url.pathname === "/api/news") return await news(ctx, url.searchParams.get("lang") || "ar", url.searchParams.get("topic"), url.searchParams.has("debug"));
       if (url.pathname === "/api/leaderboard") {

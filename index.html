@@ -186,6 +186,13 @@
     <h2><span><span data-t="exchanges"></span><span class="q" onclick="tip(event,'hEx')">?</span></span></h2>
     <div id="spread" style="margin-bottom:6px"></div>
     <div id="exchanges"></div>
+    <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px">
+      <div style="font-weight:700;margin-bottom:6px" data-t="sellT"></div>
+      <div class="mut" style="margin-bottom:10px;line-height:1.8" data-t="sellHint"></div>
+      <div class="conv"><input type="number" id="sellIn" dir="ltr" inputmode="decimal" min="0" data-tp="sellPh" onkeydown="if(event.key==='Enter')sellCalc()">
+        <button class="btn" style="flex:0 0 auto;padding:11px 16px" onclick="sellCalc()" data-t="sellGo"></button></div>
+      <div id="sellOut"></div>
+    </div>
   </div>
   <div class="card" id="whaleCard" data-seg="wh" style="display:none">
     <h2><span><span data-t="whales"></span><span class="q" onclick="tip(event,'hWhales')">?</span></span></h2>
@@ -403,7 +410,7 @@ ar: {
   sinceW:"<br>ومحفظتك {dir} {amt}",
   mins:"{n} دقيقة", hrs:"{n} ساعة", days:"{n} يوم", ago:"من {x}",
   exchanges:"سعر Pi على المنصات", highestNow:"أعلى سعر دلوقتي", lowestNow:"أقل سعر", gap:"الفرق بينهم",
-  tagHi:"⬆ الأعلى", thinVol:"تداول قليل — السعر أقل دقة", tagLo:"⬇ الأقل", vol:"حجم",
+  tagHi:"⬆ الأعلى", thinVol:"تداول قليل — السعر أقل دقة", sellT:"💸 لو بعت Pi هتاخد كام فعلًا؟", sellHint:"اكتب عدد الـ Pi ونحسبلك من الطلبات المعروضة دلوقتي في كل منصة: متوسط السعر اللي هتبيع بيه، والمبلغ اللي هتاخده، والسعر هينزل قد إيه.", sellPh:"مثلًا 10000", sellGo:"احسب", sellAvg:"متوسط السعر {p}", sellImp:"السعر هينزل {x}", sellShort:"الطلبات اللي قدرنا نقراها بتكفي {amt} Pi بس (المبلغ ده ليهم) — الباقي هيتباع بسعر أقل", sellNo:"مش بنقدر نقرا الطلبات في: {ex}", sellNote:"محسوبة من دفتر الطلبات في اللحظة دي وقبل رسوم المنصة — الطلبات بتتغير كل ثانية. معلومات بس، مش نصيحة بيع.", tagLo:"⬇ الأقل", vol:"حجم",
   converter:"المحوّل", usdName:"دولار أمريكي",
   market:"السوق النهارده", top:"الأكبر", gainers:"الأكثر صعودًا", losers:"الأكثر هبوطًا",
   news:"أخبار الكريبتو", noNews:"مفيش أخبار دلوقتي",
@@ -444,7 +451,7 @@ en: {
   sinceW:"<br>Your wallet {dir} {amt}",
   mins:"{n} min", hrs:"{n} h", days:"{n} days", ago:"{x} ago",
   exchanges:"Pi price on exchanges", highestNow:"Highest now", lowestNow:"Lowest", gap:"Gap",
-  tagHi:"⬆ highest", thinVol:"low volume — less reliable", tagLo:"⬇ lowest", vol:"Vol",
+  tagHi:"⬆ highest", thinVol:"low volume — less reliable", sellT:"💸 How much would you really get for your Pi?", sellHint:"Type an amount of Pi and we check the buy orders on each exchange right now: your average selling price, what you'd receive, and how far the price would drop.", sellPh:"e.g. 10000", sellGo:"Calculate", sellAvg:"Average price {p}", sellImp:"Price drops {x}", sellShort:"The orders we can read cover only {amt} Pi (amount shown is for those) — the rest would sell lower", sellNo:"Can't read the orders on: {ex}", sellNote:"From the order book at this moment, before exchange fees — orders change every second. Information only, not selling advice.", tagLo:"⬇ lowest", vol:"Vol",
   converter:"Converter", usdName:"US dollar",
   market:"Market today", top:"Top", gainers:"Gainers", losers:"Losers",
   news:"Crypto news", noNews:"No news right now",
@@ -485,7 +492,7 @@ vi: {
   sinceW:"<br>Ví của bạn {dir} {amt}",
   mins:"{n} phút", hrs:"{n} giờ", days:"{n} ngày", ago:"{x} trước",
   exchanges:"Giá Pi trên các sàn", highestNow:"Cao nhất hiện tại", lowestNow:"Thấp nhất", gap:"Chênh lệch",
-  tagHi:"⬆ cao nhất", thinVol:"khối lượng thấp — kém tin cậy", tagLo:"⬇ thấp nhất", vol:"KL",
+  tagHi:"⬆ cao nhất", thinVol:"khối lượng thấp — kém tin cậy", sellT:"💸 Bán Pi thì thực nhận bao nhiêu?", sellHint:"Nhập số Pi, chúng tôi xem lệnh mua hiện có trên từng sàn: giá bán trung bình, số tiền nhận được và giá sẽ giảm bao nhiêu.", sellPh:"vd. 10000", sellGo:"Tính", sellAvg:"Giá trung bình {p}", sellImp:"Giá giảm {x}", sellShort:"Lệnh đọc được chỉ đủ cho {amt} Pi (số tiền là cho phần này) — phần còn lại sẽ bán giá thấp hơn", sellNo:"Không đọc được lệnh trên: {ex}", sellNote:"Tính từ sổ lệnh tại thời điểm này, chưa trừ phí sàn — lệnh thay đổi từng giây. Chỉ là thông tin, không phải lời khuyên bán.", tagLo:"⬇ thấp nhất", vol:"KL",
   converter:"Quy đổi", usdName:"Đô la Mỹ",
   market:"Thị trường hôm nay", top:"Hàng đầu", gainers:"Tăng mạnh", losers:"Giảm mạnh",
   news:"Tin tức crypto", noNews:"Chưa có tin tức",
@@ -526,7 +533,7 @@ id: {
   sinceW:"<br>Dompet Anda {dir} {amt}",
   mins:"{n} menit", hrs:"{n} jam", days:"{n} hari", ago:"{x} lalu",
   exchanges:"Harga Pi di bursa", highestNow:"Tertinggi sekarang", lowestNow:"Terendah", gap:"Selisih",
-  tagHi:"⬆ tertinggi", thinVol:"volume rendah — kurang akurat", tagLo:"⬇ terendah", vol:"Vol",
+  tagHi:"⬆ tertinggi", thinVol:"volume rendah — kurang akurat", sellT:"💸 Kalau jual Pi, dapat berapa sebenarnya?", sellHint:"Ketik jumlah Pi dan kami cek order beli di tiap bursa saat ini: harga jual rata-rata, uang yang kamu terima, dan seberapa jauh harga turun.", sellPh:"mis. 10000", sellGo:"Hitung", sellAvg:"Harga rata-rata {p}", sellImp:"Harga turun {x}", sellShort:"Order yang terbaca hanya cukup untuk {amt} Pi (jumlah ini untuk bagian itu) — sisanya terjual lebih murah", sellNo:"Tidak bisa membaca order di: {ex}", sellNote:"Dari buku order saat ini, sebelum biaya bursa — order berubah tiap detik. Hanya informasi, bukan saran menjual.", tagLo:"⬇ terendah", vol:"Vol",
   converter:"Konverter", usdName:"Dolar AS",
   market:"Pasar hari ini", top:"Teratas", gainers:"Naik", losers:"Turun",
   news:"Berita kripto", noNews:"Belum ada berita",
@@ -567,7 +574,7 @@ fil: {
   sinceW:"<br>Ang wallet mo ay {dir} ng {amt}",
   mins:"{n} minuto", hrs:"{n} oras", days:"{n} araw", ago:"{x} na ang nakalipas",
   exchanges:"Presyo ng Pi sa mga exchange", highestNow:"Pinakamataas ngayon", lowestNow:"Pinakamababa", gap:"Agwat",
-  tagHi:"⬆ pinakamataas", thinVol:"mababang volume — hindi gaanong tumpak", tagLo:"⬇ pinakamababa", vol:"Vol",
+  tagHi:"⬆ pinakamataas", thinVol:"mababang volume — hindi gaanong tumpak", sellT:"💸 Magkano talaga ang makukuha mo sa Pi mo?", sellHint:"I-type kung ilang Pi at titingnan namin ang mga buy order sa bawat exchange ngayon: average na presyo ng benta, matatanggap mo, at gaano bababa ang presyo.", sellPh:"hal. 10000", sellGo:"Kalkulahin", sellAvg:"Average na presyo {p}", sellImp:"Bababa ang presyo ng {x}", sellShort:"Ang mga order na nabasa namin ay para lang sa {amt} Pi (para doon ang halagang ito) — mas mababa ang presyo ng natitira", sellNo:"Hindi mabasa ang mga order sa: {ex}", sellNote:"Mula sa order book sa sandaling ito, bago ang fee ng exchange — nagbabago ang mga order bawat segundo. Impormasyon lang, hindi payo sa pagbenta.", tagLo:"⬇ pinakamababa", vol:"Vol",
   converter:"Converter", usdName:"US dollar",
   market:"Market ngayon", top:"Top", gainers:"Tumaas", losers:"Bumaba",
   news:"Crypto news", noNews:"Walang balita ngayon",
@@ -608,7 +615,7 @@ ko: {
   sinceW:"<br>내 지갑 {dir}: {amt}",
   mins:"{n}분", hrs:"{n}시간", days:"{n}일", ago:"{x} 전",
   exchanges:"거래소별 Pi 가격", highestNow:"현재 최고가", lowestNow:"최저가", gap:"차이",
-  tagHi:"⬆ 최고", thinVol:"거래량 적음 — 정확도 낮음", tagLo:"⬇ 최저", vol:"거래량",
+  tagHi:"⬆ 최고", thinVol:"거래량 적음 — 정확도 낮음", sellT:"💸 Pi를 팔면 실제로 얼마를 받을까?", sellHint:"Pi 수량을 입력하면 지금 각 거래소의 매수 주문으로 평균 매도가, 받는 금액, 가격이 얼마나 떨어지는지 계산합니다.", sellPh:"예: 10000", sellGo:"계산", sellAvg:"평균 가격 {p}", sellImp:"가격 하락 {x}", sellShort:"읽을 수 있는 주문은 {amt} Pi까지만 (표시 금액은 그 부분) — 나머지는 더 낮은 가격에 팔립니다", sellNo:"주문을 읽을 수 없음: {ex}", sellNote:"현재 시점의 호가창 기준, 거래소 수수료 제외 — 주문은 매초 바뀝니다. 정보일 뿐 매도 권유가 아닙니다.", tagLo:"⬇ 최저", vol:"거래량",
   converter:"환산기", usdName:"미국 달러",
   market:"오늘의 시장", top:"시가총액", gainers:"상승", losers:"하락",
   news:"크립토 뉴스", noNews:"현재 뉴스 없음",
@@ -649,7 +656,7 @@ zh: {
   sinceW:"<br>你的钱包{dir} {amt}",
   mins:"{n}分钟", hrs:"{n}小时", days:"{n}天", ago:"{x}前",
   exchanges:"各交易所 Pi 价格", highestNow:"当前最高", lowestNow:"最低", gap:"价差",
-  tagHi:"⬆ 最高", thinVol:"成交量低——参考性较弱", tagLo:"⬇ 最低", vol:"成交额",
+  tagHi:"⬆ 最高", thinVol:"成交量低——参考性较弱", sellT:"💸 卖出 Pi 实际能拿到多少？", sellHint:"输入 Pi 数量，我们按各交易所当前的买单计算：平均卖出价、实际到手金额，以及价格会下跌多少。", sellPh:"例如 10000", sellGo:"计算", sellAvg:"平均价格 {p}", sellImp:"价格下跌 {x}", sellShort:"能读取的买单只够 {amt} Pi（金额仅为这部分）——其余会以更低价格成交", sellNo:"无法读取以下交易所的订单：{ex}", sellNote:"按此刻的订单簿计算，未扣交易所手续费——订单每秒都在变。仅供参考，不是卖出建议。", tagLo:"⬇ 最低", vol:"成交额",
   converter:"换算器", usdName:"美元",
   market:"今日市场", top:"市值", gainers:"涨幅", losers:"跌幅",
   news:"加密货币新闻", noNews:"暂无新闻",
@@ -690,7 +697,7 @@ hi: {
   sinceW:"<br>आपके वॉलेट में {dir}: {amt}",
   mins:"{n} मिनट", hrs:"{n} घंटे", days:"{n} दिन", ago:"{x} पहले",
   exchanges:"एक्सचेंजों पर Pi की कीमत", highestNow:"अभी सबसे ऊँचा", lowestNow:"सबसे कम", gap:"अंतर",
-  tagHi:"⬆ सबसे ऊँचा", thinVol:"कम वॉल्यूम — कम भरोसेमंद", tagLo:"⬇ सबसे कम", vol:"वॉल्यूम",
+  tagHi:"⬆ सबसे ऊँचा", thinVol:"कम वॉल्यूम — कम भरोसेमंद", sellT:"💸 Pi बेचें तो असल में कितना मिलेगा?", sellHint:"Pi की संख्या लिखें, हम हर एक्सचेंज पर अभी के खरीद ऑर्डर देखकर बताएँगे: औसत बिक्री भाव, आपको मिलने वाली रकम, और भाव कितना गिरेगा।", sellPh:"जैसे 10000", sellGo:"गणना करें", sellAvg:"औसत भाव {p}", sellImp:"भाव गिरेगा {x}", sellShort:"जो ऑर्डर हम पढ़ पाए वे सिर्फ़ {amt} Pi के लिए हैं (रकम उतने की है) — बाकी कम भाव पर बिकेगा", sellNo:"इन पर ऑर्डर नहीं पढ़ पाए: {ex}", sellNote:"इस पल की ऑर्डर बुक से, एक्सचेंज फ़ीस से पहले — ऑर्डर हर सेकंड बदलते हैं। सिर्फ़ जानकारी, बेचने की सलाह नहीं।", tagLo:"⬇ सबसे कम", vol:"वॉल्यूम",
   converter:"कन्वर्टर", usdName:"अमेरिकी डॉलर",
   market:"आज का बाज़ार", top:"टॉप", gainers:"बढ़त", losers:"गिरावट",
   news:"क्रिप्टो न्यूज़", noNews:"अभी कोई न्यूज़ नहीं",
@@ -776,6 +783,7 @@ function mseg(name){
   document.querySelectorAll("#p-market .card[data-seg]").forEach(c => c.style.display = c.dataset.seg === name ? "" : "none");
   document.querySelectorAll("#mSeg button").forEach(b => b.classList.toggle("on", b.dataset.seg === name));
   store.set("cn_mseg", name);
+  if(name === "coins" && LITE) loadMarket();
 }
 function go(tab, anchor){
   if(tab === "lab"){ const el = document.getElementById("labApp"); if(!el.innerHTML) el.innerHTML = skel(6); labCall(); }
@@ -788,6 +796,7 @@ function go(tab, anchor){
   if(a){ const y = a.getBoundingClientRect().top + window.scrollY - 70; window.scrollTo({top: Math.max(0, y), behavior: "instant"}); }
   else window.scrollTo(0, 0);
   if(tab === "market" && chartVals) renderChart();
+  if(tab === "market" && LITE && !chartVals) loadChart();
   if(tab === "wallet") saveHistory();
 }
 
@@ -1042,7 +1051,9 @@ function applyLive(){
 }
 async function loadLive(){
   try{
+    const t0 = performance.now();
     const d = await (await fetch(BACKEND + "/api/price")).json();
+    netTimed(performance.now() - t0);
     if(!d.ok) return;
     live = {last: d.last, chg: d.chg, ex: d.ex, at: Date.now()};
     if(!pi.fx) return;
@@ -1532,7 +1543,7 @@ function renderExchanges(){
   const [hi, lo] = exHiLo(list), liq = new Set(exLiquid(list));
   const diff = hi.name !== lo.name;
   document.getElementById("spread").innerHTML = diff
-    ? `<div class="mut" style="line-height:1.9">${t("highestNow")}: <b style="color:var(--up)">${esc(hi.name)}</b> · ${t("lowestNow")}: <b style="color:var(--pi)">${esc(lo.name)}</b><br>${t("gap")}: <span class="num">${((hi.price - lo.price) / lo.price * 100).toFixed(2)}%</span></div>` : "";
+    ? `<div class="mut" style="line-height:1.9">${t("highestNow")}: <b style="color:var(--up)">${esc(hi.name)}</b> · ${t("lowestNow")}: <b style="color:var(--pi)">${esc(lo.name)}</b><br>${t("gap")}: <bdi dir="ltr" class="num">${((hi.price - lo.price) / lo.price * 100).toFixed(2)}%</bdi></div>` : "";
   el.innerHTML = list.map(x => {
     const tag = (diff ? (x === hi ? ` <span style="color:var(--up);font-size:11px">${t("tagHi")}</span>` : x === lo ? ` <span style="color:var(--pi);font-size:11px">${t("tagLo")}</span>` : "") : "") +
       (liq.has(x) ? "" : `<div class="mut" style="font-size:11px">${t("thinVol")}</div>`);
@@ -1541,6 +1552,37 @@ function renderExchanges(){
   }).join("");
 }
 
+
+// ===== 💸 Sell calculator: walk each exchange's live buy orders for the amount (information only) =====
+let sellBusy = false;
+function sellWalk(bids, amt){
+  let rem = amt, usd = 0;
+  for(const [p, q] of bids){ const take = Math.min(rem, q); usd += take * p; rem -= take; if(rem <= 1e-9) break; }
+  const filled = amt - Math.max(rem, 0);
+  return {usd, filled, avg: filled > 0 ? usd / filled : 0, best: bids[0][0], short: rem > 1e-9};
+}
+async function sellCalc(){
+  const el = document.getElementById("sellOut"), amt = parseFloat(document.getElementById("sellIn").value);
+  if(!(amt > 0) || sellBusy) return;
+  sellBusy = true; el.innerHTML = `<div style="margin-top:12px">${skel(3)}</div>`;
+  try{
+    const d = await (await fetch(BACKEND + "/api/books")).json();
+    if(!d.ok) throw new Error("x");
+    const fx = pi.usd && pi.loc ? pi.loc / pi.usd : null;
+    const rows = d.books.map(b => ({name: b.name, ...sellWalk(b.bids, amt)}))
+      .sort((a, b) => (a.short - b.short) || (b.usd - a.usd));
+    el.innerHTML = `<div class="res" style="line-height:1.7">` + rows.map(r => {
+      const imp = Math.max(0, (1 - r.avg / r.best) * 100);
+      return `<div class="row"><div>${esc(r.name)}<div class="mut">${t("sellAvg", {p: `<bdi class="num">$${fmtPx(r.avg)}</bdi>`})}</div>
+        ${r.short ? `<div class="mut dn" style="font-size:12px">${t("sellShort", {amt: fmtPi(r.filled)})}</div>`
+                  : `<div class="mut" style="font-size:12px">${t("sellImp", {x: `<bdi dir="ltr" class="num">${fmt(imp, 2)}%</bdi>`})}</div>`}</div>
+        <div class="end"><b class="num">$${fmt(r.usd, 2)}</b>${fx && CURC !== "usd" ? `<div class="mut">${money(r.usd * fx)}</div>` : ""}</div></div>`;
+    }).join("") +
+    (d.fail && d.fail.length ? `<div class="mut" style="font-size:12px;margin-top:6px">${t("sellNo", {ex: d.fail.map(esc).join(LANG === "ar" ? "، " : ", ")})}</div>` : "") +
+    `<div class="mut" style="font-size:12px;margin-top:6px">ℹ️ ${t("sellNote")}</div></div>`;
+  }catch(e){ el.innerHTML = `<div style="margin-top:12px">${errBox("sellCalc()")}</div>`; }
+  sellBusy = false;
+}
 // ===== Converter =====
 function convert(){
   if(!pi.usd) return;
@@ -1843,6 +1885,18 @@ function welDone(save){
   document.getElementById("welcome").classList.remove("on");
 }
 
+// ===== 📶 Slow networks: same app, lighter loading (no extra screen) =====
+// On 2G / data saver, or when our own requests keep taking > 4 s: load the essentials first (price, exchanges, whales, news),
+// load charts and the 100-coin list only when needed or later, and refresh less often. Back to normal when the network gets faster.
+const NETC = navigator.connection || navigator.mozConnection || navigator.webkitConnection || null;
+const netSlow = () => !!(NETC && (NETC.saveData || /2g/.test(NETC.effectiveType || "")));
+let slowHits = 0, LITE = netSlow();
+function netTimed(ms){ if(ms > 4000) slowHits = Math.min(slowHits + 1, 4); else if(ms < 1500 && slowHits) slowHits--; LITE = netSlow() || slowHits >= 2; }
+try{ if(NETC && NETC.addEventListener) NETC.addEventListener("change", () => { LITE = netSlow() || slowHits >= 2; }); }catch(e){}
+function every(fn, ms, liteMs){ const tick = () => { try{ fn(); }catch(e){} setTimeout(tick, LITE ? liteMs : ms); }; setTimeout(tick, LITE ? liteMs : ms); }
+const later = f => LITE ? setTimeout(f, 12000) : f();
+const coinsOpen = () => document.getElementById("p-market").classList.contains("on") && (store.get("cn_mseg") || "pi") === "coins";
+
 // ===== Run =====
 let lastUpdate = null;
 function renderUpdated(){ if(lastUpdate) document.getElementById("updated").textContent = t("updated") + " " + lastUpdate.toLocaleTimeString(LANGS[LANG].locale); }
@@ -1854,7 +1908,7 @@ function rerenderAll(){
   renderWhales(); renderChain(); renderWeekly(); renderSummary();
 }
 async function refresh(){
-  await Promise.allSettled([loadPi(), loadExchanges(), loadMarket()]);
+  await Promise.allSettled([loadPi(), loadExchanges(), LITE && !coinsOpen() ? null : loadMarket()]);
   lastUpdate = new Date(); renderUpdated();
 }
 // show the last numbers saved on this phone right away, then refresh them in the background
@@ -1875,20 +1929,20 @@ rerenderAll();
 renderCal();
 welcomeMaybe();
 go(["lab", "admin"].includes(store.get("cn_tab")) ? "home" : (store.get("cn_tab") || "home"));   // the private lab only opens after sign-in
-loadHomeChart();
+later(loadHomeChart);
 loadWhales();
 loadCal();
-loadWeekly();
+later(loadWeekly);
 loadChain();
-setInterval(loadWhales, 300000);
+every(loadWhales, 300000, 900000);
 login(true);
-loadChart();
+later(loadChart);
 loadNews();
-loadBoard();
+later(loadBoard);
 refresh();
-setInterval(refresh, 120000);
+every(refresh, 120000, 300000);
 loadLive();
-setInterval(() => { if(document.visibilityState === "visible") loadLive(); }, 15000);
+every(() => { if(document.visibilityState === "visible") loadLive(); }, 15000, 60000);
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") loadLive(); });
 </script>
 </body>
