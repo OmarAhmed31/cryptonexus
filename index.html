@@ -953,7 +953,7 @@ function labRender(d) {
       ${L.all.n < 100 ? `<div class="mut">العدد لسه صغير، والرقم هيبقى له معنى بعد حوالي 100 توقع (4 أيام تقريبًا).</div>` : ""}`;
   } else h += `<div class="mut">لسه مفيش توقعات اتحسمت. كل توقع بيتحسم بعد ${H} ساعات من وقته.</div>`;
   h += `</div>`;
-  h += `<div class="card"><h2>آخر التوقعات</h2><table class="ltab"><tr><th>الوقت</th><th>احتمال الصعود</th><th>الإشارة</th><th>اللي حصل</th></tr>
+  h += `<div class="card"><h2>آخر التوقعات</h2><table class="ltab"><tr><th>الوقت</th><th>احتمال الصعود</th><th>التوقع</th><th>اللي حصل فعلًا بعد 4 ساعات</th></tr>
     ${d.recent.slice(0, 24).map(r => { const b = labBucket(r.p);
       const res = r.out == null ? '<span class="mut">⏳ مستني</span>' : `<span class="${r.out > 0 ? "up" : "dn"}" style="direction:ltr;display:inline-block">${r.out > 0 ? "▲" : "▼"} ${(Math.abs(Math.expm1(r.out)) * 100).toFixed(2)}%</span> ${((r.p > 0.5) === (r.out > 0)) ? "✅" : "❌"}`;
       return `<tr><td>${fmtT(r.ts)}</td><td class="n">${pct(r.p)}</td><td class="${b.c}">${b.t}</td><td>${res}</td></tr>`; }).join("")}</table></div>`;
