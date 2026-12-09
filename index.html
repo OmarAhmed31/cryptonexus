@@ -909,6 +909,16 @@ function labBucket(p) {
   if (p <= LM.q20) return { t: "ميل واضح للهبوط", c: "dn" };
   return { t: "مفيش إشارة واضحة", c: "mut" };
 }
+// typical size of the move after this kind of reading, measured on the walk-forward test (a range, not an exact forecast)
+function labMoves(now) {
+  const mv = LM.backtest && LM.backtest.moves; if (!mv) return "";
+  const k = now.p <= LM.q20 ? "dn" : now.p >= LM.q80 ? "up" : "mid", m = mv[k], P = +now.price;
+  const LT = (t) => `<span style="direction:ltr;display:inline-block">${t}</span>`, sg = (x) => LT(`${x > 0 ? "+" : ""}${x.toFixed(2)}%`), px = (x) => LT(`$${(P * (1 + x / 100)).toFixed(5)}`);
+  return `<div class="lnote" style="margin-top:10px">📏 <b>هيتحرك قد إيه؟</b> في المرات اللي النموذج قال فيها كده قبل كده (${m.n.toLocaleString("en-US")} مرة):
+    نص المرات السعر اتحرك بين ${sg(m.q25)} و ${sg(m.q75)}، يعني من السعر ده تقريبًا بين ${px(m.q25)} و ${px(m.q75)}.
+    نزل أكتر من 0.5% في ${pct(m.fell)} منهم، وطلع أكتر من 0.5% في ${pct(m.rose)}. المتوسط ${sg(m.mean)}.
+    <div class="mut" style="margin-top:4px">النموذج بيعرف الاتجاه أحسن من الحجم، فده مدى متوقع مش رقم مضبوط.</div></div>`;
+}
 function labRender(d) {
   LM = d.model;
   const bt = LM.backtest, H = LM.horizon;
@@ -922,6 +932,7 @@ function labRender(d) {
       <div class="lgauge"><i style="left:calc(${(d.now.p * 100).toFixed(1)}% - 2px)"></i></div>
       <div class="mut" style="display:flex;justify-content:space-between;direction:ltr"><span>هبوط</span><span>صعود</span></div>
       <div class="mut" style="margin-top:8px">سعر Pi وقت التوقع: <b style="direction:ltr;display:inline-block">$${d.now.price}</b> · التوقع لحد ${fmtT(end)}</div>
+      ${labMoves(d.now)}
     </div>`;
   }
   const row = (lbl, s) => `<tr><td>${lbl}</td><td class="n">${s.n.toLocaleString("en-US")}</td><td class="n"><b class="${s.acc > s.base ? "up" : "dn"}">${pct(s.acc)}</b></td><td class="n">${pct(s.base)}</td><td class="n">${pct(s.upHi)}</td><td class="n">${pct(s.upLo)}</td><td class="n">${pct(s.upAll)}</td></tr>`;

@@ -27,11 +27,18 @@ def st(r):
                 auc=round(float(roc_auc_score(r.yb,r.logit)),4), upHi=round(float(r.yb[hi].mean()),4), nHi=int(hi.sum()),
                 upLo=round(float(r.yb[lo].mean()),4), nLo=int(lo.sum()), upAll=round(float(up),4),
                 retHi=round(float(r.y[hi].mean()*100),3), retLo=round(float(r.y[lo].mean()*100),3), retAll=round(float(r.y.mean()*100),3))
+# how big the 4h move was after each kind of reading (to show a typical range, not a point forecast)
+def moves(r):
+    m=(np.exp(r.y)-1)*100; out={}
+    for k,sel in [('dn',r.logit<=q20),('mid',(r.logit>q20)&(r.logit<q80)),('up',r.logit>=q80)]:
+        x=m[sel]; out[k]=dict(n=int(len(x)),mean=round(float(x.mean()),3),med=round(float(x.median()),3),q25=round(float(x.quantile(.25)),3),
+                             q75=round(float(x.quantile(.75)),3),fell=round(float((x<-0.5).mean()),4),rose=round(float((x>0.5).mean()),4))
+    return out
 sc=StandardScaler().fit(X); lr=LogisticRegression(C=0.05,max_iter=3000).fit(sc.transform(X),yb)
 model=dict(version=pd.Timestamp.utcnow().strftime('%Y-%m-%d'), horizon=H, features=list(X.columns),
            mean=[float(v) for v in sc.mean_], scale=[float(v) for v in sc.scale_], coef=[float(v) for v in lr.coef_[0]], intercept=float(lr.intercept_[0]),
            q20=q20, q80=q80, trainedTo=str(X.index.max()), nTrain=int(len(X)),
            backtest=dict(start=str(R.index.min().date()), end=str(R.index.max().date()), split=str(half.date()),
-                         all=st(R), h1=st(R[R.index<half]), h2=st(R[R.index>=half])))
+                         all=st(R), h1=st(R[R.index<half]), h2=st(R[R.index>=half]), moves=moves(R)))
 json.dump(model,open(sys.argv[1] if len(sys.argv)>1 else 'testnet/src/model4h.json','w'),indent=1)
 print(json.dumps(model['backtest']))
