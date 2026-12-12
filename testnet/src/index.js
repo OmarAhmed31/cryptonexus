@@ -1049,7 +1049,8 @@ async function lab(env, request) {
   if (!list.length || Date.now() / 1000 - list[0].ts > 3 * 3600) { try { await labTick(env); list = await db.labList(48); } catch (e) {} }
   const m = LAB_MODEL;
   return json({ ok: true, user: uname, owner, users: owner ? await db.labUsers() : undefined,
-    model: { version: m.version, horizon: m.horizon, q20: m.q20, q80: m.q80, trainedTo: m.trainedTo, nTrain: m.nTrain, backtest: m.backtest },
+    model: { version: m.version, horizon: m.horizon, q20: m.q20, q80: m.q80, trainedTo: m.trainedTo, nTrain: m.nTrain, backtest: m.backtest, nFeat: m.features.length,
+      vol: m.vol ? { nFeat: m.vol.features.length, q20: m.vol.q20, q80: m.vol.q80, backtest: m.vol.backtest } : undefined },
     now: list[0] || null, recent: list, live: labStats(await db.labAll()), market: await db.marketCount() });
 }
 
