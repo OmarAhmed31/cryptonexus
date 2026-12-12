@@ -1101,8 +1101,11 @@ async function loadLive(){
     const d = await (await fetch(BACKEND + "/api/price")).json();
     netTimed(performance.now() - t0);
     if(!d.ok) return;
-    live = {last: d.last, chg: d.chg, ex: d.ex, at: Date.now()};
-    if(!pi.fx) return;
+    // same price as the last tick and already on screen → just mark it fresh, skip re-drawing 7 sections
+    const same = live && live.shown && live.last === d.last && live.chg === d.chg && live.ex === d.ex && pi.usd === d.last;
+    live = {last: d.last, chg: d.chg, ex: d.ex, at: Date.now(), shown: same};
+    if(!pi.fx || same) return;
+    live.shown = true;
     applyLive(); cache.set("pi_" + CURC, pi);
     renderPi(); convert(); renderWallet(); renderHomeWallet(); renderSummary();
     renderHomeChart(); if(document.getElementById("p-market").classList.contains("on")) renderChart();
