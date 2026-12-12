@@ -8,7 +8,7 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*", "/s/*"]
   },
-  "triggers": { "crons": ["*/30 * * * *"] },
+  "triggers": { "crons": ["*/30 * * * *", "5 * * * *"] },
   "durable_objects": {
     "bindings": [{ "name": "STATS", "class_name": "Stats" }]
   },

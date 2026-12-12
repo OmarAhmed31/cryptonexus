@@ -56,6 +56,7 @@ export class Stats extends DurableObject {
   }
   labOpen() { return this.sql.exec(`SELECT ts, price FROM lab_preds WHERE out IS NULL ORDER BY ts`).toArray(); }
   labScore(ts, out) { this.sql.exec(`UPDATE lab_preds SET out=? WHERE ts=?`, out, ts); return true; }
+  labScoreMany(pairs) { for (const [ts, out] of pairs) this.sql.exec(`UPDATE lab_preds SET out=? WHERE ts=?`, out, ts); return pairs.length; }
   labList(limit) { return this.sql.exec(`SELECT ts, p, price, ver, out FROM lab_preds ORDER BY ts DESC LIMIT ?`, limit).toArray(); }
   labAll() { return this.sql.exec(`SELECT ts, p, out FROM lab_preds WHERE out IS NOT NULL ORDER BY ts`).toArray(); }
   marketAdd(r) { this.sql.exec(`INSERT OR REPLACE INTO lab_market VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, r.ts, r.mid, r.spread, r.bid1, r.ask1, r.bid2, r.ask2, r.bid5, r.ask5, r.span, r.funding, r.oi, r.lsr, r.mark, r.okx_funding); }
@@ -960,10 +961,12 @@ async function labTick(env) {
   const p = labPredict(LAB_MODEL, labFeatures(pi, btc));
   if (Number.isFinite(p)) await db.labAdd(last.ts, p, last.c, LAB_MODEL.version);
   const byTs = new Map(pi.map((x) => [x.ts, x.c])), H = LAB_MODEL.horizon * 3600;
+  const done = [];
   for (const o of await db.labOpen()) {
     const later = byTs.get(o.ts + H);
-    if (later) await db.labScore(o.ts, Math.log(later / o.price));
+    if (later) done.push([o.ts, Math.log(later / o.price)]);
   }
+  if (done.length) await db.labScoreMany(done);   // one DO call instead of one per prediction
   return { ok: true, ts: last.ts, p };
 }
 // hourly (from the cron): order-book depth and futures positioning, stored so the model can be tested on them later
@@ -1118,12 +1121,15 @@ const mask = (u) => (u.length <= 3 ? u[0] + "**" : u.slice(0, 3) + "*".repeat(Ma
 export default {
   // every 30 min: save exchange balances so 24h / 7d changes are exact
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(snapshotCex(env));
-    ctx.waitUntil(recordMoves(env));
-    if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() < 30) {
+    // lab jobs run in their own hourly invocation (:05) so they get their own subrequest budget
+    // and Gate has already closed the last hourly candle
+    if (event.cron === "5 * * * *") {
       ctx.waitUntil(labTick(env).catch(() => {}));
       ctx.waitUntil(labSnapshot(env).catch(() => {}));
+      return;
     }
+    ctx.waitUntil(snapshotCex(env));
+    ctx.waitUntil(recordMoves(env));
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
