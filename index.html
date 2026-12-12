@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CryptoNexus</title>
+<link rel="preconnect" href="https://sdk.minepi.com">
+<link rel="preconnect" href="https://api.coingecko.com">
+<link rel="preconnect" href="https://cryptonexus-test.omar-ahmed151000.workers.dev">
 <script src="https://sdk.minepi.com/pi-sdk.js"></script>
 <style>
   :root{
@@ -891,11 +894,17 @@ async function login(silent){
     const auth = await Pi.authenticate(["username"], onIncompletePaymentFound);
     store.set("cn_user", auth.user.username);
     showUser(auth.user.username);
-    labToken = auth.accessToken; labCall(); admCall();
+    labToken = auth.accessToken;
+    // no content-type header → a "simple" request, so the browser skips the extra OPTIONS round trip
     fetch(BACKEND + "/api/track", {
-      method: "POST", headers: {"content-type": "application/json"},
+      method: "POST",
       body: JSON.stringify({accessToken: auth.accessToken, app: "main"})
-    }).then(r => r.json()).then(d => { if(d.ok){ lastStreak = d; showStreak(); } loadBoard(); }).catch(() => {});
+    }).then(r => r.json()).then(d => {
+      if(d.ok){ lastStreak = d; showStreak(); }
+      // ask for the private pages only if the server says this user may open them (older server: ask anyway)
+      if(d.lab !== false) labCall(); if(d.admin !== false) admCall();
+      loadBoard();
+    }).catch(() => { labCall(); admCall(); });
   }catch(e){ if(!silent) alert(t("loginFail")); }
 }
 
@@ -968,7 +977,7 @@ function labRender(d) {
 async function labCall(extra){
   if(!labToken) return null;
   try{
-    const d = await (await fetch(BACKEND + "/api/lab", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({accessToken: labToken, ...(extra || {})})})).json();
+    const d = await (await fetch(BACKEND + "/api/lab", {method: "POST", body: JSON.stringify({accessToken: labToken, ...(extra || {})})})).json();
     document.querySelectorAll(".labEntry").forEach(e => e.style.display = d.ok ? "" : "none");
     if(d.ok) labRender(d);
     return d;
@@ -1043,7 +1052,7 @@ async function admUsers(action, username){ if(username && username.trim()) await
 async function admCall(extra){
   if(!labToken) return null;
   try{
-    const d = await (await fetch(BACKEND + "/api/admin", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({accessToken: labToken, ...(extra || {})})})).json();
+    const d = await (await fetch(BACKEND + "/api/admin", {method: "POST", body: JSON.stringify({accessToken: labToken, ...(extra || {})})})).json();
     document.querySelectorAll(".admEntry").forEach(e => e.style.display = d.ok ? "" : "none");
     if(d.ok) admRender(d);
     return d;
@@ -1996,7 +2005,7 @@ function ev(name){
 function evFlush(open){
   if(!evQ.length && !open) return;
   const e = evQ.splice(0, 12);
-  fetch(BACKEND + "/api/open", {method: "POST", headers: {"content-type": "application/json"}, keepalive: true, body: JSON.stringify({...(open || {}), e})}).catch(() => {});
+  fetch(BACKEND + "/api/open", {method: "POST", keepalive: true, body: JSON.stringify({...(open || {}), e})}).catch(() => {});
   if(evQ.length) evT = setTimeout(evFlush, 300);
 }
 const cairoDay = (d = new Date()) => new Intl.DateTimeFormat("en-CA", {timeZone: "Africa/Cairo"}).format(d);

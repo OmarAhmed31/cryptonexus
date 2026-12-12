@@ -20,6 +20,7 @@ const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET,POST,OPTIONS",
   "access-control-allow-headers": "content-type",
+  "access-control-max-age": "7200", // let browsers reuse the preflight answer (Chrome caps at 2h)
 };
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -66,6 +67,11 @@ export class Stats extends DurableObject {
   // anonymous app-open counter: only a number per day and kind (pi/web, new/returning) — no user data
   addOpen(kind) { this.sql.exec(`INSERT INTO opens(day, kind, n) VALUES(?,?,1) ON CONFLICT(day, kind) DO UPDATE SET n = n + 1`, today(), kind); }
   addEvents(names) { for (const n of names) this.sql.exec(`INSERT INTO evs(day, name, n) VALUES(?,?,1) ON CONFLICT(day, name) DO UPDATE SET n = n + 1`, today(), n); }
+  // which private pages this Pi username may open (one DO call, used at sign-in)
+  access(username) {
+    const has = (t) => this.sql.exec(`SELECT 1 FROM ${t} WHERE username=? LIMIT 1`, username).toArray().length > 0;
+    return { lab: has("lab_users"), admin: has("adm_users") };
+  }
   admUsers() { return this.sql.exec(`SELECT username, added_by, ts FROM adm_users ORDER BY ts`).toArray(); }
   admUserSet(username, by, add) {
     if (add) this.sql.exec(`INSERT OR REPLACE INTO adm_users(username, added_by, ts) VALUES(?,?,?)`, username, by, Date.now());
@@ -307,8 +313,9 @@ async function track(env, request) {
   const a = app === "test" ? "test" : "main";
   const db = store(env);
   await db.track(a, user.uid, user.username);
-  const st = await db.streak(user.uid, a);
-  return json({ ok: true, username: user.username, ...st });
+  const [st, acc] = await Promise.all([db.streak(user.uid, a), db.access(user.username)]);
+  return json({ ok: true, username: user.username, ...st,
+    lab: user.username === LAB_OWNER || acc.lab, admin: ADMINS.includes(user.username) || acc.admin });
 }
 
 async function chainCount(env) {
