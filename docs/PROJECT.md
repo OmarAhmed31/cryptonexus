@@ -27,6 +27,9 @@ then grow real users and, later, income.
 - No trading recommendations anywhere (prices and information only).
 - Commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
+## Testing rule (Dec 12 bug)
+- The lab page broke because it read `LM.features` while `/api/lab` only sends a summary of the model. Playwright mocks must copy the exact shape the server returns (build them from the worker's response code, not from model4h.json), and any new field the page reads must be added to the endpoint in the same commit.
+
 ## Privacy policy rule (Omar 8/12)
 - privacy.html must always match what the app really collects/stores. Any new feature that collects or stores anything → update privacy.html (Arabic + English) in the same commit. Pi reviews these URLs; a mismatch can get the app rejected or removed.
 
