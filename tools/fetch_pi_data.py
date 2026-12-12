@@ -117,7 +117,12 @@ for name, fn in [("pi_1h_mexc.csv", lambda: mexc("PIUSDT", START)), ("btc_1h_mex
     except Exception as e:
         print(name, "failed:", e)
 
-for name, fn in [("pi_funding_gate.csv", lambda: (["ts", "rate"], gate_funding())), ("pi_stats_gate.csv", lambda: gate_stats(START)),
+def fear_greed():
+    # crypto Fear & Greed index (alternative.me), daily since 2018; ts = start of the UTC day it describes
+    d = get("https://api.alternative.me/fng/?limit=0&format=json").get("data", [])
+    return [(int(x["timestamp"]), int(x["value"])) for x in d]
+
+for name, fn in [("fear_greed.csv", lambda: (["ts", "value"], fear_greed())), ("pi_funding_gate.csv", lambda: (["ts", "rate"], gate_funding())), ("pi_stats_gate.csv", lambda: gate_stats(START)),
                  ("pi_funding_okx.csv", lambda: (["ts", "rate"], okx_funding()))]:
     try:
         header, rows = fn()
