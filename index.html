@@ -937,6 +937,30 @@ function labMoves(now) {
     نزل أكتر من 0.5% في ${pct(m.fell)} منهم، وطلع أكتر من 0.5% في ${pct(m.rose)}. المتوسط ${sg(m.mean)}.
     <div class="mut" style="margin-top:4px">النموذج بيعرف الاتجاه أحسن من الحجم، فده مدى متوقع مش رقم مضبوط.</div></div>`;
 }
+// 🌊 move-size reading: chance of a >1% move either way in the next 4 h (much easier to forecast than direction)
+function labVol(d) {
+  const V = LM.vol; if (!V) return "";
+  const bt = V.backtest, A = bt.all, now = d.now || {}, pv = now.pv;
+  const k = pv == null ? null : pv <= V.q20 ? "calm" : pv >= V.q80 ? "wild" : "mid";
+  const NM = {calm: ["هادية", "up"], mid: ["عادية", ""], wild: ["عنيفة", "dn"]};
+  const LT = (t) => `<span style="direction:ltr;display:inline-block">${t}</span>`, sg = (x) => LT(`${x > 0 ? "+" : ""}${x.toFixed(2)}%`);
+  let h = `<div class="card"><h2>🌊 الحركة المتوقعة — الـ ${LM.horizon} ساعات الجاية</h2>`;
+  if (k) {
+    const b = A[k];
+    h += `<div class="lbig ${NM[k][1]}" style="font-size:34px">${NM[k][0]}</div>
+      <div class="mut">احتمال إن السعر يتحرك أكتر من 1% (طلوع أو نزول): <b>${pct(pv)}</b> · العادي ${pct(A.base)}</div>
+      <div class="lnote" style="margin-top:8px">في المرات اللي القراية كانت «${NM[k][0]}» قبل كده (${b.n.toLocaleString("en-US")} مرة):<br>
+        • اتحرك أكتر من 1% في <b>${pct(b.big)}</b> منهم (نزل ${pct(b.drop1)} · طلع ${pct(b.rise1)})<br>
+        • نزل أكتر من 2% في <b>${pct(b.drop2)}</b><br>
+        • نص المرات الحركة كانت بين ${sg(b.q25)} و ${sg(b.q75)}</div>`;
+  } else h += `<div class="mut">القراية دي هتظهر مع التوقع الجاي (بتتحسب كل ساعة).</div>`;
+  h += `<table class="ltab" style="margin-top:8px"><tr><th></th><th>اتحرك أكتر من 1% لما قال «هادية»</th><th>لما قال «عادية»</th><th>لما قال «عنيفة»</th><th>جودة التمييز (AUC)</th></tr>
+    ${[["الكل", A], ["النص الأول", bt.h1], ["النص التاني", bt.h2]].map(([l, x]) => `<tr><td>${l}</td><td class="n">${pct(x.calm.big)}</td><td class="n">${pct(x.mid.big)}</td><td class="n">${pct(x.wild.big)}</td><td class="n">${x.auc.toFixed(2)}</td></tr>`).join("")}</table>
+    <div class="mut" style="margin-top:6px">اتقاس على بيانات ما شافهاش من ${bt.start} لـ ${bt.end}. الـ AUC: 0.5 يعني تخمين عشوائي، وتوقع الاتجاه عندنا 0.56 بس، فده أقوى بكتير. بيقول الحركة هتبقى كبيرة ولا صغيرة، مش اتجاهها.</div>`;
+  const LV = d.live && d.live.vol;
+  if (LV && LV.all) h += `<div class="mut" style="margin-top:6px">📡 من ساعة ما اشتغل (${LV.all.n} قراية اتحسمت): اتحرك أكتر من 1% بعد «هادية» ${LV.calm ? pct(LV.calm.big) + " من " + LV.calm.n : "—"} · «عادية» ${LV.mid ? pct(LV.mid.big) + " من " + LV.mid.n : "—"} · «عنيفة» ${LV.wild ? pct(LV.wild.big) + " من " + LV.wild.n : "—"}</div>`;
+  return h + `</div>`;
+}
 function labRender(d) {
   LM = d.model;
   const bt = LM.backtest, H = LM.horizon;
@@ -953,6 +977,7 @@ function labRender(d) {
       ${labMoves(d.now)}
     </div>`;
   }
+  h += labVol(d);
   const row = (lbl, s) => `<tr><td>${lbl}</td><td class="n">${s.n.toLocaleString("en-US")}</td><td class="n"><b class="${s.acc > s.base ? "up" : "dn"}">${pct(s.acc)}</b></td><td class="n">${pct(s.base)}</td><td class="n">${pct(s.upHi)}</td><td class="n">${pct(s.upLo)}</td><td class="n">${pct(s.upAll)}</td></tr>`;
   h += `<div class="card"><h2>النموذج اتقاس إزاي (على بيانات ما شافهاش)</h2>
     <div class="mut">كل شهر من ${bt.start} لـ ${bt.end} اتدرب على اللي قبله بس، واتقاس على الشهر ده. القسمين لوحدهم عشان نتأكد إنه ثابت.</div>

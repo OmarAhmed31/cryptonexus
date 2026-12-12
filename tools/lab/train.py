@@ -40,5 +40,7 @@ model=dict(version=pd.Timestamp.utcnow().strftime('%Y-%m-%d'), horizon=H, featur
            q20=q20, q80=q80, trainedTo=str(X.index.max()), nTrain=int(len(X)),
            backtest=dict(start=str(R.index.min().date()), end=str(R.index.max().date()), split=str(half.date()),
                          all=st(R), h1=st(R[R.index<half]), h2=st(R[R.index>=half]), moves=moves(R)))
+from volmodel import fit_vol
+model['vol']=fit_vol()   # move-size reading (calm / normal / big move)
 json.dump(model,open(sys.argv[1] if len(sys.argv)>1 else 'testnet/src/model4h.json','w'),indent=1)
 print(json.dumps(model['backtest']))

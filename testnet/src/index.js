@@ -51,6 +51,8 @@ export class Stats extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS imgs(id TEXT PRIMARY KEY, data BLOB, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS moves(hash TEXT, dir TEXT, t INTEGER, amt REAL, ex TEXT, kind TEXT, PRIMARY KEY(hash, dir))`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS lab_preds(ts INTEGER PRIMARY KEY, p REAL, price REAL, ver TEXT, out REAL)`);
+    // pv = chance of a >1% move (either way) in the next 4 h, added Dec 12 2026 (older rows stay NULL)
+    try { this.sql.exec(`ALTER TABLE lab_preds ADD COLUMN pv REAL`); } catch (e) {}
     this.sql.exec(`CREATE TABLE IF NOT EXISTS lab_market(ts INTEGER PRIMARY KEY, mid REAL, spread REAL, bid1 REAL, ask1 REAL, bid2 REAL, ask2 REAL, bid5 REAL, ask5 REAL, span REAL, funding REAL, oi REAL, lsr REAL, mark REAL, okx_funding REAL)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS lab_users(username TEXT PRIMARY KEY, added_by TEXT, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS evs(day TEXT, name TEXT, n INTEGER, PRIMARY KEY(day, name))`);
@@ -63,15 +65,15 @@ export class Stats extends DurableObject {
   }
 
   // 🔮 lab: every hourly prediction is stored, then scored when its 4 hours have passed
-  labAdd(ts, p, price, ver) {
-    this.sql.exec(`INSERT OR IGNORE INTO lab_preds(ts, p, price, ver, out) VALUES(?,?,?,?,NULL)`, ts, p, price, ver);
+  labAdd(ts, p, price, ver, pv = null) {
+    this.sql.exec(`INSERT OR IGNORE INTO lab_preds(ts, p, price, ver, out, pv) VALUES(?,?,?,?,NULL,?)`, ts, p, price, ver, pv);
     return true;
   }
   labOpen() { return this.sql.exec(`SELECT ts, price FROM lab_preds WHERE out IS NULL ORDER BY ts`).toArray(); }
   labScore(ts, out) { this.sql.exec(`UPDATE lab_preds SET out=? WHERE ts=?`, out, ts); return true; }
   labScoreMany(pairs) { for (const [ts, out] of pairs) this.sql.exec(`UPDATE lab_preds SET out=? WHERE ts=?`, out, ts); return pairs.length; }
-  labList(limit) { return this.sql.exec(`SELECT ts, p, price, ver, out FROM lab_preds ORDER BY ts DESC LIMIT ?`, limit).toArray(); }
-  labAll() { return this.sql.exec(`SELECT ts, p, out FROM lab_preds WHERE out IS NOT NULL ORDER BY ts`).toArray(); }
+  labList(limit) { return this.sql.exec(`SELECT ts, p, price, ver, out, pv FROM lab_preds ORDER BY ts DESC LIMIT ?`, limit).toArray(); }
+  labAll() { return this.sql.exec(`SELECT ts, p, out, pv FROM lab_preds WHERE out IS NOT NULL ORDER BY ts`).toArray(); }
   marketAdd(r) { this.sql.exec(`INSERT OR REPLACE INTO lab_market VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, r.ts, r.mid, r.spread, r.bid1, r.ask1, r.bid2, r.ask2, r.bid5, r.ask5, r.span, r.funding, r.oi, r.lsr, r.mark, r.okx_funding); }
   marketCount() { return this.sql.exec(`SELECT COUNT(*) AS n, MIN(ts) AS first, MAX(ts) AS last FROM lab_market`).toArray()[0]; }
   marketList(n) { return this.sql.exec(`SELECT * FROM lab_market ORDER BY ts DESC LIMIT ?`, n).toArray(); }
@@ -962,6 +964,14 @@ function labFeatures(pi, btc) {
   f.hs = Math.sin(2 * Math.PI * hr / 24); f.hc = Math.cos(2 * Math.PI * hr / 24); f.dws = Math.sin(2 * Math.PI * dw / 7); f.dwc = Math.cos(2 * Math.PI * dw / 7);
   return f;
 }
+// move-size features — must match vol_features() in tools/lab/volmodel.py
+function labVolFeatures(pi) {
+  const n = pi.length, i = n - 1, lc = pi.map((x) => Math.log(x.c)), r1 = lc.map((v, k) => (k ? v - lc[k - 1] : NaN));
+  const std = (end, w) => { let s = 0, s2 = 0; for (let k = end - w + 1; k <= end; k++) { s += r1[k]; s2 += r1[k] * r1[k]; } const m = s / w; return Math.sqrt(Math.max(0, (s2 - w * m * m) / (w - 1))); };
+  let gk = 0; for (let k = i - 23; k <= i; k++) { const hl = Math.log(pi[k].h / pi[k].l), co = lc[k] - Math.log(pi[k].o); gk += 0.5 * hl * hl - (2 * Math.log(2) - 1) * co * co; }
+  let ew = null; for (let k = 1; k <= i; k++) { const v = r1[k] * r1[k]; ew = ew === null ? v : 0.06 * v + 0.94 * ew; }
+  return { lv24: Math.log(std(i, 24)), lv168: Math.log(std(i, 168)), lgk: Math.log(Math.sqrt(gk / 24)), lewm: Math.log(Math.sqrt(ew)), lv4: Math.log(std(i, 4) + 1e-6) };
+}
 function labPredict(model, f) {
   let z = model.intercept;
   model.features.forEach((k, j) => { z += model.coef[j] * ((f[k] - model.mean[j]) / model.scale[j]); });
@@ -979,7 +989,8 @@ async function labTick(env) {
   if (pi.length < 900) return { ok: false, error: "not enough candles" };
   const db = store(env), last = pi[pi.length - 1];
   const p = labPredict(LAB_MODEL, labFeatures(pi, btc));
-  if (Number.isFinite(p)) await db.labAdd(last.ts, p, last.c, LAB_MODEL.version);
+  const pv = LAB_MODEL.vol ? labPredict(LAB_MODEL.vol, labVolFeatures(pi)) : NaN;
+  if (Number.isFinite(p)) await db.labAdd(last.ts, p, last.c, LAB_MODEL.version, Number.isFinite(pv) ? pv : null);
   const byTs = new Map(pi.map((x) => [x.ts, x.c])), H = LAB_MODEL.horizon * 3600;
   const done = [];
   for (const o of await db.labOpen()) {
@@ -1017,7 +1028,11 @@ function labStats(rows) {
   const s = (rs) => { if (!rs.length) return null; const up = rs.filter((r) => r.out > 0).length / rs.length;
     return { n: rs.length, acc: rs.filter((r) => (r.p > 0.5) === (r.out > 0)).length / rs.length, base: Math.max(up, 1 - up), upAll: up }; };
   const hi = rows.filter((r) => r.p >= LAB_MODEL.q80), lo = rows.filter((r) => r.p <= LAB_MODEL.q20);
-  return { all: s(rows), hi: hi.length ? { n: hi.length, up: hi.filter((r) => r.out > 0).length / hi.length } : null,
+  // live record of the move-size reading (only rows that have it)
+  const V = LAB_MODEL.vol, vr = V ? rows.filter((r) => r.pv != null) : [];
+  const vb = (rs) => rs.length ? { n: rs.length, big: rs.filter((r) => Math.abs(r.out) > 0.01).length / rs.length } : null;   // same target as training (log move)
+  const vol = vr.length ? { all: vb(vr), calm: vb(vr.filter((r) => r.pv <= V.q20)), mid: vb(vr.filter((r) => r.pv > V.q20 && r.pv < V.q80)), wild: vb(vr.filter((r) => r.pv >= V.q80)) } : null;
+  return { vol, all: s(rows), hi: hi.length ? { n: hi.length, up: hi.filter((r) => r.out > 0).length / hi.length } : null,
            lo: lo.length ? { n: lo.length, up: lo.filter((r) => r.out > 0).length / lo.length } : null };
 }
 async function lab(env, request) {
