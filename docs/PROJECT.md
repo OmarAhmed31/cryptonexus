@@ -7,7 +7,7 @@ then grow real users and, later, income.
 ## Live URLs
 - Main app (Pi **Mainnet** app "CryptoNexus"): https://cryptonexus.omar-ahmed151000.workers.dev  ← repo root (`index.html`, `privacy.html`, `terms.html`, `validation-key.txt`)
 - Backend + test page (Pi **Testnet** app "Cryptonexus"): https://cryptonexus-test.omar-ahmed151000.workers.dev ← `testnet/` (Cloudflare Worker `cryptonexus-test`, Path `/testnet`)
-- Admin dashboard (only Pi user `oahmed11`): `/admin.html` on the test worker
+- Admin dashboard (owner `oahmed11` + viewers he adds): inside the main app (More → 📊). The old `/admin.html` and `/lab.html` on the backend worker now only point to the main app (Dec 12).
 - Both Cloudflare projects auto-deploy on every push to `main`.
 
 ## Domain claim conditions (Pi .pi Domains app)

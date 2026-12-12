@@ -250,7 +250,7 @@
   <div class="ptitle" data-t="tabTools"></div>
   <div class="card tap labEntry" style="display:none;border-color:rgba(227,166,63,.45)" onclick="go('lab')">
     <h2><span>🔮 مختبر التوقع</span><span class="link">فتح</span></h2>
-    <div class="mut">صفحة خاصة بيك: توقع اتجاه Pi في الـ 4 ساعات الجاية، ودقته المتقاسة، ومين يقدر يدخل.</div>
+    <div class="mut">صفحة خاصة: اتجاه Pi في الـ 4 ساعات الجاية، والحركة المتوقعة (هادية ولا عنيفة)، ودقة كل واحد متقاسة.</div>
   </div>
   <div class="card" id="checkCard">
     <h2><span data-t="sendT"></span></h2>
@@ -313,7 +313,7 @@
   <div class="ptitle" data-t="tabMore"></div>
   <div class="card tap labEntry" style="display:none;border-color:rgba(227,166,63,.45)" onclick="go('lab')">
     <h2><span>🔮 مختبر التوقع</span><span class="link">فتح</span></h2>
-    <div class="mut">صفحة خاصة بيك: توقع اتجاه Pi في الـ 4 ساعات الجاية، ودقته المتقاسة، ومين يقدر يدخل.</div>
+    <div class="mut">صفحة خاصة: اتجاه Pi في الـ 4 ساعات الجاية، والحركة المتوقعة (هادية ولا عنيفة)، ودقة كل واحد متقاسة.</div>
   </div>
   <div class="card tap admEntry" style="display:none;border-color:rgba(123,63,228,.5)" onclick="go('admin')">
     <h2><span>📊 لوحة المدير</span><span class="link">فتح</span></h2>
@@ -1000,7 +1000,7 @@ function labRender(d) {
     ${d.recent.slice(0, 24).map(r => { const b = labBucket(r.p);
       const res = r.out == null ? '<span class="mut">⏳ مستني</span>' : `<span class="${r.out > 0 ? "up" : "dn"}" style="direction:ltr;display:inline-block">${r.out > 0 ? "▲" : "▼"} ${(Math.abs(Math.expm1(r.out)) * 100).toFixed(2)}%</span> ${((r.p > 0.5) === (r.out > 0)) ? "✅" : "❌"}`;
       return `<tr><td>${fmtT(r.ts)}</td><td class="n">${pct(r.p)}</td><td class="${b.c}">${b.t}</td><td>${res}</td></tr>`; }).join("")}</table></div>`;
-  h += `<div class="card"><h2>عن النموذج</h2><div class="mut">انحدار لوجستي على 31 مؤشر من سعر Pi وحجم تداوله وبيتكوين (اتجاهات وتقلب وRSI وبُعد السعر عن متوسطاته وساعة اليوم). اتدرب على ${LM.nTrain.toLocaleString("en-US")} ساعة لحد ${LM.trainedTo.slice(0, 10)}، والإصدار ${LM.version}. جرّبنا كمان مدة 24 ساعة وأسبوع، ومقدرتش تغلب التخمين الساذج في النص الأخير، فما عرضناهاش.</div>${d.market && d.market.n ? `<div class="mut" style="margin-top:6px">📥 بنسجّل كل ساعة دفتر الأوامر وبيانات العقود (التمويل والعقود المفتوحة) عشان نجربها في النموذج: ${d.market.n.toLocaleString("en-US")} ساعة متسجلة لحد دلوقتي.</div>` : ""}</div>`;
+  h += `<div class="card"><h2>عن النموذج</h2><div class="mut"><b>الاتجاه:</b> انحدار لوجستي على ${LM.features.length} مؤشر من سعر Pi وحجم تداوله وبيتكوين (اتجاهات وتقلب وRSI وبُعد السعر عن متوسطاته وساعة اليوم). ${LM.vol ? `<b>الحركة المتوقعة:</b> نموذج تاني على ${LM.vol.features.length} مقاييس للتذبذب. ` : ""}الاتنين بيتدربوا كل يوم على ${LM.nTrain.toLocaleString("en-US")} ساعة لحد ${LM.trainedTo.slice(0, 10)}، والإصدار ${LM.version}، وأي تحديث لازم يكسب في النصّين قبل ما يتركب. جرّبنا كمان مدة 24 ساعة وأسبوع، ومقدرتش تغلب التخمين الساذج في النص الأخير، فما عرضناهاش.</div>${d.market && d.market.n ? `<div class="mut" style="margin-top:6px">📥 بنسجّل كل ساعة دفتر الأوامر وبيانات العقود (التمويل والعقود المفتوحة) عشان نجربها في النموذج: ${d.market.n.toLocaleString("en-US")} ساعة متسجلة لحد دلوقتي.</div>` : ""}</div>`;
   if (d.owner) {
     h += `<div class="card"><h2>مين يقدر يدخل الصفحة دي</h2>
       <div style="display:flex;gap:8px"><input id="nu" class="sel" style="flex:1" placeholder="يوزر Pi (من غير @)" dir="ltr"><button class="btn" style="width:auto;margin:0" onclick="labUsers('add', document.getElementById('nu').value)">ضيف</button></div>
