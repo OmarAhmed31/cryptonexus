@@ -21,6 +21,14 @@ const CORS = {
   "access-control-allow-methods": "GET,POST,OPTIONS",
   "access-control-allow-headers": "content-type",
 };
+// serve a public GET from Cloudflare's edge cache for `ttl` seconds; `make` builds the fresh Response
+async function edgeCached(key, ttl, make) {
+  const cache = caches.default, k = new Request(`https://cache.local/${key}`);
+  const hit = await cache.match(k); if (hit) return hit;
+  const res = await make();
+  if (res.ok) { res.headers.set("cache-control", `public, max-age=${ttl}`); await cache.put(k, res.clone()); }
+  return res;
+}
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
     status,
@@ -47,6 +55,10 @@ export class Stats extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS evs(day TEXT, name TEXT, n INTEGER, PRIMARY KEY(day, name))`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS opens(day TEXT, kind TEXT, n INTEGER, PRIMARY KEY(day, kind))`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS adm_users(username TEXT PRIMARY KEY, added_by TEXT, ts INTEGER)`);
+    // indexes for the queries that filter by time / app (cheap now, keeps them fast as tables grow)
+    this.sql.exec(`CREATE INDEX IF NOT EXISTS moves_t ON moves(t)`);
+    this.sql.exec(`CREATE INDEX IF NOT EXISTS daily_app_day ON daily(app, day)`);
+    this.sql.exec(`CREATE INDEX IF NOT EXISTS lab_open ON lab_preds(ts) WHERE out IS NULL`);
   }
 
   // 🔮 lab: every hourly prediction is stored, then scored when its 4 hours have passed
@@ -66,6 +78,7 @@ export class Stats extends DurableObject {
   labUsers() { return this.sql.exec(`SELECT username, added_by, ts FROM lab_users ORDER BY ts`).toArray(); }
   // anonymous app-open counter: only a number per day and kind (pi/web, new/returning) — no user data
   addOpen(kind) { this.sql.exec(`INSERT INTO opens(day, kind, n) VALUES(?,?,1) ON CONFLICT(day, kind) DO UPDATE SET n = n + 1`, today(), kind); }
+  addOpenEvents(kind, names) { if (kind) this.addOpen(kind); if (names.length) this.addEvents(names); return true; }
   addEvents(names) { for (const n of names) this.sql.exec(`INSERT INTO evs(day, name, n) VALUES(?,?,1) ON CONFLICT(day, name) DO UPDATE SET n = n + 1`, today(), n); }
   admUsers() { return this.sql.exec(`SELECT username, added_by, ts FROM adm_users ORDER BY ts`).toArray(); }
   admUserSet(username, by, add) {
@@ -1140,17 +1153,17 @@ export default {
       if (url.pathname === "/api/open" && request.method === "POST") {
         const b = await request.json().catch(() => ({}));
         const db = store(env);
-        if (typeof b.pi === "boolean") await db.addOpen((b.pi ? "pi" : "web") + (b.fresh ? "_new" : ""));
+        const kind = typeof b.pi === "boolean" ? (b.pi ? "pi" : "web") + (b.fresh ? "_new" : "") : null;
         // anonymous usage counters: only known kinds, short names, a few per call
         const evs = (Array.isArray(b.e) ? b.e : []).slice(0, 12).map(String)
           .filter((n) => /^(src|srcn|lang|hour|tab|f|share|ret):[a-z0-9_.-]{1,26}$/.test(n));
-        if (evs.length) await db.addEvents([...new Set(evs)]);
+        if (kind || evs.length) await db.addOpenEvents(kind, [...new Set(evs)]);   // one DO call
         return json({ ok: true });
       }
       if (url.pathname === "/api/admin" && request.method === "POST") return await admin(env, request);
       if (url.pathname === "/api/lab" && request.method === "POST") return await lab(env, request);
       // public heartbeat for monitoring only: counts and time, never the predictions themselves
-      if (url.pathname === "/api/labstatus") { const db = store(env), c = await db.labCount(), m = await db.marketCount(); return json({ ok: true, n: c.n || 0, scored: c.scored || 0, last: c.last || null, model: LAB_MODEL.version, market: { n: m.n || 0, first: m.first || null, last: m.last || null } }); }
+      if (url.pathname === "/api/labstatus") return await edgeCached("labstatus-v1", 60, async () => { const db = store(env), [c, m] = await Promise.all([db.labCount(), db.marketCount()]); return json({ ok: true, n: c.n || 0, scored: c.scored || 0, last: c.last || null, model: LAB_MODEL.version, market: { n: m.n || 0, first: m.first || null, last: m.last || null } }); });
       if (url.pathname === "/api/img" && request.method === "POST") return await imgUpload(env, request, url.origin);
       if (url.pathname.startsWith("/api/img/")) return await imgGet(env, url.pathname.slice(9).replace(/[^a-z0-9]/g, ""));
       if (url.pathname === "/api/ics") return icsFile(url);
@@ -1159,7 +1172,7 @@ export default {
         return new Response(r.body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=600", ...CORS } });
       }
       if (url.pathname === "/api/whales") return await whales(env, ctx);
-      if (url.pathname === "/api/weekly") return await weekly(env);
+      if (url.pathname === "/api/weekly") return await edgeCached("weekly-v1", 300, () => weekly(env));   // moves change only with the 30-min cron
       if (url.pathname === "/api/wallet") return await walletInfo(url);
       if (url.pathname === "/api/check") return await checkAddr(url);
       if (url.pathname === "/api/tx") return await trackTx(url);
@@ -1168,10 +1181,10 @@ export default {
       if (url.pathname === "/api/books") return await books(url);
       if (url.pathname === "/api/newsdiag") return await newsDiag();
       if (url.pathname === "/api/news") return await news(ctx, url.searchParams.get("lang") || "ar", url.searchParams.get("topic"), url.searchParams.has("debug"));
-      if (url.pathname === "/api/leaderboard") {
+      if (url.pathname === "/api/leaderboard") return await edgeCached("leaderboard-v1", 60, async () => {
         const rows = await store(env).leaderboard("main");
         return json({ ok: true, rows: rows.map((r) => ({ name: mask(r.username), days: r.days })) });
-      }
+      });
       if (url.pathname === "/api/stats") {
         const n = await chainCount(env);
         return json({ ok: n !== null, unique_wallets: n, needed: 5, remaining: Math.max(0, 5 - (n || 0)) });
