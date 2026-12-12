@@ -20,7 +20,7 @@ def gate(pair, start):
         time.sleep(0.25)
     return [rows[k] for k in sorted(rows)]
 
-def okx(inst):
+def okx(inst, stop=0):
     rows, after = {}, None
     for _ in range(400):
         u = f"https://www.okx.com/api/v5/market/history-candles?instId={inst}&bar=1H&limit=100" + (f"&after={after}" if after else "")
@@ -30,6 +30,7 @@ def okx(inst):
             ts = int(k[0]) // 1000
             rows[ts] = (ts, float(k[1]), float(k[2]), float(k[3]), float(k[4]), float(k[5]), float(k[7]))
         after = d[-1][0]
+        if int(after) // 1000 < stop: break
         time.sleep(0.15)
     return [rows[k] for k in sorted(rows)]
 
@@ -116,6 +117,13 @@ for name, fn in [("pi_1h_mexc.csv", lambda: mexc("PIUSDT", START)), ("btc_1h_mex
         save(name, fn())
     except Exception as e:
         print(name, "failed:", e)
+
+# other large coins over the same period: lets the lab test "pooled" training (learn short-term patterns from many coins, apply to Pi)
+for sym in ["ETH", "SOL", "XRP", "DOGE", "ADA", "TRX", "TON", "SUI", "LINK", "AVAX", "BNB", "LTC"]:
+    try:
+        save(f"alt_{sym.lower()}_1h_okx.csv", okx(f"{sym}-USDT", START))
+    except Exception as e:
+        print(sym, "failed:", e)
 
 def fear_greed():
     # crypto Fear & Greed index (alternative.me), daily since 2018; ts = start of the UTC day it describes
