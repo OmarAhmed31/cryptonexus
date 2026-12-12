@@ -802,9 +802,18 @@ function go(tab, anchor){
 
 // ===== Home summaries =====
 let homeVals = null;
+// home card and the market chart both use the 7-day series: share one request (kept 60s) instead of fetching it twice
+const CHART_REQ = {};
+function chartData(days){
+  const r = CHART_REQ[days];
+  if(r && Date.now() - r.t < 60000) return r.p;
+  const p = fetch(`${API}/coins/pi-network/market_chart?vs_currency=usd&days=${days}`).then(x => x.json());
+  CHART_REQ[days] = {t: Date.now(), p}; p.catch(() => { delete CHART_REQ[days]; });
+  return p;
+}
 async function loadHomeChart(){
   try{
-    const d = await (await fetch(`${API}/coins/pi-network/market_chart?vs_currency=usd&days=7`)).json();
+    const d = await chartData(7);
     homeVals = (d.prices || []).map(p => p[1]).filter(v => v > 0);
     if(homeVals.length > 1) cache.set("hc", homeVals);
     renderHomeChart();
@@ -1170,7 +1179,7 @@ async function loadChart(){
   const cc = cache.get("ch" + range);
   if(cc){ chartVals = cc.d; renderChart(); } else document.getElementById("chart").innerHTML = skel(3);
   try{
-    const d = await (await fetch(`${API}/coins/pi-network/market_chart?vs_currency=usd&days=${range}`)).json();
+    const d = await chartData(range);
     chartVals = (d.prices || []).map(p => p[1]).filter(v => v > 0);
     if(chartVals.length > 1) cache.set("ch" + range, chartVals);
     renderChart();
@@ -1940,7 +1949,15 @@ const netSlow = () => !!(NETC && (NETC.saveData || /2g/.test(NETC.effectiveType 
 let slowHits = 0, LITE = netSlow();
 function netTimed(ms){ if(ms > 4000) slowHits = Math.min(slowHits + 1, 4); else if(ms < 1500 && slowHits) slowHits--; LITE = netSlow() || slowHits >= 2; }
 try{ if(NETC && NETC.addEventListener) NETC.addEventListener("change", () => { LITE = netSlow() || slowHits >= 2; }); }catch(e){}
-function every(fn, ms, liteMs){ const tick = () => { try{ fn(); }catch(e){} setTimeout(tick, LITE ? liteMs : ms); }; setTimeout(tick, LITE ? liteMs : ms); }
+// timers skip their work while the app is in the background (saves data + battery); a skipped job runs once when the app comes back
+const EVERY = [];
+function every(fn, ms, liteMs){
+  const job = {fn, missed: false}; EVERY.push(job);
+  const tick = () => { if(document.visibilityState === "hidden") job.missed = true; else { try{ fn(); }catch(e){} } setTimeout(tick, LITE ? liteMs : ms); };
+  setTimeout(tick, LITE ? liteMs : ms);
+}
+document.addEventListener("visibilitychange", () => { if(document.visibilityState !== "visible") return;
+  EVERY.forEach(j => { if(j.missed){ j.missed = false; try{ j.fn(); }catch(e){} } }); });
 const later = f => LITE ? setTimeout(f, 12000) : f();
 const coinsOpen = () => document.getElementById("p-market").classList.contains("on") && (store.get("cn_mseg") || "pi") === "coins";
 
