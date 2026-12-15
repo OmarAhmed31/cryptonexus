@@ -449,12 +449,16 @@ async function fetchFeed(url, diag) {
 const PRICE_PAGE = /^[\w .-]+ price \([A-Z]{2,6}\)$|live price|price chart|price today|سعر .* (اليوم|الآن|مباشر)$/i;
 const NOT_CRYPTO = /فيلم|سينما|السينما|إيرادات|شباك التذاكر|مسلسل|العرض الأول|box office|movie|film/i;
 const PROMO = /gambling|casino|sportsbook|betting site|كازينو|قمار|مراهنات|도박|赌博|博彩|sòng bạc|cờ bạc|\bjudi\b|kasino|\bsugal\b|जुआ|कैसीनो/i; // gambling ads aren't news
+// forex headlines ("the dollar rises against major currencies") match the Arabic word for currencies but aren't crypto
+const FOREX = /الدولار|اليورو|الإسترليني|الين الياباني|العملات الرئيسية|سعر الصرف|أسعار الصرف|forex|dollar index|\bDXY\b|exchange rates?\b/i;
+const CRYPTO_WORD = /بيتكوين|بتكوين|كريبتو|مشف|رقمي|بلوكتشين|بلوك تشين|إيثريوم|إيثيريوم|ستيبل|bitcoin|\bbtc\b|crypto|ethereum|blockchain|token|stablecoin|usdt|coin|(^|[^A-Za-z])pi([^A-Za-z]|$)/i;
 const IS_PI = /(^|[^A-Za-z])pi([^A-Za-z]|$)|باي نتورك|بي نتورك|عملة باي|파이|派币|派幣/i;
 function newsOk(x, topic) {
   const maxAge = (topic === "pi" ? 21 : 10) * 86400000;
   if (!x.date || Date.now() - x.date > maxAge) return false;
   if (NOT_CRYPTO.test(x.title)) return false;
   if (PROMO.test(x.title)) return false;
+  if (FOREX.test(x.title) && !CRYPTO_WORD.test(x.title)) return false;   // forex story, not crypto
   if (PRICE_PAGE.test(x.title.trim())) return false;      // "Pi Network Price (PI)" = a price page, not news
   if (topic === "pi" && !IS_PI.test(x.title)) return false;
   return true;
@@ -463,7 +467,7 @@ async function news(ctx, lang, topic, debug) {
   if (!BN[lang]) lang = "en";
   topic = topic === "pi" ? "pi" : "all";
   const cache = caches.default;
-  const key = new Request(`https://cache.local/news-v8-${lang}-${topic}`);
+  const key = new Request(`https://cache.local/news-v9-${lang}-${topic}`);
   if (!debug) { const hit = await cache.match(key); if (hit) return hit; }
   const diag = [];
   const dedupe = (arr) => {
