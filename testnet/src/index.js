@@ -1277,7 +1277,7 @@ export default {
         const n = await chainCount(env);
         return json({ ok: n !== null, unique_wallets: n, needed: 5, remaining: Math.max(0, 5 - (n || 0)) });
       }
-      if (url.pathname === "/api/health") return json({ ok: true, hasKey: !!env.PI_API_KEY, hasSeed: !!env.WALLET_SEED });
+      if (url.pathname === "/api/health") return json({ ok: true, hasKey: !!env.PI_API_KEY, hasSeed: !!env.WALLET_SEED, hasMainKey: !!env.PI_API_KEY_MAIN });
       if (url.pathname.startsWith("/api/")) return json({ ok: false, error: "not found" }, 404);
       if (url.pathname.startsWith("/s/")) return sharePage(url.pathname.slice(3).replace(/[^a-z0-9]/g, ""), url.origin, url);
     } catch (e) {
