@@ -406,7 +406,7 @@ const FALLBACK = ["https://cointelegraph.com/rss", "https://decrypt.co/feed", "h
 const ENT = { "&amp;": "&", "&quot;": '"', "&#39;": "'", "&lt;": "<", "&gt;": ">", "&nbsp;": " " };
 const decode = (t) => {
   if (t.startsWith("<![CDATA[")) t = t.slice(9, t.lastIndexOf("]]>"));
-  return t.replace(/&(amp|quot|#39|lt|gt|nbsp);/g, (m) => ENT[m]).replace(/<[^>]+>/g, "").trim();
+  return t.replace(/&(amp|quot|#39|lt|gt|nbsp);/g, (m) => ENT[m]).replace(/&#(\d{2,6});/g, (m, n) => String.fromCodePoint(+n)).replace(/<[^>]+>/g, "").trim();
 };
 // Fast tag reader using indexOf (keeps CPU low on the free Workers plan)
 function tag(it, name) {
@@ -463,7 +463,21 @@ function newsOk(x, topic) {
   if (topic === "pi" && !IS_PI.test(x.title)) return false;
   return true;
 }
+// 📣 Official only: Pi Core Team's own blog (minepi.com RSS), same for every language (posts are in English)
+async function officialNews(ctx, debug) {
+  const cache = caches.default, key = new Request("https://cache.local/news-v9-official");
+  if (!debug) { const hit = await cache.match(key); if (hit) return hit; }
+  const diag = [];
+  const items = (await fetchFeed("https://minepi.com/feed/", diag))
+    .filter((x) => x.date && /^https:\/\/minepi\.com\//.test(x.link))
+    .map((x) => ({ ...x, source: "minepi.com" })).sort((a, b) => b.date - a.date).slice(0, 20);
+  const res = json({ ok: items.length > 0, official: true, items, ...(debug ? { diag } : {}) });
+  res.headers.set("cache-control", "public, max-age=1800");
+  if (items.length && !debug) ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
 async function news(ctx, lang, topic, debug) {
+  if (topic === "official") return officialNews(ctx, debug);
   if (!BN[lang]) lang = "en";
   topic = topic === "pi" ? "pi" : "all";
   const cache = caches.default;
