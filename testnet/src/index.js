@@ -4,6 +4,7 @@
 // Secrets (Cloudflare dashboard, never in code):
 //   PI_API_KEY  -> API key of the Testnet app
 //   WALLET_SEED -> secret seed (starts with S) of the Testnet app wallet
+//   PI_API_KEY_MAIN -> API key of the Mainnet app (only for the owner's dev test payment)
 import { DurableObject } from "cloudflare:workers";
 import LAB_MODEL from "./model4h.json";
 import {
@@ -229,10 +230,10 @@ export class Stats extends DurableObject {
 const store = (env) => env.STATS.get(env.STATS.idFromName("global"));
 
 // ---------- Pi API helpers ----------
-async function piApi(env, path, method = "GET", body) {
+async function piApi(env, path, method = "GET", body, key) {
   const r = await fetch(PI_API + path, {
     method,
-    headers: { Authorization: "Key " + env.PI_API_KEY, "content-type": "application/json" },
+    headers: { Authorization: "Key " + (key || env.PI_API_KEY), "content-type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
   });
   const text = await r.text();
@@ -299,6 +300,49 @@ async function clearIncomplete(env) {
       else await piApi(env, `/payments/${p.identifier}/cancel`, "POST");
     } catch (e) { /* keep going */ }
   }
+}
+
+// ---------- Developer test payment (owner only, both networks) ----------
+// User-to-App payment the owner makes to his own app to prove payments work.
+// test: Test-Pi, refunded automatically from the Testnet app wallet. main: goes to the owner's own Mainnet app wallet.
+const DEV_PAY_MAX = 1;
+async function devPay(env, request) {
+  const b = await request.json().catch(() => ({}));
+  const net = b.net === "main" ? "main" : "test";
+  const key = net === "main" ? env.PI_API_KEY_MAIN : env.PI_API_KEY;
+  if (!key) return json({ ok: false, error: net === "main" ? "مفتاح تطبيق الـ Mainnet (PI_API_KEY_MAIN) لسه مش متضاف على السيرفر" : "مفتاح تطبيق التيست ناقص" }, 500);
+  let user; try { user = await getUser(b.accessToken); } catch (e) { return json({ ok: false, error: "login" }, 401); }
+  if (!ADMINS.includes(user.username)) return json({ ok: false, error: "للمطور بس" }, 403);
+  const id = String(b.paymentId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
+  if (!id) return json({ ok: false, error: "paymentId" }, 400);
+  const p = await piApi(env, `/payments/${id}`, "GET", null, key);
+  if (p.user_uid !== user.uid || p.metadata?.type !== "dev-test" || !(Number(p.amount) > 0 && Number(p.amount) <= DEV_PAY_MAX))
+    return json({ ok: false, error: "دي مش عملية تجربة المطور" }, 403);
+  if (b.action === "approve") {
+    await piApi(env, `/payments/${id}/approve`, "POST", null, key);
+    return json({ ok: true, approved: true });
+  }
+  if (b.action === "cancel") {
+    await piApi(env, `/payments/${id}/cancel`, "POST", null, key);
+    return json({ ok: true, cancelled: true });
+  }
+  if (b.action === "complete") {
+    const txid = String(b.txid || p.transaction?.txid || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 80);
+    if (!txid) return json({ ok: false, error: "txid" }, 400);
+    if (!p.status?.developer_completed) await piApi(env, `/payments/${id}/complete`, "POST", { txid }, key);
+    let refund = null;
+    if (net === "test" && env.WALLET_SEED) {   // give the Test-Pi back (A2U from the Testnet app wallet)
+      try {
+        await clearIncomplete(env);
+        const rp = await piApi(env, "/payments", "POST", {
+          payment: { amount: Number(p.amount), memo: "CryptoNexus dev test refund", metadata: { type: "dev-refund", of: id }, uid: user.uid },
+        });
+        refund = await sendOnChain(env, rp);
+      } catch (e) { refund = { error: String(e.message || e).slice(0, 200) }; }
+    }
+    return json({ ok: true, completed: true, txid, amount: p.amount, refund });
+  }
+  return json({ ok: false, error: "action" }, 400);
 }
 
 // ---------- Routes ----------
@@ -1193,6 +1237,7 @@ export default {
     try {
       if (url.pathname === "/api/reward" && request.method === "POST") return await reward(env, request);
       if (url.pathname === "/api/track" && request.method === "POST") return await track(env, request);
+      if (url.pathname === "/api/devpay" && request.method === "POST") return await devPay(env, request);
       if (url.pathname === "/api/open" && request.method === "POST") {
         const b = await request.json().catch(() => ({}));
         const db = store(env);

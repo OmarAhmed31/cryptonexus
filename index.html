@@ -1082,8 +1082,33 @@ function admRender(s) {
     ${s.owner ? `<div class="card"><h2>مين يشوف اللوحة دي</h2><div class="mut" style="margin-bottom:8px">إنت بتشوفها دايمًا. ضيف يوزر Pi لحد عاوزه يشوف نفس الأرقام (مش هيقدر يضيف أو يشيل حد).</div>
       <div style="display:flex;gap:8px"><input id="anu" class="sel" style="flex:1" placeholder="يوزر Pi (من غير @)" dir="ltr"><button class="btn" style="width:auto;margin:0" onclick="admUsers('add', document.getElementById('anu').value)">ضيف</button></div>
       <table class="ltab" style="margin-top:8px">${(s.viewers || []).map(u => `<tr><td dir="ltr" style="text-align:right">@${esc(u.username)}</td><td><button class="btn2" style="margin:0;padding:5px 10px;width:auto" onclick="admUsers('remove','${esc(u.username)}')">شيل</button></td></tr>`).join("") || `<tr><td class="mut">إنت بس اللي بتشوفها دلوقتي</td></tr>`}</table></div>` : ""}
+    ${s.owner ? `<div class="card"><h2>🧪 تجربة دفع (للمطور بس)</h2><div class="mut" style="margin-bottom:8px">هتدفع 0.01 Pi حقيقي لمحفظة التطبيق بتاعتك على الـ Mainnet، عشان نثبت إن الدفع شغال. محدش غيرك بيشوف الزرار ده.</div>
+      <button class="btn" onclick="devPay()">ادفع 0.01 Pi</button><div id="payMsg" style="min-height:24px;font-weight:bold;margin-top:6px"></div></div>` : ""}
     <button class="btn2" onclick="admCall()">↻ تحديث</button>`;
   document.getElementById("admApp").innerHTML = h;
+}
+// owner-only developer test payment on Mainnet (User-to-App, 0.01 Pi to the owner's own app wallet)
+const payApi = (token, body) => fetch(BACKEND + "/api/devpay", {method: "POST", body: JSON.stringify({net: "main", accessToken: token, ...body})}).then(r => r.json());
+function pmsg(t, c){ const m = document.getElementById("payMsg"); if(m){ m.textContent = t; m.className = c || ""; } }
+async function devPay(){
+  if(!piReady) return pmsg("افتح من Pi Browser", "dn");
+  pmsg("جاري فتح الدفع...");
+  let tok;
+  try{
+    // payments permission is asked only here, never for normal users
+    const auth = await Pi.authenticate(["username", "payments"], (p) => {
+      if(!p || p.metadata?.type !== "dev-test") return;
+      const txid = p.transaction?.txid;
+      payApi(tok || labToken, txid ? {action: "complete", paymentId: p.identifier, txid} : {action: "cancel", paymentId: p.identifier}).catch(() => {});
+    });
+    tok = auth.accessToken;
+  }catch(e){ return pmsg("مقدرناش ناخد إذن الدفع", "dn"); }
+  Pi.createPayment({amount: 0.01, memo: "CryptoNexus developer test payment", metadata: {type: "dev-test"}}, {
+    onReadyForServerApproval: (paymentId) => payApi(tok, {action: "approve", paymentId}).then(d => pmsg(d.ok ? "اتوافق عليها ✓ أكّد الدفع" : "مشكلة: " + d.error, d.ok ? "" : "dn")).catch(() => pmsg("السيرفر مردش", "dn")),
+    onReadyForServerCompletion: (paymentId, txid) => payApi(tok, {action: "complete", paymentId, txid}).then(d => pmsg(d.ok ? "✅ الدفع تم بنجاح" : "مشكلة: " + d.error, d.ok ? "up" : "dn")),
+    onCancel: () => pmsg("اتلغت", "dn"),
+    onError: (e) => pmsg("مشكلة: " + (e && e.message || e), "dn"),
+  });
 }
 async function admUsers(action, username){ if(username && username.trim()) await admCall({action, username: username.trim()}); }
 async function admCall(extra){
@@ -2110,7 +2135,7 @@ document.addEventListener("click", (e) => {
     else if(fn === "openShare") ev("share:open_" + (arg || "gain"));
     else if(["saveShare", "copyShare"].includes(fn)) ev("share:" + fn.replace("Share", ""));
     else if(["mseg", "sseg", "tab", "setTopic"].includes(fn)) ev("f:" + fn + "_" + arg);
-    else if(["tip", "closeTip", "closeShare", "welDone", "labUsers", "admUsers", "admCall", "if"].includes(fn)) { if(fn === "tip") ev("f:help"); }
+    else if(["tip", "closeTip", "closeShare", "welDone", "labUsers", "admUsers", "admCall", "devPay", "if"].includes(fn)) { if(fn === "tip") ev("f:help"); }
     else ev("f:" + fn);
   }
 }, true);

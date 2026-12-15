@@ -26,6 +26,13 @@
     <button id="retry" onclick="start()" style="display:none">حاول تاني</button>
   </div>
 
+  <div class="card" id="devPay" style="display:none">
+    <b>🧪 تجربة دفع (للمطور بس)</b><br>
+    <span style="font-size:13px;color:#9a8fb8">هتدفع 0.01 Test-Pi للتطبيق، وبعدها بترجعلك تلقائي.</span>
+    <button onclick="devPay()">ادفع 0.01 Test-Pi</button>
+    <div id="payMsg" style="min-height:24px;font-weight:bold"></div>
+  </div>
+
   <div class="card"><b>العداد:</b> <span id="count">...</span></div>
 
   <div class="card">
@@ -42,7 +49,29 @@ const msg = (t, c) => { const m = document.getElementById("msg"); m.textContent 
 const retry = (show) => document.getElementById("retry").style.display = show ? "inline-block" : "none";
 let piReady = false;
 try { Pi.init({ version: "2.0", sandbox: false }); piReady = true; } catch (e) {}
-function onIncompletePaymentFound(p) { console.log("incomplete", p); }
+let token = null;
+const OWNER = "oahmed11";
+const pmsg = (t, c) => { const m = document.getElementById("payMsg"); m.textContent = t; m.className = c || ""; };
+const payApi = (body) => fetch("/api/devpay", { method: "POST", headers: { "content-type": "application/json" },
+  body: JSON.stringify({ net: "test", accessToken: token, ...body }) }).then(r => r.json());
+// an unfinished payment blocks new ones: finish it (if it reached the chain) or cancel it
+function onIncompletePaymentFound(p) {
+  if (!p || p.metadata?.type !== "dev-test" || !token) return;
+  const txid = p.transaction?.txid;
+  payApi(txid ? { action: "complete", paymentId: p.identifier, txid } : { action: "cancel", paymentId: p.identifier }).catch(() => {});
+}
+function devPay() {
+  pmsg("جاري فتح الدفع...");
+  Pi.createPayment({ amount: 0.01, memo: "CryptoNexus developer test payment", metadata: { type: "dev-test" } }, {
+    onReadyForServerApproval: (paymentId) => payApi({ action: "approve", paymentId })
+      .then(d => pmsg(d.ok ? "اتوافق عليها ✓ أكّد الدفع" : "مشكلة: " + d.error, d.ok ? "" : "err")),
+    onReadyForServerCompletion: (paymentId, txid) => payApi({ action: "complete", paymentId, txid })
+      .then(d => pmsg(!d.ok ? "مشكلة: " + d.error
+        : "✅ الدفع تم" + (d.refund && typeof d.refund === "string" ? " واترجعتلك الـ Test-Pi" : d.refund?.error ? " — الإرجاع فشل: " + d.refund.error : ""), d.ok ? "ok" : "err")),
+    onCancel: () => pmsg("اتلغت", "err"),
+    onError: (e) => pmsg("مشكلة: " + (e && e.message || e), "err"),
+  });
+}
 
 async function loadCount() {
   try {
@@ -59,6 +88,8 @@ async function start() {
   try {
     msg("جاري تسجيل الدخول...");
     const auth = await Pi.authenticate(["username", "payments", "wallet_address"], onIncompletePaymentFound);
+    token = auth.accessToken;
+    if (auth.user.username === OWNER) document.getElementById("devPay").style.display = "block";
     try { localStorage.setItem("cn_user", auth.user.username); } catch (e) {}
     document.getElementById("hello").textContent = "أهلًا @" + auth.user.username + " ✓";
     msg("جاري إرسال Test-Pi... استنى ثواني");
