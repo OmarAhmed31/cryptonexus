@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CryptoNexus</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#100e17">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://sdk.minepi.com">
 <link rel="preconnect" href="https://api.coingecko.com">
 <link rel="preconnect" href="https://cryptonexus-test.omar-ahmed151000.workers.dev">
@@ -163,6 +166,15 @@
   <div class="card">
     <h2><span data-t="news"></span><span class="link" onclick="go('news')" data-t="seeAll"></span></h2>
     <div id="homeNews"></div>
+  </div>
+  <div class="card" id="instBar" style="display:none">
+    <div style="display:flex;align-items:center;gap:10px">
+      <img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;flex:0 0 40px">
+      <div style="flex:1;min-width:0"><b data-t="inst"></b><div class="mut" style="margin-top:2px" data-t="instHint"></div></div>
+      <button aria-label="x" onclick="instHide()" style="background:none;border:0;color:var(--mut);font-size:20px;padding:4px 6px">×</button>
+    </div>
+    <button class="btn2 instGo" onclick="doInstall()" data-t="instBtn"></button>
+    <div class="mut instIos" style="display:none;margin-top:8px;line-height:1.7" data-t="instIos"></div>
   </div>
 </section>
 
@@ -331,6 +343,11 @@
     <h2><span data-t="settings"></span></h2>
     <div class="setrow"><span data-t="language"></span><select class="sel" id="langSel" onchange="setLang(this.value)"></select></div>
     <div class="setrow"><span data-t="currency"></span><select class="sel" id="curSel" onchange="setCur(this.value)"></select></div>
+    <div id="instRow" style="display:none">
+      <div class="setrow"><span data-t="inst"></span></div>
+      <button class="btn2 instGo" style="margin-top:0" onclick="doInstall()" data-t="instBtn"></button>
+      <div class="mut instIos" style="display:none;line-height:1.7" data-t="instIos"></div>
+    </div>
   </div>
   <footer>
     <span data-t="footer"></span><br>
@@ -419,6 +436,7 @@ ar: {
   tagHi:"⬆ الأعلى", thinVol:"تداول قليل — السعر أقل دقة", sellT:"💸 لو بعت Pi هتاخد كام فعلًا؟", sellHint:"اكتب عدد الـ Pi ونحسبلك من الطلبات المعروضة دلوقتي في كل منصة: متوسط السعر اللي هتبيع بيه، والمبلغ اللي هتاخده، والسعر هينزل قد إيه.", sellPh:"مثلًا 10000", sellGo:"احسب", sellAvg:"متوسط السعر {p}", sellImp:"السعر هينزل {x}", sellShort:"الطلبات اللي قدرنا نحسبها (لحد 10% تحت السعر) بتكفي {amt} Pi بس، والمبلغ ده ليهم — الباقي هيتباع بسعر أقل", sellNo:"مش بنقدر نقرا الطلبات في: {ex}", sellNote:"محسوبة من دفتر الطلبات في اللحظة دي وقبل رسوم المنصة — الطلبات بتتغير كل ثانية. معلومات بس، مش نصيحة بيع.", tagLo:"⬇ الأقل", vol:"حجم",
   converter:"المحوّل", usdName:"دولار أمريكي",
   market:"السوق النهارده", top:"الأكبر", gainers:"الأكثر صعودًا", losers:"الأكثر هبوطًا",
+  inst:"حمّل CryptoNexus على موبايلك", instHint:"أيقونة على الشاشة الرئيسية، وآخر الأسعار تفضل ظاهرة حتى من غير نت", instBtn:"تثبيت", instIos:"على آيفون: دوس زرار المشاركة ⬆️ وبعدين «إضافة إلى الشاشة الرئيسية»",
   news:"أخبار الكريبتو", noNews:"مفيش أخبار دلوقتي", offNews:"📣 الرسمي بس", offNote:"من مدونة Pi الرسمية (minepi.com) بس — مفيش إشاعات ولا مواقع تانية. المقالات بالإنجليزي.", offFail:"مقدرناش نوصل لمدونة Pi دلوقتي — جرّب كمان شوية.", ckHint2:"💡 وكمان تقدر تكتب اسم منصة (زي Gate) أو تلصق عنوان توكن بيبدأ بـ 0x ونقولك ده Pi الحقيقية ولا لأ.", fakeTok:"⛔ ده عنوان توكن على شبكة تانية (زي BNB Chain أو Ethereum) — <b>مش Pi الحقيقية</b>. Pi الحقيقية موجودة على Pi Mainnet بس، وعناوينها بتبدأ بـ G أو M. فريق Pi قال في فبراير 2025 إن أي توكن Pi على منصات DEX مش شرعي ونصح الناس متتداولش فيه.", srcL:"المصدر", exWallet:"✅ {x} بتتداول Pi الحقيقية — بنتابع محفظتها على Pi Mainnet في حركة الحيتان. قبل ما تبعت: خد عنوان الإيداع (G + Memo أو عنوان M) من حسابك في {x} نفسها والصقه هنا نفحصه.", exPrice:"ℹ️ {x} موجودة في قايمة أسعار Pi اللي بنعرضها، بس محفظتها مش في قايمة المحافظ اللي بنتابعها. قبل ما تبعت: خد عنوان الإيداع من حسابك فيها والصقه هنا نفحصه.", exNone:"❓ مش لاقيين Pi على {x} في البيانات اللي بنقراها. لو حد قالك إنه يقدر يبيعلك أو يستلم منك Pi عليها، اتأكد من موقع {x} الرسمي نفسه الأول.",
   board:"🔥 الأكثر حضورًا", boardHint:"ترتيب المستخدمين حسب عدد الأيام اللي فتحوا فيها CryptoNexus",
   boardEmpty:"لسه محدش، كن أول واحد!",
@@ -460,6 +478,7 @@ en: {
   tagHi:"⬆ highest", thinVol:"low volume — less reliable", sellT:"💸 How much would you really get for your Pi?", sellHint:"Type an amount of Pi and we check the buy orders on each exchange right now: your average selling price, what you'd receive, and how far the price would drop.", sellPh:"e.g. 10000", sellGo:"Calculate", sellAvg:"Average price {p}", sellImp:"Price drops {x}", sellShort:"The orders we can count (down to 10% below the price) cover only {amt} Pi; the amount shown is for those — the rest would sell lower", sellNo:"Can't read the orders on: {ex}", sellNote:"From the order book at this moment, before exchange fees — orders change every second. Information only, not selling advice.", tagLo:"⬇ lowest", vol:"Vol",
   converter:"Converter", usdName:"US dollar",
   market:"Market today", top:"Top", gainers:"Gainers", losers:"Losers",
+  inst:"Install CryptoNexus on your phone", instHint:"An icon on your home screen, and the last prices stay visible even without internet", instBtn:"Install", instIos:"On iPhone: tap the Share button ⬆️, then “Add to Home Screen”",
   news:"Crypto news", noNews:"No news right now", offNews:"📣 Official only", offNote:"Only from Pi's official blog (minepi.com) — no rumours, no other sites.", offFail:"Couldn't reach Pi's official blog right now — try again shortly.", ckHint2:"💡 You can also type an exchange name (like Gate) or paste a token address starting with 0x, and we'll tell you whether it's real Pi.", fakeTok:"⛔ This is a token address on another network (like BNB Chain or Ethereum) — <b>not real Pi</b>. Real Pi lives only on Pi Mainnet, and its addresses start with G or M. In Feb 2025 the Pi team said any Pi token on DEXs is not legitimate and advised people not to trade it.", srcL:"Source", exWallet:"✅ {x} trades real Pi — we track its Pi Mainnet wallet in Whale moves. Before sending: copy the deposit address (G + Memo, or an M address) from your own {x} account and paste it here to check it.", exPrice:"ℹ️ {x} is in the Pi price list we show, but its wallet isn't in the list we track. Before sending: copy the deposit address from your account there and paste it here to check it.", exNone:"❓ We don't see Pi on {x} in the data we read. If someone says they can sell you or receive Pi there, check {x}'s own official site first.",
   board:"🔥 Most active", boardHint:"Users ranked by the number of days they opened CryptoNexus",
   boardEmpty:"No one yet — be the first!",
@@ -501,6 +520,7 @@ vi: {
   tagHi:"⬆ cao nhất", thinVol:"khối lượng thấp — kém tin cậy", sellT:"💸 Bán Pi thì thực nhận bao nhiêu?", sellHint:"Nhập số Pi, chúng tôi xem lệnh mua hiện có trên từng sàn: giá bán trung bình, số tiền nhận được và giá sẽ giảm bao nhiêu.", sellPh:"vd. 10000", sellGo:"Tính", sellAvg:"Giá trung bình {p}", sellImp:"Giá giảm {x}", sellShort:"Lệnh mua tính được (đến 10% dưới giá) chỉ đủ cho {amt} Pi; số tiền là cho phần này — phần còn lại sẽ bán giá thấp hơn", sellNo:"Không đọc được lệnh trên: {ex}", sellNote:"Tính từ sổ lệnh tại thời điểm này, chưa trừ phí sàn — lệnh thay đổi từng giây. Chỉ là thông tin, không phải lời khuyên bán.", tagLo:"⬇ thấp nhất", vol:"KL",
   converter:"Quy đổi", usdName:"Đô la Mỹ",
   market:"Thị trường hôm nay", top:"Hàng đầu", gainers:"Tăng mạnh", losers:"Giảm mạnh",
+  inst:"Cài CryptoNexus lên điện thoại", instHint:"Biểu tượng trên màn hình chính, giá gần nhất vẫn xem được khi không có mạng", instBtn:"Cài đặt", instIos:"Trên iPhone: bấm nút Chia sẻ ⬆️ rồi chọn “Thêm vào MH chính”",
   news:"Tin tức crypto", noNews:"Chưa có tin tức", offNews:"📣 Chỉ tin chính thức", offNote:"Chỉ từ blog chính thức của Pi (minepi.com) — không tin đồn, không trang khác. Bài viết bằng tiếng Anh.", offFail:"Hiện không kết nối được blog chính thức của Pi — thử lại sau.", ckHint2:"💡 Bạn cũng có thể gõ tên sàn (như Gate) hoặc dán địa chỉ token bắt đầu bằng 0x, chúng tôi sẽ cho biết có phải Pi thật không.", fakeTok:"⛔ Đây là địa chỉ token trên mạng khác (như BNB Chain hoặc Ethereum) — <b>không phải Pi thật</b>. Pi thật chỉ có trên Pi Mainnet, địa chỉ bắt đầu bằng G hoặc M. Tháng 2/2025, đội ngũ Pi cho biết mọi token Pi trên DEX đều không hợp lệ và khuyên không giao dịch.", srcL:"Nguồn", exWallet:"✅ {x} giao dịch Pi thật — chúng tôi theo dõi ví Pi Mainnet của sàn trong mục Cá voi. Trước khi gửi: sao chép địa chỉ nạp (G + Memo hoặc địa chỉ M) từ tài khoản {x} của bạn và dán vào đây để kiểm tra.", exPrice:"ℹ️ {x} có trong bảng giá Pi chúng tôi hiển thị, nhưng ví của sàn không có trong danh sách chúng tôi theo dõi. Trước khi gửi: sao chép địa chỉ nạp từ tài khoản của bạn ở đó và dán vào đây để kiểm tra.", exNone:"❓ Chúng tôi không thấy Pi trên {x} trong dữ liệu đang đọc. Nếu ai đó nói có thể bán hoặc nhận Pi cho bạn ở đó, hãy kiểm tra trên trang chính thức của {x} trước.",
   board:"🔥 Hoạt động nhiều nhất", boardHint:"Xếp hạng theo số ngày mở CryptoNexus",
   boardEmpty:"Chưa có ai — hãy là người đầu tiên!",
@@ -542,6 +562,7 @@ id: {
   tagHi:"⬆ tertinggi", thinVol:"volume rendah — kurang akurat", sellT:"💸 Kalau jual Pi, dapat berapa sebenarnya?", sellHint:"Ketik jumlah Pi dan kami cek order beli di tiap bursa saat ini: harga jual rata-rata, uang yang kamu terima, dan seberapa jauh harga turun.", sellPh:"mis. 10000", sellGo:"Hitung", sellAvg:"Harga rata-rata {p}", sellImp:"Harga turun {x}", sellShort:"Order yang bisa kami hitung (sampai 10% di bawah harga) hanya cukup untuk {amt} Pi; jumlah ini untuk bagian itu — sisanya terjual lebih murah", sellNo:"Tidak bisa membaca order di: {ex}", sellNote:"Dari buku order saat ini, sebelum biaya bursa — order berubah tiap detik. Hanya informasi, bukan saran menjual.", tagLo:"⬇ terendah", vol:"Vol",
   converter:"Konverter", usdName:"Dolar AS",
   market:"Pasar hari ini", top:"Teratas", gainers:"Naik", losers:"Turun",
+  inst:"Pasang CryptoNexus di ponselmu", instHint:"Ikon di layar utama, dan harga terakhir tetap terlihat walau tanpa internet", instBtn:"Pasang", instIos:"Di iPhone: ketuk tombol Bagikan ⬆️, lalu “Tambah ke Layar Utama”",
   news:"Berita kripto", noNews:"Belum ada berita", offNews:"📣 Resmi saja", offNote:"Hanya dari blog resmi Pi (minepi.com) — tanpa rumor atau situs lain. Artikel dalam bahasa Inggris.", offFail:"Blog resmi Pi belum bisa dijangkau — coba lagi nanti.", ckHint2:"💡 Anda juga bisa mengetik nama bursa (seperti Gate) atau menempel alamat token yang diawali 0x, dan kami beri tahu apakah itu Pi asli.", fakeTok:"⛔ Ini alamat token di jaringan lain (seperti BNB Chain atau Ethereum) — <b>bukan Pi asli</b>. Pi asli hanya ada di Pi Mainnet, alamatnya diawali G atau M. Pada Feb 2025 tim Pi menyatakan token Pi apa pun di DEX tidak sah dan menyarankan untuk tidak memperdagangkannya.", srcL:"Sumber", exWallet:"✅ {x} memperdagangkan Pi asli — kami memantau dompet Pi Mainnet-nya di Pergerakan paus. Sebelum mengirim: salin alamat deposit (G + Memo, atau alamat M) dari akun {x} Anda sendiri dan tempel di sini untuk dicek.", exPrice:"ℹ️ {x} ada di daftar harga Pi yang kami tampilkan, tapi dompetnya tidak ada di daftar yang kami pantau. Sebelum mengirim: salin alamat deposit dari akun Anda di sana dan tempel di sini untuk dicek.", exNone:"❓ Kami tidak melihat Pi di {x} dalam data yang kami baca. Jika ada yang bilang bisa menjual atau menerima Pi di sana, cek dulu di situs resmi {x}.",
   board:"🔥 Paling aktif", boardHint:"Peringkat berdasarkan jumlah hari membuka CryptoNexus",
   boardEmpty:"Belum ada — jadilah yang pertama!",
@@ -583,6 +604,7 @@ fil: {
   tagHi:"⬆ pinakamataas", thinVol:"mababang volume — hindi gaanong tumpak", sellT:"💸 Magkano talaga ang makukuha mo sa Pi mo?", sellHint:"I-type kung ilang Pi at titingnan namin ang mga buy order sa bawat exchange ngayon: average na presyo ng benta, matatanggap mo, at gaano bababa ang presyo.", sellPh:"hal. 10000", sellGo:"Kalkulahin", sellAvg:"Average na presyo {p}", sellImp:"Bababa ang presyo ng {x}", sellShort:"Ang mga order na nabilang namin (hanggang 10% sa ibaba ng presyo) ay para lang sa {amt} Pi; para doon ang halagang ito — mas mababa ang presyo ng natitira", sellNo:"Hindi mabasa ang mga order sa: {ex}", sellNote:"Mula sa order book sa sandaling ito, bago ang fee ng exchange — nagbabago ang mga order bawat segundo. Impormasyon lang, hindi payo sa pagbenta.", tagLo:"⬇ pinakamababa", vol:"Vol",
   converter:"Converter", usdName:"US dollar",
   market:"Market ngayon", top:"Top", gainers:"Tumaas", losers:"Bumaba",
+  inst:"I-install ang CryptoNexus sa phone mo", instHint:"Icon sa home screen, at makikita pa rin ang huling presyo kahit walang internet", instBtn:"I-install", instIos:"Sa iPhone: pindutin ang Share ⬆️, tapos “Add to Home Screen”",
   news:"Crypto news", noNews:"Walang balita ngayon", offNews:"📣 Opisyal lang", offNote:"Galing lang sa opisyal na blog ng Pi (minepi.com) — walang tsismis o ibang site. Nasa Ingles ang mga artikulo.", offFail:"Hindi maabot ang opisyal na blog ng Pi ngayon — subukan ulit mamaya.", ckHint2:"💡 Puwede ka ring mag-type ng pangalan ng exchange (gaya ng Gate) o mag-paste ng token address na nagsisimula sa 0x, at sasabihin namin kung tunay na Pi ito.", fakeTok:"⛔ Token address ito sa ibang network (gaya ng BNB Chain o Ethereum) — <b>hindi ito tunay na Pi</b>. Nasa Pi Mainnet lang ang tunay na Pi, at nagsisimula sa G o M ang address nito. Noong Peb 2025, sinabi ng Pi team na hindi lehitimo ang anumang Pi token sa DEX at pinayuhang huwag itong i-trade.", srcL:"Pinagmulan", exWallet:"✅ Tunay na Pi ang tini-trade ng {x} — sinusubaybayan namin ang Pi Mainnet wallet nito sa Galaw ng mga balyena. Bago magpadala: kopyahin ang deposit address (G + Memo, o M address) mula sa sarili mong {x} account at i-paste dito para masuri.", exPrice:"ℹ️ Nasa listahan ng presyo ng Pi na ipinapakita namin ang {x}, pero wala ang wallet nito sa listahang sinusubaybayan namin. Bago magpadala: kopyahin ang deposit address mula sa account mo roon at i-paste dito para masuri.", exNone:"❓ Wala kaming nakikitang Pi sa {x} sa data na binabasa namin. Kung may nagsabing makakapagbenta o makakatanggap sila ng Pi doon, i-check muna sa opisyal na site ng {x}.",
   board:"🔥 Pinaka-aktibo", boardHint:"Ranggo ayon sa dami ng araw na binuksan ang CryptoNexus",
   boardEmpty:"Wala pa — ikaw na ang mauna!",
@@ -624,6 +646,7 @@ ko: {
   tagHi:"⬆ 최고", thinVol:"거래량 적음 — 정확도 낮음", sellT:"💸 Pi를 팔면 실제로 얼마를 받을까?", sellHint:"Pi 수량을 입력하면 지금 각 거래소의 매수 주문으로 평균 매도가, 받는 금액, 가격이 얼마나 떨어지는지 계산합니다.", sellPh:"예: 10000", sellGo:"계산", sellAvg:"평균 가격 {p}", sellImp:"가격 하락 {x}", sellShort:"계산 가능한 주문(가격 10% 아래까지)은 {amt} Pi까지만; 표시 금액은 그 부분 — 나머지는 더 낮게 팔립니다", sellNo:"주문을 읽을 수 없음: {ex}", sellNote:"현재 시점의 호가창 기준, 거래소 수수료 제외 — 주문은 매초 바뀝니다. 정보일 뿐 매도 권유가 아닙니다.", tagLo:"⬇ 최저", vol:"거래량",
   converter:"환산기", usdName:"미국 달러",
   market:"오늘의 시장", top:"시가총액", gainers:"상승", losers:"하락",
+  inst:"휴대폰에 CryptoNexus 설치", instHint:"홈 화면 아이콘, 인터넷이 없어도 마지막 가격을 볼 수 있어요", instBtn:"설치", instIos:"아이폰: 공유 버튼 ⬆️ 을 누른 뒤 “홈 화면에 추가”",
   news:"크립토 뉴스", noNews:"현재 뉴스 없음", offNews:"📣 공식만", offNote:"Pi 공식 블로그(minepi.com)에서만 — 소문이나 다른 사이트 없음. 글은 영어입니다.", offFail:"지금 Pi 공식 블로그에 연결할 수 없어요 — 잠시 후 다시 시도하세요.", ckHint2:"💡 거래소 이름(예: Gate)을 입력하거나 0x로 시작하는 토큰 주소를 붙여 넣으면 진짜 Pi인지 알려 드려요.", fakeTok:"⛔ 다른 네트워크(BNB 체인, 이더리움 등)의 토큰 주소예요 — <b>진짜 Pi가 아닙니다</b>. 진짜 Pi는 Pi 메인넷에만 있고 주소는 G 또는 M으로 시작해요. 2025년 2월 Pi 팀은 DEX에 있는 Pi 토큰은 모두 정식이 아니라며 거래하지 말라고 했어요.", srcL:"출처", exWallet:"✅ {x}는 진짜 Pi를 거래해요 — 고래 이동에서 이 거래소의 Pi 메인넷 지갑을 추적하고 있어요. 보내기 전에: 내 {x} 계정에서 입금 주소(G + 메모 또는 M 주소)를 복사해 여기에 붙여 확인하세요.", exPrice:"ℹ️ {x}는 우리가 보여 주는 Pi 가격 목록에 있지만, 이 거래소 지갑은 추적 목록에 없어요. 보내기 전에: 그곳 계정의 입금 주소를 복사해 여기에 붙여 확인하세요.", exNone:"❓ 우리가 읽는 데이터에서는 {x}에 Pi가 보이지 않아요. 누군가 그곳에서 Pi를 팔거나 받을 수 있다고 하면, 먼저 {x} 공식 사이트에서 확인하세요.",
   board:"🔥 출석 랭킹", boardHint:"CryptoNexus 접속 일수 기준 순위",
   boardEmpty:"아직 아무도 없어요 — 첫 번째가 되어 보세요!",
@@ -665,6 +688,7 @@ zh: {
   tagHi:"⬆ 最高", thinVol:"成交量低——参考性较弱", sellT:"💸 卖出 Pi 实际能拿到多少？", sellHint:"输入 Pi 数量，我们按各交易所当前的买单计算：平均卖出价、实际到手金额，以及价格会下跌多少。", sellPh:"例如 10000", sellGo:"计算", sellAvg:"平均价格 {p}", sellImp:"价格下跌 {x}", sellShort:"可计算的买单（价格下方 10% 以内）只够 {amt} Pi，金额仅为这部分——其余会以更低价格成交", sellNo:"无法读取以下交易所的订单：{ex}", sellNote:"按此刻的订单簿计算，未扣交易所手续费——订单每秒都在变。仅供参考，不是卖出建议。", tagLo:"⬇ 最低", vol:"成交额",
   converter:"换算器", usdName:"美元",
   market:"今日市场", top:"市值", gainers:"涨幅", losers:"跌幅",
+  inst:"把 CryptoNexus 装到手机上", instHint:"主屏幕图标，没网时也能看到最近的价格", instBtn:"安装", instIos:"iPhone：点分享按钮 ⬆️，再选“添加到主屏幕”",
   news:"加密货币新闻", noNews:"暂无新闻", offNews:"📣 仅官方", offNote:"仅来自 Pi 官方博客（minepi.com）——没有传言，没有其他网站。文章为英文。", offFail:"暂时无法连接 Pi 官方博客——请稍后再试。", ckHint2:"💡 也可以输入交易所名称（如 Gate）或粘贴以 0x 开头的代币地址，我们告诉你是不是真正的 Pi。", fakeTok:"⛔ 这是其他网络（如 BNB Chain 或以太坊）上的代币地址——<b>不是真正的 Pi</b>。真正的 Pi 只在 Pi 主网上，地址以 G 或 M 开头。2025 年 2 月 Pi 团队表示，DEX 上的任何 Pi 代币都不合法，并建议不要交易。", srcL:"来源", exWallet:"✅ {x} 交易的是真正的 Pi——我们在“鲸鱼动向”中追踪它的 Pi 主网钱包。发送前：从你自己的 {x} 账户复制充值地址（G + Memo，或 M 地址），粘贴到这里检查。", exPrice:"ℹ️ {x} 在我们显示的 Pi 价格列表中，但它的钱包不在我们追踪的名单里。发送前：从你在那里的账户复制充值地址，粘贴到这里检查。", exNone:"❓ 在我们读取的数据中，{x} 上没有 Pi。如果有人说能在那里卖给你或接收 Pi，请先到 {x} 官方网站核实。",
   board:"🔥 最活跃用户", boardHint:"按打开 CryptoNexus 的天数排名",
   boardEmpty:"还没有人——快来成为第一个！",
@@ -706,6 +730,7 @@ hi: {
   tagHi:"⬆ सबसे ऊँचा", thinVol:"कम वॉल्यूम — कम भरोसेमंद", sellT:"💸 Pi बेचें तो असल में कितना मिलेगा?", sellHint:"Pi की संख्या लिखें, हम हर एक्सचेंज पर अभी के खरीद ऑर्डर देखकर बताएँगे: औसत बिक्री भाव, आपको मिलने वाली रकम, और भाव कितना गिरेगा।", sellPh:"जैसे 10000", sellGo:"गणना करें", sellAvg:"औसत भाव {p}", sellImp:"भाव गिरेगा {x}", sellShort:"जो ऑर्डर हम गिन पाए (भाव से 10% नीचे तक) वे सिर्फ़ {amt} Pi के लिए हैं; रकम उतने की है — बाकी कम भाव पर बिकेगा", sellNo:"इन पर ऑर्डर नहीं पढ़ पाए: {ex}", sellNote:"इस पल की ऑर्डर बुक से, एक्सचेंज फ़ीस से पहले — ऑर्डर हर सेकंड बदलते हैं। सिर्फ़ जानकारी, बेचने की सलाह नहीं।", tagLo:"⬇ सबसे कम", vol:"वॉल्यूम",
   converter:"कन्वर्टर", usdName:"अमेरिकी डॉलर",
   market:"आज का बाज़ार", top:"टॉप", gainers:"बढ़त", losers:"गिरावट",
+  inst:"CryptoNexus को अपने फ़ोन में इंस्टॉल करें", instHint:"होम स्क्रीन पर आइकन, और इंटरनेट न होने पर भी आख़िरी कीमतें दिखती रहें", instBtn:"इंस्टॉल करें", instIos:"iPhone पर: शेयर बटन ⬆️ दबाएँ, फिर “Add to Home Screen”",
   news:"क्रिप्टो न्यूज़", noNews:"अभी कोई न्यूज़ नहीं", offNews:"📣 सिर्फ़ आधिकारिक", offNote:"सिर्फ़ Pi के आधिकारिक ब्लॉग (minepi.com) से — कोई अफ़वाह या दूसरी साइट नहीं। लेख अंग्रेज़ी में हैं।", offFail:"अभी Pi के आधिकारिक ब्लॉग तक नहीं पहुँच पाए — थोड़ी देर में फिर कोशिश करें।", ckHint2:"💡 आप किसी एक्सचेंज का नाम (जैसे Gate) लिख सकते हैं या 0x से शुरू होने वाला टोकन पता पेस्ट कर सकते हैं, हम बताएँगे कि यह असली Pi है या नहीं।", fakeTok:"⛔ यह किसी दूसरे नेटवर्क (जैसे BNB Chain या Ethereum) का टोकन पता है — <b>असली Pi नहीं</b>। असली Pi सिर्फ़ Pi Mainnet पर है, और उसके पते G या M से शुरू होते हैं। फ़रवरी 2025 में Pi टीम ने कहा कि DEX पर कोई भी Pi टोकन वैध नहीं है और इसमें ट्रेड न करने की सलाह दी।", srcL:"स्रोत", exWallet:"✅ {x} असली Pi का ट्रेड करता है — हम व्हेल मूवमेंट में इसके Pi Mainnet वॉलेट को ट्रैक करते हैं। भेजने से पहले: अपने {x} अकाउंट से डिपॉज़िट पता (G + Memo, या M पता) कॉपी करें और जाँच के लिए यहाँ पेस्ट करें।", exPrice:"ℹ️ {x} हमारी दिखाई गई Pi क़ीमत सूची में है, लेकिन इसका वॉलेट हमारी ट्रैक की गई सूची में नहीं है। भेजने से पहले: वहाँ के अपने अकाउंट से डिपॉज़िट पता कॉपी करें और जाँच के लिए यहाँ पेस्ट करें।", exNone:"❓ हम जो डेटा पढ़ते हैं उसमें {x} पर Pi नहीं दिखता। अगर कोई कहे कि वह वहाँ आपको Pi बेच या ले सकता है, तो पहले {x} की आधिकारिक साइट पर जाँच करें।",
   board:"🔥 सबसे एक्टिव", boardHint:"CryptoNexus खोलने के दिनों के हिसाब से रैंकिंग",
   boardEmpty:"अभी कोई नहीं — पहले आप बनें!",
@@ -2102,6 +2127,29 @@ function evFlush(open){
   fetch(BACKEND + "/api/open", {method: "POST", keepalive: true, body: JSON.stringify({...(open || {}), e})}).catch(() => {});
   if(evQ.length) evT = setTimeout(evFlush, 300);
 }
+// ===== 📲 Install on the phone (idea 42, Dec 19) — not inside Pi Browser (users open it from Pi there) =====
+const IN_PI = /PiBrowser/i.test(navigator.userAgent), STANDALONE = (() => { try{ return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; }catch(e){ return false; } })();
+const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS/i.test(navigator.userAgent);
+let instEv = null;
+function instShow(){
+  if(IN_PI || STANDALONE) return;
+  const ios = IS_IOS && !instEv;
+  if(!instEv && !ios) return;
+  document.querySelectorAll(".instGo").forEach(b => b.style.display = ios ? "none" : "");
+  document.querySelectorAll(".instIos").forEach(b => b.style.display = ios ? "" : "none");
+  document.getElementById("instRow").style.display = "";
+  if(!store.get("cn_inst_x")) document.getElementById("instBar").style.display = "";
+}
+function instGone(){ ["instBar", "instRow"].forEach(id => document.getElementById(id).style.display = "none"); }
+function instHide(){ store.set("cn_inst_x", "1"); document.getElementById("instBar").style.display = "none"; }
+async function doInstall(){
+  if(!instEv) return;
+  try{ instEv.prompt(); const r = await instEv.userChoice; if(r && r.outcome === "accepted"){ ev("f:install"); instEv = null; instGone(); } }catch(e){}
+}
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); instEv = e; instShow(); });
+window.addEventListener("appinstalled", () => { instEv = null; instGone(); });
+if(!IN_PI && "serviceWorker" in navigator && location.protocol === "https:") window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+setTimeout(instShow, 1500);
 const cairoDay = (d = new Date()) => new Intl.DateTimeFormat("en-CA", {timeZone: "Africa/Cairo"}).format(d);
 try{ if(!sessionStorage.getItem("cn_open")){
   sessionStorage.setItem("cn_open", "1");
