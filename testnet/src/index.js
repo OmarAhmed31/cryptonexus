@@ -1068,6 +1068,8 @@ function labVolFeatures(pi) {
   const d = new Date(pi[i].ts * 1000), hr = d.getUTCHours(), dw = (d.getUTCDay() + 6) % 7;   // Monday = 0, like pandas
   for (const k of [1, 2, 3]) { f["s" + k] = Math.sin(2 * Math.PI * k * hr / 24); f["c" + k] = Math.cos(2 * Math.PI * k * hr / 24); }
   f.we = dw >= 5 ? 1 : 0; f.fri = dw === 4 ? 1 : 0; f.sun = dw === 6 && hr >= 18 ? 1 : 0;
+  const w7 = lc.slice(i - 167, i + 1);
+  f.r24 = lc[i] - lc[i - 24]; f.a4 = Math.abs(lc[i] - lc[i - 4]) / (2 * std(i, 168)); f.dd7 = lc[i] - Math.max(...w7); f.up7 = lc[i] - Math.min(...w7);
   return f;
 }
 // expected range for the next H hours (log moves), meant to hold ~80% of the time: forecast volatility x fixed quantiles

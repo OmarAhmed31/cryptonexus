@@ -12,6 +12,8 @@ H, BIG = 4, 0.01
 GKS = [1, 2, 4, 8, 72, 720]
 # Dec 22 2026: + Garman-Klass range at more window lengths + clock (3 daily harmonics, weekend, Friday, Sunday evening UTC)
 FEATS = ['lv24', 'lv168', 'lgk', 'lewm', 'lv4'] + [f'gk{n}' for n in GKS] + ['s1', 'c1', 's2', 'c2', 's3', 'c3', 'we', 'fri', 'sun']
+# the expected range also looks at where the price is: 24 h move, size of the last 4 h move, distance from the 7-day high / low
+RFEATS = FEATS + ['r24', 'a4', 'dd7', 'up7']
 
 def vol_features(pi):
     """pi: hourly OHLC frame. Must match labVolFeatures() in testnet/src/index.js exactly."""
@@ -28,11 +30,13 @@ def vol_features(pi):
     hr, dw = pi.index.hour, pi.index.dayofweek
     for k in (1, 2, 3): V[f's{k}'] = np.sin(2 * np.pi * k * hr / 24); V[f'c{k}'] = np.cos(2 * np.pi * k * hr / 24)
     V['we'] = (dw >= 5) * 1.0; V['fri'] = (dw == 4) * 1.0; V['sun'] = ((dw == 6) & (hr >= 18)) * 1.0
+    V['r24'] = lc - lc.shift(24); V['a4'] = (lc - lc.shift(4)).abs() / (2 * r1.rolling(168).std())
+    V['dd7'] = lc - lc.rolling(168).max(); V['up7'] = lc - lc.rolling(168).min()
     return V.replace([np.inf, -np.inf], np.nan)
 
 def fit_vol(start_test=pd.Timestamp('2025-08-01', tz='UTC')):
     pi = load('pi_1h_okx.csv'); lc = np.log(pi.close); y = lc.shift(-H) - lc
-    X = vol_features(pi); ok = X.notna().all(1) & y.notna(); X, y = X[ok], y[ok]; t = (y.abs() > BIG).astype(int)
+    X = vol_features(pi)[FEATS]; ok = X.notna().all(axis=1) & y.notna(); X, y = X[ok], y[ok]; t = (y.abs() > BIG).astype(int)
     months = pd.date_range(start_test, X.index.max() + pd.Timedelta('31D'), freq='MS', tz='UTC'); out = []
     for i in range(len(months) - 1):
         a, b = months[i], months[i + 1]; tr = X.index < a - pd.Timedelta(hours=H); te = (X.index >= a) & (X.index < b)
@@ -60,7 +64,7 @@ def fit_range(H, cover=0.8, start_test=pd.Timestamp('2025-08-01', tz='UTC'), rec
     (move / forecast volatility) over the last 180 training days. Walk-forward, purged by H hours, monthly steps."""
     pi = load('pi_1h_okx.csv'); lc = np.log(pi.close); r1 = lc.diff(); y = lc.shift(-H) - lc
     v = np.log(np.sqrt((r1**2).rolling(H).sum().shift(-H)) + 1e-6)
-    X = vol_features(pi); ok = X.notna().all(axis=1) & y.notna() & v.notna(); X, y, v = X[ok], y[ok], v[ok]
+    X = vol_features(pi)[RFEATS]; ok = X.notna().all(axis=1) & y.notna() & v.notna(); X, y, v = X[ok], y[ok], v[ok]
     mk = lambda: make_pipeline(StandardScaler(), Ridge(alpha=50)); a = (1 - cover) / 2
     months = pd.date_range(start_test, X.index.max() + pd.Timedelta('31D'), freq='MS'); out = []
     for i in range(len(months) - 1):
@@ -75,7 +79,7 @@ def fit_range(H, cover=0.8, start_test=pd.Timestamp('2025-08-01', tz='UTC'), rec
                     below=round(float((r.y < r.lo).mean()), 4), above=round(float((r.y > r.hi).mean()), 4),
                     cover0=round(float(((r.y >= r.l0) & (r.y <= r.h0)).mean()), 4), width0=round(float((np.expm1(r.h0) - np.expm1(r.l0)).mean() * 100), 2))
     m = mk().fit(X, v); z = (y / np.exp(m.predict(X)))[-recent:]; sc, rg = m[0], m[1]
-    return dict(H=H, cover=cover, features=FEATS, mean=[float(x) for x in sc.mean_], scale=[float(x) for x in sc.scale_], coef=[float(x) for x in rg.coef_],
+    return dict(H=H, cover=cover, features=RFEATS, mean=[float(x) for x in sc.mean_], scale=[float(x) for x in sc.scale_], coef=[float(x) for x in rg.coef_],
                 intercept=float(rg.intercept_), zlo=float(z.quantile(a)), zhi=float(z.quantile(1 - a)),
                 backtest=dict(start=str(R.index.min().date()), end=str(R.index.max().date()), split=str(half.date()), all=st(R), h1=st(R[R.index < half]), h2=st(R[R.index >= half]),
                               calm=st(R[R.s <= q[.2]]), wild=st(R[R.s >= q[.8]])))
