@@ -1086,6 +1086,44 @@ async function gateCandles(pair) {
   // [ts, quote_vol, close, high, low, open, base_vol, closed] -> keep closed candles only
   return d.filter((k) => String(k[7]) === "true").map((k) => ({ ts: +k[0], o: +k[5], h: +k[3], l: +k[4], c: +k[2], vq: +k[1] }));
 }
+// ---------- 🚦 Can I send Pi to this exchange right now? (idea 28 + 44, Dec 22 2026) ----------
+// Read only from each exchange's own public API, and only for the real Pi network (some exchanges also list wrapped "PI" on
+// other chains — ignored here). dep/wd: true = open, false = closed. OKX and MEXC need an account key → never guessed.
+const GATES = {
+  Gate: async () => { const x = (await gj("https://api.gateio.ws/api/v4/wallet/currency_chains?currency=PI")).find((c) => c.chain === "PI");
+    return { dep: !+x.is_disabled && !+x.is_deposit_disabled, wd: !+x.is_disabled && !+x.is_withdraw_disabled }; },
+  Bitget: async () => { const x = (await gj("https://api.bitget.com/api/v2/spot/public/coins?coin=PI")).data[0].chains.find((c) => /^PI/i.test(c.chain));
+    return { dep: String(x.rechargeable) === "true", wd: String(x.withdrawable) === "true", fee: +x.withdrawFee, min: +x.minWithdrawAmount }; },
+  LBank: async () => { const d = (await gj("https://api.lbkex.com/v2/assetConfigs.do?assetCode=pi")).data, x = (Array.isArray(d) ? d : [d]).find((c) => String(c.chainName || c.chain).toLowerCase() === "pi");
+    return { dep: x.canDeposit === true, wd: x.canDraw === true, min: +x.minAmt || undefined }; },
+  "XT.COM": async () => { const x = (await gj("https://sapi.xt.com/v4/public/wallet/support/currency")).result.find((c) => c.currency === "pi").supportChains.find((c) => /^pi( network)?$/i.test(c.chain));
+    return { dep: x.depositEnabled === true, wd: x.withdrawEnabled === true, fee: +x.withdrawFeeAmount || undefined, min: +x.withdrawMinAmount || undefined }; },
+  DigiFinex: async () => { const x = (await gj("https://openapi.digifinex.com/v3/currencies?currency=pi")).data.find((c) => c.currency === "PI");
+    return { dep: +x.deposit_status === 1, wd: +x.withdraw_status === 1 }; },
+  Kraken: async () => { const x = (await gj("https://api.kraken.com/0/public/Assets?asset=PI")).result.PI, st = x.status;
+    if (!["enabled", "deposit_only", "withdrawal_only", "funding_temporarily_disabled"].includes(st)) throw new Error("status " + st);
+    return { dep: st === "enabled" || st === "deposit_only", wd: st === "enabled" || st === "withdrawal_only" }; },
+};
+const GATES_HIDDEN = ["OKX", "MEXC"];   // status is only visible with an account
+// official exchange announcements that name PI exactly (not "API", "PIXEL"…), last 45 days
+const PI_TITLE = /(^|[^A-Za-z0-9])(PI|PIUSDT|PI\/USDT|Pi Network)(?![A-Za-z0-9])/;
+async function gateNotices() {
+  const src = [
+    ["OKX", ["announcements-delistings", "announcements-deposit-withdrawal-suspension-resumption"].map((k) => async () =>
+      ((await gj(`https://www.okx.com/api/v5/support/announcements?annType=${k}&page=1`)).data[0].details || []).map((x) => ({ title: x.title, url: x.url, t: +x.pTime })))],
+    ["Bitget", ["symbol_delisting", "maintenance_system_updates"].map((k) => async () =>
+      ((await gj(`https://api.bitget.com/api/v2/public/annoucements?language=en_US&annType=${k}&limit=20`)).data || []).map((x) => ({ title: x.annTitle, url: x.annUrl, t: +x.cTime })))],
+  ];
+  const out = [];
+  await Promise.all(src.flatMap(([ex, fs]) => fs.map(async (f) => { try { for (const n of await f())
+    if (PI_TITLE.test(n.title) && Date.now() - n.t < 45 * 86400000 && /^https:\/\/(www\.)?(okx|bitget)\.com\//.test(n.url)) out.push({ ex, title: String(n.title).slice(0, 160), url: n.url, t: n.t }); } catch (e) { /* unreadable → nothing shown */ } })));
+  return out.sort((a, b) => b.t - a.t).slice(0, 4);
+}
+async function gates() {
+  const [list, notices] = await Promise.all([Promise.all(Object.keys(GATES).map(async (name) => {
+    try { return { name, ...(await GATES[name]()) }; } catch (e) { return { name, err: String(e.message || e).slice(0, 80) }; } })), gateNotices()]);
+  return json({ ok: list.some((x) => !x.err), at: Date.now(), list, hidden: GATES_HIDDEN, notices });
+}
 // Pi price history from exchange candles, used by the page only when CoinGecko refuses (its free API limits each network):
 // same shape as CoinGecko's market_chart ({prices: [[ms, usd]]}); each point = candle close at the candle's end
 async function piChart(days) {
@@ -1327,6 +1365,7 @@ export default {
         return await edgeCached(`fxhist-v1-${cur}-${days}`, 21600, () => fxHist(cur, days));
       }
       if (url.pathname === "/api/price") return await livePrice();
+      if (url.pathname === "/api/gates") return await edgeCached("gates-v1", 300, gates);
       if (url.pathname === "/api/pichart") { const dd = +url.searchParams.get("days"); return await edgeCached(`pichart-v1-${[1, 7, 30, 365].includes(dd) ? dd : 0}`, 300, () => piChart(dd)); }
       if (url.pathname === "/api/tickers") return await liveTickers(url);
       if (url.pathname === "/api/books") return await books(url);

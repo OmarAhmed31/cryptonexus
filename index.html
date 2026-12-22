@@ -139,6 +139,7 @@
   <div class="card" id="sinceCard" style="display:none;border-color:rgba(227,166,63,.45)">
     <div id="sinceText" style="line-height:1.9"></div>
   </div>
+  <div class="card tap" id="watchHome" style="display:none" onclick="go('wallet','watchCard')"></div>
   <div class="card" id="streakCard" style="display:none;text-align:center">
     <div id="streakText" style="font-size:15px;line-height:1.8"></div>
   </div>
@@ -204,6 +205,7 @@
     <h2><span><span data-t="exchanges"></span><span class="q" onclick="tip(event,'hEx')">?</span></span></h2>
     <div id="spread" style="margin-bottom:6px"></div>
     <div id="exchanges"></div>
+    <div id="gateInfo"></div>
     <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px">
       <div style="font-weight:700;margin-bottom:6px" data-t="sellT"></div>
       <div class="mut" style="margin-bottom:10px;line-height:1.8" data-t="sellHint"></div>
@@ -252,6 +254,18 @@
   <div class="card" id="chainCard">
     <h2><span data-t="chainT"></span></h2>
     <div id="chain"></div>
+  </div>
+  <div class="card" id="watchCard">
+    <h2><span data-t="wtT"></span></h2>
+    <div class="mut" style="margin-bottom:10px;line-height:1.8" data-t="wtHint"></div>
+    <div id="watchList"></div>
+    <div id="watchForm">
+      <input id="wtIn" class="sel" aria-label="Pi wallet address" dir="ltr" placeholder="G..." style="width:100%;box-sizing:border-box;font-size:14px;margin-bottom:8px" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <div style="display:flex;gap:8px"><input id="wtNm" class="sel" data-tp="wtName" aria-label="Name" maxlength="20" style="flex:1;min-width:0" autocomplete="off">
+        <button class="btn" style="flex:0 0 auto;width:auto;margin:0;padding:11px 18px" onclick="watchAdd()" data-t="wtAdd"></button></div>
+      <div id="wtMsg" class="dn" role="status" style="font-size:13px;margin-top:6px"></div>
+    </div>
+    <div class="mut" style="font-size:12px;margin-top:8px" data-t="wtNote"></div>
   </div>
   <div class="card" id="histCard" style="display:none">
     <h2><span data-t="histTitle"></span></h2>
@@ -442,6 +456,7 @@ ar: {
   converter:"المحوّل", usdName:"دولار أمريكي",
   market:"السوق النهارده", top:"الأكبر", gainers:"الأكثر صعودًا", losers:"الأكثر هبوطًا",
   inst:"حمّل CryptoNexus على موبايلك", instHint:"أيقونة على الشاشة الرئيسية، وآخر الأسعار تفضل ظاهرة حتى من غير نت", instBtn:"تثبيت", instIos:"على آيفون: دوس زرار المشاركة ⬆️ وبعدين «إضافة إلى الشاشة الرئيسية»",
+  gOk:"🟢 الإيداع والسحب مفتوحين", gNoDep:"⛔ الإيداع مقفول — ماتبعتش Pi ليها دلوقتي", gNoWd:"⚠️ السحب مقفول — Pi اللي جواها مش هيطلع دلوقتي", gNone:"⛔ الإيداع والسحب مقفولين", gHid:"❔ المنصة مش بتعلن حالة الإيداع، اتأكد من حسابك فيها", gErr:"❔ مقدرناش نقرا حالة الإيداع دلوقتي", gMin:"أقل سحب {m} Pi · الرسوم {f} Pi", gNote:"حالة الإيداع والسحب من المنصة نفسها على شبكة Pi، آخر قراءة {x}. ممكن تتغير في أي وقت.", gNews:"📢 إعلانات رسمية من المنصات عن Pi", wtT:"👀 راقب عناويني", wtHint:"ضيف لحد 3 عناوين (محفظتك أو عنوان إيداعك)، وكل ما تفتح هنقولك إيه اللي دخل أو خرج.", wtName:"اسم (اختياري)", wtAdd:"ضيف", wtDel:"شيل", wtBad:"العنوان مش صح. لازم يبدأ بحرف G وطوله 56 حرف.", wtDup:"العنوان ده متضاف قبل كده.", wtMax:"الحد الأقصى 3 عناوين.", wtNew:"{n} حركة جديدة من آخر زيارة", wtNone:"مفيش حركة جديدة من آخر زيارة", wtHome:"👀 حصل إيه في عناوينك", wtNF:"العنوان ده لسه مفيهوش أي حركة على شبكة Pi", wtNote:"🔒 العناوين متحفوظة على موبايلك بس.",
   news:"أخبار الكريبتو", noNews:"مفيش أخبار دلوقتي", offNews:"📣 الرسمي بس", offNote:"من مدونة Pi الرسمية (minepi.com) بس — مفيش إشاعات ولا مواقع تانية. المقالات بالإنجليزي.", offFail:"مقدرناش نوصل لمدونة Pi دلوقتي — جرّب كمان شوية.", ckHint2:"💡 وكمان تقدر تكتب اسم منصة (زي Gate) أو تلصق عنوان توكن بيبدأ بـ 0x ونقولك ده Pi الحقيقية ولا لأ.", fakeTok:"⛔ ده عنوان توكن على شبكة تانية (زي BNB Chain أو Ethereum) — <b>مش Pi الحقيقية</b>. Pi الحقيقية موجودة على Pi Mainnet بس، وعناوينها بتبدأ بـ G أو M. فريق Pi قال في فبراير 2025 إن أي توكن Pi على منصات DEX مش شرعي ونصح الناس متتداولش فيه.", ckHint3:"🔗 وكمان: الصق أي لينك أو إيميل جالك عن Pi (واتساب، تليجرام، فيسبوك) ونقولك هو من لينكات Pi الرسمية ولا لأ.", lkWallet:"✅ ده <b>محفظة Pi الرسمية</b> ({d}). ده المكان الوحيد اللي تكتب فيه الـ 24 كلمة، ومن جوه متصفح Pi بس.", lkOk:"✅ <b>{d}</b> من لينكات Pi الرسمية اللي في «مركز الأمان» بتاع Pi.", lkOwn:"✅ <b>{d}</b> تبع دومين Pi نفسه (minepi.com)، بس مش مكتوب في قايمة «مركز الأمان».", lkPinet:"⚠️ <b>{d}</b> أبليكيشن على PiNet، وده مش في قايمة Pi الرسمية — غالبًا عامله مطوّر مش فريق Pi.", lkPiDom:"ℹ️ <b>{d}</b> دومين .pi — بيفتح في متصفح Pi، وصاحبه شخص أو مطوّر، مش فريق Pi.", lkSocOk:"✅ ده حساب Pi الرسمي (موجود في قايمة «مركز الأمان» بتاع Pi).", lkSocNo:"⛔ ده <b>مش حساب Pi رسمي</b>. Pi بتقول إن أي حساب مش في قايمة «مركز الأمان» يبقى مش رسمي، حتى لو قال إنه رسمي.", lkStore:"✅ ده تطبيق Pi الرسمي على المتجر.", lkStoreNo:"⛔ ده <b>مش تطبيق Pi الرسمي</b>. تطبيقات Pi الرسمية على المتاجر اتنين بس: Pi Network و Pi Browser.", lkLook:"⛔ <b>{d}</b> مش دومين رسمي لـ Pi — وشكله شبه الدومينات الرسمية. المواقع المقلّدة دي أشهر طريقة لسرقة الـ Pi.", lkNo:"❓ <b>{d}</b> مش من لينكات Pi الرسمية. ممكن يكون موقع عادي، بس متكتبش فيه الـ 24 كلمة أبدًا.", lkMailOk:"✅ الإيميل ده من دومين رسمي لـ Pi ({d}).", lkMailNo:"⛔ الإيميل ده <b>مش من Pi</b>. Pi بتبعت من @pi.email و @picoreteam.org و @minepi.com بس.", lkPass:"🔐 فريق Pi عمره ما هيطلب منك الـ 24 كلمة. اكتبها في wallet.pinet.com جوه متصفح Pi بس — أي موقع تاني يطلبها يقدر ياخد كل الـ Pi بتاعتك ومفيش رجوع.", lkSrc:"مركز الأمان بتاع Pi", srcL:"المصدر", exWallet:"✅ {x} بتتداول Pi الحقيقية — بنتابع محفظتها على Pi Mainnet في حركة الحيتان. قبل ما تبعت: خد عنوان الإيداع (G + Memo أو عنوان M) من حسابك في {x} نفسها والصقه هنا نفحصه.", exPrice:"ℹ️ {x} موجودة في قايمة أسعار Pi اللي بنعرضها، بس محفظتها مش في قايمة المحافظ اللي بنتابعها. قبل ما تبعت: خد عنوان الإيداع من حسابك فيها والصقه هنا نفحصه.", exNone:"❓ مش لاقيين Pi على {x} في البيانات اللي بنقراها. لو حد قالك إنه يقدر يبيعلك أو يستلم منك Pi عليها، اتأكد من موقع {x} الرسمي نفسه الأول.",
   board:"🔥 الأكثر حضورًا", boardHint:"ترتيب المستخدمين حسب عدد الأيام اللي فتحوا فيها CryptoNexus",
   boardEmpty:"لسه محدش، كن أول واحد!",
@@ -485,6 +500,7 @@ en: {
   converter:"Converter", usdName:"US dollar",
   market:"Market today", top:"Top", gainers:"Gainers", losers:"Losers",
   inst:"Install CryptoNexus on your phone", instHint:"An icon on your home screen, and the last prices stay visible even without internet", instBtn:"Install", instIos:"On iPhone: tap the Share button ⬆️, then “Add to Home Screen”",
+  gOk:"🟢 Deposits and withdrawals open", gNoDep:"⛔ Deposits closed — don't send Pi there now", gNoWd:"⚠️ Withdrawals closed — Pi inside can't leave right now", gNone:"⛔ Deposits and withdrawals closed", gHid:"❔ This exchange doesn't publish its deposit status — check in your account", gErr:"❔ Couldn't read the deposit status right now", gMin:"Min withdrawal {m} Pi · fee {f} Pi", gNote:"Deposit and withdrawal status on the Pi network, from each exchange itself, {x}. It can change at any time.", gNews:"📢 Official exchange notices about Pi", wtT:"👀 Watch my addresses", wtHint:"Add up to 3 addresses (your wallet or your deposit address). Each time you open the app, see what came in or went out.", wtName:"Name (optional)", wtAdd:"Add", wtDel:"Remove", wtBad:"That address isn't right. It must start with G and be 56 characters long.", wtDup:"You already added this address.", wtMax:"You can watch up to 3 addresses.", wtNew:"{n} new since your last visit", wtNone:"Nothing new since your last visit", wtHome:"👀 What moved in your addresses", wtNF:"No activity on the Pi network for this address yet", wtNote:"🔒 Addresses are saved on your phone only.",
   news:"Crypto news", noNews:"No news right now", offNews:"📣 Official only", offNote:"Only from Pi's official blog (minepi.com) — no rumours, no other sites.", offFail:"Couldn't reach Pi's official blog right now — try again shortly.", ckHint2:"💡 You can also type an exchange name (like Gate) or paste a token address starting with 0x, and we'll tell you whether it's real Pi.", fakeTok:"⛔ This is a token address on another network (like BNB Chain or Ethereum) — <b>not real Pi</b>. Real Pi lives only on Pi Mainnet, and its addresses start with G or M. In Feb 2025 the Pi team said any Pi token on DEXs is not legitimate and advised people not to trade it.", ckHint3:"🔗 Also: paste any link or email you got about Pi (WhatsApp, Telegram, Facebook) and we'll tell you whether it's one of Pi's official links.", lkWallet:"✅ This is the <b>official Pi Wallet</b> ({d}). It's the only place to type your 24-word passphrase — and only inside the Pi Browser.", lkOk:"✅ <b>{d}</b> is one of Pi's official links listed in Pi's Safety Center.", lkOwn:"✅ <b>{d}</b> is on Pi's own domain (minepi.com), but it isn't listed in the Safety Center.", lkPinet:"⚠️ <b>{d}</b> is an app on PiNet that isn't in Pi's official list — most likely made by a developer, not the Pi Core Team.", lkPiDom:"ℹ️ <b>{d}</b> is a .pi domain — it opens in the Pi Browser and belongs to a person or developer, not the Pi Core Team.", lkSocOk:"✅ This is an official Pi account (listed in Pi's Safety Center).", lkSocNo:"⛔ This is <b>not an official Pi account</b>. Pi says any account not listed in its Safety Center is not official, even if it claims to be.", lkStore:"✅ This is the official Pi app in the store.", lkStoreNo:"⛔ This is <b>not an official Pi app</b>. Pi has only two official store apps: Pi Network and Pi Browser.", lkLook:"⛔ <b>{d}</b> is not an official Pi domain — and it looks like the official ones. Look-alike sites are the most common way Pi gets stolen.", lkNo:"❓ <b>{d}</b> is not one of Pi's official links. It may be a normal site, but never type your 24-word passphrase there.", lkMailOk:"✅ This email is from an official Pi domain ({d}).", lkMailNo:"⛔ This email is <b>not from Pi</b>. Pi only emails from @pi.email, @picoreteam.org and @minepi.com.", lkPass:"🔐 The Pi Core Team will never ask for your 24-word passphrase. Type it only in wallet.pinet.com inside the Pi Browser — any other site that asks for it can take all your Pi, with no way back.", lkSrc:"Pi Safety Center", srcL:"Source", exWallet:"✅ {x} trades real Pi — we track its Pi Mainnet wallet in Whale moves. Before sending: copy the deposit address (G + Memo, or an M address) from your own {x} account and paste it here to check it.", exPrice:"ℹ️ {x} is in the Pi price list we show, but its wallet isn't in the list we track. Before sending: copy the deposit address from your account there and paste it here to check it.", exNone:"❓ We don't see Pi on {x} in the data we read. If someone says they can sell you or receive Pi there, check {x}'s own official site first.",
   board:"🔥 Most active", boardHint:"Users ranked by the number of days they opened CryptoNexus",
   boardEmpty:"No one yet — be the first!",
@@ -528,6 +544,7 @@ vi: {
   converter:"Quy đổi", usdName:"Đô la Mỹ",
   market:"Thị trường hôm nay", top:"Hàng đầu", gainers:"Tăng mạnh", losers:"Giảm mạnh",
   inst:"Cài CryptoNexus lên điện thoại", instHint:"Biểu tượng trên màn hình chính, giá gần nhất vẫn xem được khi không có mạng", instBtn:"Cài đặt", instIos:"Trên iPhone: bấm nút Chia sẻ ⬆️ rồi chọn “Thêm vào MH chính”",
+  gOk:"🟢 Đang mở nạp và rút", gNoDep:"⛔ Đã đóng nạp — đừng gửi Pi đến đây lúc này", gNoWd:"⚠️ Đã đóng rút — Pi trong sàn chưa thể rút ra", gNone:"⛔ Đã đóng cả nạp và rút", gHid:"❔ Sàn không công bố trạng thái nạp — hãy kiểm tra trong tài khoản của bạn", gErr:"❔ Hiện chưa đọc được trạng thái nạp", gMin:"Rút tối thiểu {m} Pi · phí {f} Pi", gNote:"Trạng thái nạp/rút trên mạng Pi, lấy từ chính sàn, {x}. Có thể thay đổi bất cứ lúc nào.", gNews:"📢 Thông báo chính thức của sàn về Pi", wtT:"👀 Theo dõi địa chỉ của tôi", wtHint:"Thêm tối đa 3 địa chỉ (ví hoặc địa chỉ nạp của bạn). Mỗi lần mở app, bạn sẽ thấy Pi nào đã vào hoặc ra.", wtName:"Tên (tùy chọn)", wtAdd:"Thêm", wtDel:"Xóa", wtBad:"Địa chỉ không đúng. Phải bắt đầu bằng G và dài 56 ký tự.", wtDup:"Bạn đã thêm địa chỉ này rồi.", wtMax:"Tối đa 3 địa chỉ.", wtNew:"{n} giao dịch mới từ lần truy cập trước", wtNone:"Không có gì mới từ lần truy cập trước", wtHome:"👀 Biến động ở các địa chỉ của bạn", wtNF:"Địa chỉ này chưa có hoạt động nào trên mạng Pi", wtNote:"🔒 Địa chỉ chỉ được lưu trên điện thoại của bạn.",
   news:"Tin tức crypto", noNews:"Chưa có tin tức", offNews:"📣 Chỉ tin chính thức", offNote:"Chỉ từ blog chính thức của Pi (minepi.com) — không tin đồn, không trang khác. Bài viết bằng tiếng Anh.", offFail:"Hiện không kết nối được blog chính thức của Pi — thử lại sau.", ckHint2:"💡 Bạn cũng có thể gõ tên sàn (như Gate) hoặc dán địa chỉ token bắt đầu bằng 0x, chúng tôi sẽ cho biết có phải Pi thật không.", fakeTok:"⛔ Đây là địa chỉ token trên mạng khác (như BNB Chain hoặc Ethereum) — <b>không phải Pi thật</b>. Pi thật chỉ có trên Pi Mainnet, địa chỉ bắt đầu bằng G hoặc M. Tháng 2/2025, đội ngũ Pi cho biết mọi token Pi trên DEX đều không hợp lệ và khuyên không giao dịch.", ckHint3:"🔗 Ngoài ra: dán bất kỳ đường link hoặc email nào bạn nhận được về Pi (WhatsApp, Telegram, Facebook), chúng tôi sẽ cho biết đó có phải link chính thức của Pi không.", lkWallet:"✅ Đây là <b>Ví Pi chính thức</b> ({d}). Đây là nơi duy nhất để nhập cụm mật khẩu 24 từ — và chỉ trong Pi Browser.", lkOk:"✅ <b>{d}</b> là một link chính thức của Pi, có trong Trung tâm An toàn của Pi.", lkOwn:"✅ <b>{d}</b> thuộc tên miền của chính Pi (minepi.com), nhưng không có trong danh sách của Trung tâm An toàn.", lkPinet:"⚠️ <b>{d}</b> là một ứng dụng trên PiNet không có trong danh sách chính thức của Pi — nhiều khả năng do nhà phát triển làm, không phải Pi Core Team.", lkPiDom:"ℹ️ <b>{d}</b> là tên miền .pi — mở trong Pi Browser và thuộc về một cá nhân hoặc nhà phát triển, không phải Pi Core Team.", lkSocOk:"✅ Đây là tài khoản chính thức của Pi (có trong Trung tâm An toàn của Pi).", lkSocNo:"⛔ Đây <b>không phải tài khoản chính thức của Pi</b>. Pi cho biết mọi tài khoản không có trong Trung tâm An toàn đều không chính thức, dù tự nhận là chính thức.", lkStore:"✅ Đây là ứng dụng Pi chính thức trên cửa hàng.", lkStoreNo:"⛔ Đây <b>không phải ứng dụng Pi chính thức</b>. Pi chỉ có hai ứng dụng chính thức trên cửa hàng: Pi Network và Pi Browser.", lkLook:"⛔ <b>{d}</b> không phải tên miền chính thức của Pi — và trông giống tên miền chính thức. Trang giả mạo là cách phổ biến nhất để đánh cắp Pi.", lkNo:"❓ <b>{d}</b> không phải link chính thức của Pi. Có thể là trang bình thường, nhưng đừng bao giờ nhập cụm mật khẩu 24 từ ở đó.", lkMailOk:"✅ Email này đến từ tên miền chính thức của Pi ({d}).", lkMailNo:"⛔ Email này <b>không phải từ Pi</b>. Pi chỉ gửi email từ @pi.email, @picoreteam.org và @minepi.com.", lkPass:"🔐 Pi Core Team sẽ không bao giờ hỏi cụm mật khẩu 24 từ của bạn. Chỉ nhập nó ở wallet.pinet.com trong Pi Browser — trang nào khác đòi nó đều có thể lấy hết Pi của bạn, không thể lấy lại.", lkSrc:"Trung tâm An toàn của Pi", srcL:"Nguồn", exWallet:"✅ {x} giao dịch Pi thật — chúng tôi theo dõi ví Pi Mainnet của sàn trong mục Cá voi. Trước khi gửi: sao chép địa chỉ nạp (G + Memo hoặc địa chỉ M) từ tài khoản {x} của bạn và dán vào đây để kiểm tra.", exPrice:"ℹ️ {x} có trong bảng giá Pi chúng tôi hiển thị, nhưng ví của sàn không có trong danh sách chúng tôi theo dõi. Trước khi gửi: sao chép địa chỉ nạp từ tài khoản của bạn ở đó và dán vào đây để kiểm tra.", exNone:"❓ Chúng tôi không thấy Pi trên {x} trong dữ liệu đang đọc. Nếu ai đó nói có thể bán hoặc nhận Pi cho bạn ở đó, hãy kiểm tra trên trang chính thức của {x} trước.",
   board:"🔥 Hoạt động nhiều nhất", boardHint:"Xếp hạng theo số ngày mở CryptoNexus",
   boardEmpty:"Chưa có ai — hãy là người đầu tiên!",
@@ -571,6 +588,7 @@ id: {
   converter:"Konverter", usdName:"Dolar AS",
   market:"Pasar hari ini", top:"Teratas", gainers:"Naik", losers:"Turun",
   inst:"Pasang CryptoNexus di ponselmu", instHint:"Ikon di layar utama, dan harga terakhir tetap terlihat walau tanpa internet", instBtn:"Pasang", instIos:"Di iPhone: ketuk tombol Bagikan ⬆️, lalu “Tambah ke Layar Utama”",
+  gOk:"🟢 Deposit dan penarikan dibuka", gNoDep:"⛔ Deposit ditutup — jangan kirim Pi ke sana sekarang", gNoWd:"⚠️ Penarikan ditutup — Pi di dalamnya belum bisa keluar", gNone:"⛔ Deposit dan penarikan ditutup", gHid:"❔ Bursa ini tidak mengumumkan status deposit — cek di akun Anda", gErr:"❔ Status deposit belum bisa dibaca sekarang", gMin:"Penarikan minimum {m} Pi · biaya {f} Pi", gNote:"Status deposit dan penarikan di jaringan Pi, langsung dari bursa, {x}. Bisa berubah kapan saja.", gNews:"📢 Pengumuman resmi bursa tentang Pi", wtT:"👀 Pantau alamat saya", wtHint:"Tambahkan hingga 3 alamat (dompet atau alamat deposit Anda). Setiap membuka aplikasi, lihat apa yang masuk atau keluar.", wtName:"Nama (opsional)", wtAdd:"Tambah", wtDel:"Hapus", wtBad:"Alamat tidak benar. Harus diawali G dan sepanjang 56 karakter.", wtDup:"Alamat ini sudah ditambahkan.", wtMax:"Maksimal 3 alamat.", wtNew:"{n} transaksi baru sejak kunjungan terakhir", wtNone:"Tidak ada yang baru sejak kunjungan terakhir", wtHome:"👀 Pergerakan di alamat Anda", wtNF:"Belum ada aktivitas di jaringan Pi untuk alamat ini", wtNote:"🔒 Alamat hanya disimpan di ponsel Anda.",
   news:"Berita kripto", noNews:"Belum ada berita", offNews:"📣 Resmi saja", offNote:"Hanya dari blog resmi Pi (minepi.com) — tanpa rumor atau situs lain. Artikel dalam bahasa Inggris.", offFail:"Blog resmi Pi belum bisa dijangkau — coba lagi nanti.", ckHint2:"💡 Anda juga bisa mengetik nama bursa (seperti Gate) atau menempel alamat token yang diawali 0x, dan kami beri tahu apakah itu Pi asli.", fakeTok:"⛔ Ini alamat token di jaringan lain (seperti BNB Chain atau Ethereum) — <b>bukan Pi asli</b>. Pi asli hanya ada di Pi Mainnet, alamatnya diawali G atau M. Pada Feb 2025 tim Pi menyatakan token Pi apa pun di DEX tidak sah dan menyarankan untuk tidak memperdagangkannya.", ckHint3:"🔗 Juga: tempel link atau email apa pun tentang Pi yang Anda terima (WhatsApp, Telegram, Facebook) dan kami beri tahu apakah itu link resmi Pi.", lkWallet:"✅ Ini <b>Dompet Pi resmi</b> ({d}). Hanya di sini Anda boleh mengetik frasa sandi 24 kata — dan hanya di dalam Pi Browser.", lkOk:"✅ <b>{d}</b> adalah salah satu link resmi Pi yang tercantum di Pusat Keamanan Pi.", lkOwn:"✅ <b>{d}</b> ada di domain milik Pi sendiri (minepi.com), tapi tidak tercantum di Pusat Keamanan.", lkPinet:"⚠️ <b>{d}</b> adalah aplikasi di PiNet yang tidak ada di daftar resmi Pi — kemungkinan besar dibuat developer, bukan Pi Core Team.", lkPiDom:"ℹ️ <b>{d}</b> adalah domain .pi — dibuka di Pi Browser dan milik perorangan atau developer, bukan Pi Core Team.", lkSocOk:"✅ Ini akun resmi Pi (tercantum di Pusat Keamanan Pi).", lkSocNo:"⛔ Ini <b>bukan akun resmi Pi</b>. Pi menyatakan akun yang tidak tercantum di Pusat Keamanan bukan resmi, meski mengaku resmi.", lkStore:"✅ Ini aplikasi Pi resmi di toko aplikasi.", lkStoreNo:"⛔ Ini <b>bukan aplikasi Pi resmi</b>. Pi hanya punya dua aplikasi resmi di toko: Pi Network dan Pi Browser.", lkLook:"⛔ <b>{d}</b> bukan domain resmi Pi — dan mirip dengan domain resmi. Situs tiruan adalah cara paling umum Pi dicuri.", lkNo:"❓ <b>{d}</b> bukan link resmi Pi. Mungkin situs biasa, tapi jangan pernah mengetik frasa sandi 24 kata di sana.", lkMailOk:"✅ Email ini dari domain resmi Pi ({d}).", lkMailNo:"⛔ Email ini <b>bukan dari Pi</b>. Pi hanya mengirim email dari @pi.email, @picoreteam.org, dan @minepi.com.", lkPass:"🔐 Pi Core Team tidak akan pernah meminta frasa sandi 24 kata Anda. Ketik hanya di wallet.pinet.com di dalam Pi Browser — situs lain yang memintanya bisa mengambil semua Pi Anda, tanpa bisa kembali.", lkSrc:"Pusat Keamanan Pi", srcL:"Sumber", exWallet:"✅ {x} memperdagangkan Pi asli — kami memantau dompet Pi Mainnet-nya di Pergerakan paus. Sebelum mengirim: salin alamat deposit (G + Memo, atau alamat M) dari akun {x} Anda sendiri dan tempel di sini untuk dicek.", exPrice:"ℹ️ {x} ada di daftar harga Pi yang kami tampilkan, tapi dompetnya tidak ada di daftar yang kami pantau. Sebelum mengirim: salin alamat deposit dari akun Anda di sana dan tempel di sini untuk dicek.", exNone:"❓ Kami tidak melihat Pi di {x} dalam data yang kami baca. Jika ada yang bilang bisa menjual atau menerima Pi di sana, cek dulu di situs resmi {x}.",
   board:"🔥 Paling aktif", boardHint:"Peringkat berdasarkan jumlah hari membuka CryptoNexus",
   boardEmpty:"Belum ada — jadilah yang pertama!",
@@ -614,6 +632,7 @@ fil: {
   converter:"Converter", usdName:"US dollar",
   market:"Market ngayon", top:"Top", gainers:"Tumaas", losers:"Bumaba",
   inst:"I-install ang CryptoNexus sa phone mo", instHint:"Icon sa home screen, at makikita pa rin ang huling presyo kahit walang internet", instBtn:"I-install", instIos:"Sa iPhone: pindutin ang Share ⬆️, tapos “Add to Home Screen”",
+  gOk:"🟢 Bukas ang deposit at withdrawal", gNoDep:"⛔ Sarado ang deposit — huwag munang magpadala ng Pi doon", gNoWd:"⚠️ Sarado ang withdrawal — hindi pa mailalabas ang Pi sa loob", gNone:"⛔ Sarado ang deposit at withdrawal", gHid:"❔ Hindi inilalathala ng exchange ang status ng deposit — tingnan sa account mo", gErr:"❔ Hindi mabasa ang status ng deposit ngayon", gMin:"Pinakamababang withdrawal {m} Pi · bayad {f} Pi", gNote:"Status ng deposit at withdrawal sa Pi network, mula mismo sa exchange, {x}. Puwedeng magbago anumang oras.", gNews:"📢 Opisyal na anunsyo ng mga exchange tungkol sa Pi", wtT:"👀 Bantayan ang mga address ko", wtHint:"Magdagdag ng hanggang 3 address (wallet mo o deposit address mo). Tuwing bubuksan mo ang app, makikita mo kung ano ang pumasok o lumabas.", wtName:"Pangalan (opsyonal)", wtAdd:"Idagdag", wtDel:"Alisin", wtBad:"Mali ang address. Dapat nagsisimula sa G at 56 na karakter ang haba.", wtDup:"Naidagdag mo na ang address na ito.", wtMax:"Hanggang 3 address lang.", wtNew:"{n} bago mula noong huling bisita mo", wtNone:"Walang bago mula noong huling bisita mo", wtHome:"👀 Mga galaw sa address mo", wtNF:"Wala pang galaw sa Pi network ang address na ito", wtNote:"🔒 Sa telepono mo lang naka-save ang mga address.",
   news:"Crypto news", noNews:"Walang balita ngayon", offNews:"📣 Opisyal lang", offNote:"Galing lang sa opisyal na blog ng Pi (minepi.com) — walang tsismis o ibang site. Nasa Ingles ang mga artikulo.", offFail:"Hindi maabot ang opisyal na blog ng Pi ngayon — subukan ulit mamaya.", ckHint2:"💡 Puwede ka ring mag-type ng pangalan ng exchange (gaya ng Gate) o mag-paste ng token address na nagsisimula sa 0x, at sasabihin namin kung tunay na Pi ito.", fakeTok:"⛔ Token address ito sa ibang network (gaya ng BNB Chain o Ethereum) — <b>hindi ito tunay na Pi</b>. Nasa Pi Mainnet lang ang tunay na Pi, at nagsisimula sa G o M ang address nito. Noong Peb 2025, sinabi ng Pi team na hindi lehitimo ang anumang Pi token sa DEX at pinayuhang huwag itong i-trade.", ckHint3:"🔗 Dagdag pa: i-paste ang anumang link o email tungkol sa Pi na natanggap mo (WhatsApp, Telegram, Facebook) at sasabihin namin kung opisyal na link ito ng Pi.", lkWallet:"✅ Ito ang <b>opisyal na Pi Wallet</b> ({d}). Dito lang puwedeng i-type ang 24-word passphrase mo — at sa loob lang ng Pi Browser.", lkOk:"✅ Ang <b>{d}</b> ay isa sa mga opisyal na link ng Pi na nakalista sa Safety Center ng Pi.", lkOwn:"✅ Ang <b>{d}</b> ay nasa sariling domain ng Pi (minepi.com), pero hindi ito nakalista sa Safety Center.", lkPinet:"⚠️ Ang <b>{d}</b> ay app sa PiNet na wala sa opisyal na listahan ng Pi — malamang gawa ng developer, hindi ng Pi Core Team.", lkPiDom:"ℹ️ Ang <b>{d}</b> ay .pi domain — bumubukas sa Pi Browser at pag-aari ng isang tao o developer, hindi ng Pi Core Team.", lkSocOk:"✅ Ito ay opisyal na account ng Pi (nakalista sa Safety Center ng Pi).", lkSocNo:"⛔ Ito ay <b>hindi opisyal na account ng Pi</b>. Sabi ng Pi, hindi opisyal ang anumang account na wala sa Safety Center nito, kahit sabihin nitong opisyal ito.", lkStore:"✅ Ito ang opisyal na Pi app sa store.", lkStoreNo:"⛔ Ito ay <b>hindi opisyal na Pi app</b>. Dalawa lang ang opisyal na app ng Pi sa store: Pi Network at Pi Browser.", lkLook:"⛔ Ang <b>{d}</b> ay hindi opisyal na domain ng Pi — at kamukha ito ng mga opisyal. Ang mga gayang site ang pinakakaraniwang paraan ng pagnanakaw ng Pi.", lkNo:"❓ Ang <b>{d}</b> ay hindi opisyal na link ng Pi. Puwedeng normal na site ito, pero huwag kailanman i-type doon ang 24-word passphrase mo.", lkMailOk:"✅ Galing ang email na ito sa opisyal na domain ng Pi ({d}).", lkMailNo:"⛔ Ang email na ito ay <b>hindi galing sa Pi</b>. Nag-e-email lang ang Pi mula sa @pi.email, @picoreteam.org at @minepi.com.", lkPass:"🔐 Hindi kailanman hihingin ng Pi Core Team ang 24-word passphrase mo. I-type lang ito sa wallet.pinet.com sa loob ng Pi Browser — ang ibang site na humihingi nito ay puwedeng kunin ang lahat ng Pi mo, at hindi na maibabalik.", lkSrc:"Safety Center ng Pi", srcL:"Pinagmulan", exWallet:"✅ Tunay na Pi ang tini-trade ng {x} — sinusubaybayan namin ang Pi Mainnet wallet nito sa Galaw ng mga balyena. Bago magpadala: kopyahin ang deposit address (G + Memo, o M address) mula sa sarili mong {x} account at i-paste dito para masuri.", exPrice:"ℹ️ Nasa listahan ng presyo ng Pi na ipinapakita namin ang {x}, pero wala ang wallet nito sa listahang sinusubaybayan namin. Bago magpadala: kopyahin ang deposit address mula sa account mo roon at i-paste dito para masuri.", exNone:"❓ Wala kaming nakikitang Pi sa {x} sa data na binabasa namin. Kung may nagsabing makakapagbenta o makakatanggap sila ng Pi doon, i-check muna sa opisyal na site ng {x}.",
   board:"🔥 Pinaka-aktibo", boardHint:"Ranggo ayon sa dami ng araw na binuksan ang CryptoNexus",
   boardEmpty:"Wala pa — ikaw na ang mauna!",
@@ -657,6 +676,7 @@ ko: {
   converter:"환산기", usdName:"미국 달러",
   market:"오늘의 시장", top:"시가총액", gainers:"상승", losers:"하락",
   inst:"휴대폰에 CryptoNexus 설치", instHint:"홈 화면 아이콘, 인터넷이 없어도 마지막 가격을 볼 수 있어요", instBtn:"설치", instIos:"아이폰: 공유 버튼 ⬆️ 을 누른 뒤 “홈 화면에 추가”",
+  gOk:"🟢 입금·출금 가능", gNoDep:"⛔ 입금 중단 — 지금은 Pi를 보내지 마세요", gNoWd:"⚠️ 출금 중단 — 거래소 안의 Pi를 지금은 뺄 수 없어요", gNone:"⛔ 입금·출금 모두 중단", gHid:"❔ 이 거래소는 입금 상태를 공개하지 않아요 — 계정에서 확인하세요", gErr:"❔ 지금은 입금 상태를 읽을 수 없어요", gMin:"최소 출금 {m} Pi · 수수료 {f} Pi", gNote:"Pi 네트워크의 입출금 상태이며 거래소에서 직접 가져왔어요({x}). 언제든 바뀔 수 있어요.", gNews:"📢 거래소의 Pi 공식 공지", wtT:"👀 내 주소 지켜보기", wtHint:"주소를 최대 3개까지 추가하세요(내 지갑 또는 입금 주소). 앱을 열 때마다 들어오고 나간 Pi를 알려드려요.", wtName:"이름(선택)", wtAdd:"추가", wtDel:"삭제", wtBad:"주소가 올바르지 않아요. G로 시작하고 56자여야 해요.", wtDup:"이미 추가한 주소예요.", wtMax:"최대 3개까지 추가할 수 있어요.", wtNew:"지난 방문 이후 새 거래 {n}건", wtNone:"지난 방문 이후 새 거래 없음", wtHome:"👀 내 주소의 움직임", wtNF:"이 주소는 아직 Pi 네트워크 거래가 없어요", wtNote:"🔒 주소는 내 휴대폰에만 저장돼요.",
   news:"크립토 뉴스", noNews:"현재 뉴스 없음", offNews:"📣 공식만", offNote:"Pi 공식 블로그(minepi.com)에서만 — 소문이나 다른 사이트 없음. 글은 영어입니다.", offFail:"지금 Pi 공식 블로그에 연결할 수 없어요 — 잠시 후 다시 시도하세요.", ckHint2:"💡 거래소 이름(예: Gate)을 입력하거나 0x로 시작하는 토큰 주소를 붙여 넣으면 진짜 Pi인지 알려 드려요.", fakeTok:"⛔ 다른 네트워크(BNB 체인, 이더리움 등)의 토큰 주소예요 — <b>진짜 Pi가 아닙니다</b>. 진짜 Pi는 Pi 메인넷에만 있고 주소는 G 또는 M으로 시작해요. 2025년 2월 Pi 팀은 DEX에 있는 Pi 토큰은 모두 정식이 아니라며 거래하지 말라고 했어요.", ckHint3:"🔗 또한: 받은 Pi 관련 링크나 이메일(WhatsApp, Telegram, Facebook)을 붙여 넣으면 Pi 공식 링크인지 알려 드려요.", lkWallet:"✅ <b>공식 Pi 지갑</b>이에요 ({d}). 24단어 패스프레이즈는 여기에만, 그리고 Pi 브라우저 안에서만 입력하세요.", lkOk:"✅ <b>{d}</b>는 Pi 안전 센터에 나와 있는 Pi 공식 링크예요.", lkOwn:"✅ <b>{d}</b>는 Pi 자체 도메인(minepi.com)이지만 안전 센터 목록에는 없어요.", lkPinet:"⚠️ <b>{d}</b>는 Pi 공식 목록에 없는 PiNet 앱이에요 — Pi 코어 팀이 아니라 개발자가 만든 것일 가능성이 커요.", lkPiDom:"ℹ️ <b>{d}</b>는 .pi 도메인이에요 — Pi 브라우저에서 열리며, Pi 코어 팀이 아닌 개인이나 개발자 소유예요.", lkSocOk:"✅ Pi 공식 계정이에요 (Pi 안전 센터에 나와 있음).", lkSocNo:"⛔ <b>Pi 공식 계정이 아니에요</b>. Pi는 안전 센터에 없는 계정은 공식이라고 주장해도 공식이 아니라고 해요.", lkStore:"✅ 스토어에 있는 Pi 공식 앱이에요.", lkStoreNo:"⛔ <b>Pi 공식 앱이 아니에요</b>. 스토어의 Pi 공식 앱은 Pi Network와 Pi Browser 두 개뿐이에요.", lkLook:"⛔ <b>{d}</b>는 Pi 공식 도메인이 아니에요 — 그리고 공식 도메인과 비슷하게 생겼어요. 이런 가짜 사이트가 Pi를 도난당하는 가장 흔한 경로예요.", lkNo:"❓ <b>{d}</b>는 Pi 공식 링크가 아니에요. 일반 사이트일 수 있지만, 거기에 24단어 패스프레이즈는 절대 입력하지 마세요.", lkMailOk:"✅ Pi 공식 도메인({d})에서 온 이메일이에요.", lkMailNo:"⛔ <b>Pi가 보낸 이메일이 아니에요</b>. Pi는 @pi.email, @picoreteam.org, @minepi.com에서만 이메일을 보내요.", lkPass:"🔐 Pi 코어 팀은 절대 24단어 패스프레이즈를 묻지 않아요. Pi 브라우저 안의 wallet.pinet.com에서만 입력하세요 — 다른 사이트에 입력하면 Pi를 전부 잃을 수 있고 되돌릴 수 없어요.", lkSrc:"Pi 안전 센터", srcL:"출처", exWallet:"✅ {x}는 진짜 Pi를 거래해요 — 고래 이동에서 이 거래소의 Pi 메인넷 지갑을 추적하고 있어요. 보내기 전에: 내 {x} 계정에서 입금 주소(G + 메모 또는 M 주소)를 복사해 여기에 붙여 확인하세요.", exPrice:"ℹ️ {x}는 우리가 보여 주는 Pi 가격 목록에 있지만, 이 거래소 지갑은 추적 목록에 없어요. 보내기 전에: 그곳 계정의 입금 주소를 복사해 여기에 붙여 확인하세요.", exNone:"❓ 우리가 읽는 데이터에서는 {x}에 Pi가 보이지 않아요. 누군가 그곳에서 Pi를 팔거나 받을 수 있다고 하면, 먼저 {x} 공식 사이트에서 확인하세요.",
   board:"🔥 출석 랭킹", boardHint:"CryptoNexus 접속 일수 기준 순위",
   boardEmpty:"아직 아무도 없어요 — 첫 번째가 되어 보세요!",
@@ -700,6 +720,7 @@ zh: {
   converter:"换算器", usdName:"美元",
   market:"今日市场", top:"市值", gainers:"涨幅", losers:"跌幅",
   inst:"把 CryptoNexus 装到手机上", instHint:"主屏幕图标，没网时也能看到最近的价格", instBtn:"安装", instIos:"iPhone：点分享按钮 ⬆️，再选“添加到主屏幕”",
+  gOk:"🟢 充值和提现均开放", gNoDep:"⛔ 充值已关闭——现在不要向其发送 Pi", gNoWd:"⚠️ 提现已关闭——其中的 Pi 暂时无法转出", gNone:"⛔ 充值和提现均已关闭", gHid:"❔ 该交易所未公开充值状态——请在您的账户中确认", gErr:"❔ 暂时无法读取充值状态", gMin:"最低提现 {m} Pi · 手续费 {f} Pi", gNote:"Pi 网络的充提状态，直接来自交易所，{x}。随时可能变化。", gNews:"📢 交易所关于 Pi 的官方公告", wtT:"👀 关注我的地址", wtHint:"最多添加 3 个地址（您的钱包或充值地址）。每次打开应用，都能看到转入或转出的 Pi。", wtName:"名称（可选）", wtAdd:"添加", wtDel:"移除", wtBad:"地址不正确。必须以 G 开头，长度为 56 个字符。", wtDup:"您已添加过此地址。", wtMax:"最多关注 3 个地址。", wtNew:"自上次访问以来有 {n} 笔新交易", wtNone:"自上次访问以来没有新交易", wtHome:"👀 您的地址动态", wtNF:"此地址在 Pi 网络上尚无活动", wtNote:"🔒 地址仅保存在您的手机上。",
   news:"加密货币新闻", noNews:"暂无新闻", offNews:"📣 仅官方", offNote:"仅来自 Pi 官方博客（minepi.com）——没有传言，没有其他网站。文章为英文。", offFail:"暂时无法连接 Pi 官方博客——请稍后再试。", ckHint2:"💡 也可以输入交易所名称（如 Gate）或粘贴以 0x 开头的代币地址，我们告诉你是不是真正的 Pi。", fakeTok:"⛔ 这是其他网络（如 BNB Chain 或以太坊）上的代币地址——<b>不是真正的 Pi</b>。真正的 Pi 只在 Pi 主网上，地址以 G 或 M 开头。2025 年 2 月 Pi 团队表示，DEX 上的任何 Pi 代币都不合法，并建议不要交易。", ckHint3:"🔗 另外：粘贴你收到的任何关于 Pi 的链接或邮箱（WhatsApp、Telegram、Facebook），我们告诉你它是不是 Pi 的官方链接。", lkWallet:"✅ 这是<b>官方 Pi 钱包</b>（{d}）。这是唯一可以输入 24 个单词助记词的地方——而且只能在 Pi 浏览器里。", lkOk:"✅ <b>{d}</b> 是 Pi 安全中心列出的官方链接之一。", lkOwn:"✅ <b>{d}</b> 属于 Pi 自己的域名（minepi.com），但不在安全中心的列表里。", lkPinet:"⚠️ <b>{d}</b> 是 PiNet 上的应用，不在 Pi 的官方列表里——很可能是开发者做的，而不是 Pi 核心团队。", lkPiDom:"ℹ️ <b>{d}</b> 是 .pi 域名——在 Pi 浏览器中打开，属于个人或开发者，不属于 Pi 核心团队。", lkSocOk:"✅ 这是 Pi 官方账号（列在 Pi 安全中心）。", lkSocNo:"⛔ 这<b>不是 Pi 官方账号</b>。Pi 表示，凡是不在安全中心列表里的账号都不是官方的，即使它自称官方。", lkStore:"✅ 这是应用商店里的 Pi 官方应用。", lkStoreNo:"⛔ 这<b>不是 Pi 官方应用</b>。Pi 在应用商店只有两个官方应用：Pi Network 和 Pi Browser。", lkLook:"⛔ <b>{d}</b> 不是 Pi 官方域名——而且看起来很像官方域名。仿冒网站是 Pi 被盗最常见的方式。", lkNo:"❓ <b>{d}</b> 不是 Pi 的官方链接。它可能是普通网站，但千万不要在那里输入 24 个单词的助记词。", lkMailOk:"✅ 这个邮箱来自 Pi 官方域名（{d}）。", lkMailNo:"⛔ 这个邮箱<b>不是 Pi 的</b>。Pi 只从 @pi.email、@picoreteam.org 和 @minepi.com 发邮件。", lkPass:"🔐 Pi 核心团队绝不会向你索要 24 个单词的助记词。只在 Pi 浏览器里的 wallet.pinet.com 输入——任何其他索要它的网站都能拿走你全部的 Pi，而且无法追回。", lkSrc:"Pi 安全中心", srcL:"来源", exWallet:"✅ {x} 交易的是真正的 Pi——我们在“鲸鱼动向”中追踪它的 Pi 主网钱包。发送前：从你自己的 {x} 账户复制充值地址（G + Memo，或 M 地址），粘贴到这里检查。", exPrice:"ℹ️ {x} 在我们显示的 Pi 价格列表中，但它的钱包不在我们追踪的名单里。发送前：从你在那里的账户复制充值地址，粘贴到这里检查。", exNone:"❓ 在我们读取的数据中，{x} 上没有 Pi。如果有人说能在那里卖给你或接收 Pi，请先到 {x} 官方网站核实。",
   board:"🔥 最活跃用户", boardHint:"按打开 CryptoNexus 的天数排名",
   boardEmpty:"还没有人——快来成为第一个！",
@@ -743,6 +764,7 @@ hi: {
   converter:"कन्वर्टर", usdName:"अमेरिकी डॉलर",
   market:"आज का बाज़ार", top:"टॉप", gainers:"बढ़त", losers:"गिरावट",
   inst:"CryptoNexus को अपने फ़ोन में इंस्टॉल करें", instHint:"होम स्क्रीन पर आइकन, और इंटरनेट न होने पर भी आख़िरी कीमतें दिखती रहें", instBtn:"इंस्टॉल करें", instIos:"iPhone पर: शेयर बटन ⬆️ दबाएँ, फिर “Add to Home Screen”",
+  gOk:"🟢 डिपॉज़िट और निकासी खुली है", gNoDep:"⛔ डिपॉज़िट बंद है — अभी वहाँ Pi न भेजें", gNoWd:"⚠️ निकासी बंद है — अंदर का Pi अभी बाहर नहीं आ सकता", gNone:"⛔ डिपॉज़िट और निकासी दोनों बंद हैं", gHid:"❔ यह एक्सचेंज डिपॉज़िट की स्थिति नहीं बताता — अपने अकाउंट में देखें", gErr:"❔ अभी डिपॉज़िट की स्थिति नहीं पढ़ी जा सकी", gMin:"न्यूनतम निकासी {m} Pi · शुल्क {f} Pi", gNote:"Pi नेटवर्क पर डिपॉज़िट और निकासी की स्थिति, सीधे एक्सचेंज से, {x}। यह कभी भी बदल सकती है।", gNews:"📢 Pi के बारे में एक्सचेंजों की आधिकारिक सूचनाएँ", wtT:"👀 मेरे पते पर नज़र", wtHint:"3 तक पते जोड़ें (आपका वॉलेट या डिपॉज़िट पता)। हर बार ऐप खोलने पर देखें कि क्या आया या गया।", wtName:"नाम (वैकल्पिक)", wtAdd:"जोड़ें", wtDel:"हटाएँ", wtBad:"पता सही नहीं है। यह G से शुरू और 56 अक्षरों का होना चाहिए।", wtDup:"यह पता पहले से जोड़ा हुआ है।", wtMax:"ज़्यादा से ज़्यादा 3 पते।", wtNew:"पिछली विज़िट के बाद {n} नए लेन-देन", wtNone:"पिछली विज़िट के बाद कुछ नया नहीं", wtHome:"👀 आपके पतों में क्या हुआ", wtNF:"इस पते पर Pi नेटवर्क में अभी कोई गतिविधि नहीं है", wtNote:"🔒 पते सिर्फ़ आपके फ़ोन पर सेव होते हैं।",
   news:"क्रिप्टो न्यूज़", noNews:"अभी कोई न्यूज़ नहीं", offNews:"📣 सिर्फ़ आधिकारिक", offNote:"सिर्फ़ Pi के आधिकारिक ब्लॉग (minepi.com) से — कोई अफ़वाह या दूसरी साइट नहीं। लेख अंग्रेज़ी में हैं।", offFail:"अभी Pi के आधिकारिक ब्लॉग तक नहीं पहुँच पाए — थोड़ी देर में फिर कोशिश करें।", ckHint2:"💡 आप किसी एक्सचेंज का नाम (जैसे Gate) लिख सकते हैं या 0x से शुरू होने वाला टोकन पता पेस्ट कर सकते हैं, हम बताएँगे कि यह असली Pi है या नहीं।", fakeTok:"⛔ यह किसी दूसरे नेटवर्क (जैसे BNB Chain या Ethereum) का टोकन पता है — <b>असली Pi नहीं</b>। असली Pi सिर्फ़ Pi Mainnet पर है, और उसके पते G या M से शुरू होते हैं। फ़रवरी 2025 में Pi टीम ने कहा कि DEX पर कोई भी Pi टोकन वैध नहीं है और इसमें ट्रेड न करने की सलाह दी।", ckHint3:"🔗 साथ ही: Pi के बारे में मिला कोई भी लिंक या ईमेल (WhatsApp, Telegram, Facebook) पेस्ट करें, हम बताएँगे कि यह Pi का आधिकारिक लिंक है या नहीं।", lkWallet:"✅ यह <b>आधिकारिक Pi वॉलेट</b> है ({d})। 24 शब्दों वाला पासफ़्रेज़ सिर्फ़ यहीं लिखें — और सिर्फ़ Pi Browser के अंदर।", lkOk:"✅ <b>{d}</b> Pi के सेफ़्टी सेंटर में दिए गए आधिकारिक लिंक में से एक है।", lkOwn:"✅ <b>{d}</b> Pi के अपने डोमेन (minepi.com) पर है, लेकिन सेफ़्टी सेंटर की सूची में नहीं है।", lkPinet:"⚠️ <b>{d}</b> PiNet पर एक ऐप है जो Pi की आधिकारिक सूची में नहीं है — ज़्यादातर किसी डेवलपर का बनाया, Pi Core Team का नहीं।", lkPiDom:"ℹ️ <b>{d}</b> एक .pi डोमेन है — यह Pi Browser में खुलता है और किसी व्यक्ति या डेवलपर का है, Pi Core Team का नहीं।", lkSocOk:"✅ यह Pi का आधिकारिक अकाउंट है (Pi के सेफ़्टी सेंटर में दिया गया)।", lkSocNo:"⛔ यह <b>Pi का आधिकारिक अकाउंट नहीं है</b>। Pi कहता है कि जो अकाउंट उसके सेफ़्टी सेंटर में नहीं है वह आधिकारिक नहीं है, भले ही वह ख़ुद को आधिकारिक बताए।", lkStore:"✅ यह स्टोर पर Pi का आधिकारिक ऐप है।", lkStoreNo:"⛔ यह <b>Pi का आधिकारिक ऐप नहीं है</b>। स्टोर पर Pi के सिर्फ़ दो आधिकारिक ऐप हैं: Pi Network और Pi Browser।", lkLook:"⛔ <b>{d}</b> Pi का आधिकारिक डोमेन नहीं है — और यह आधिकारिक डोमेन जैसा दिखता है। ऐसी नकली साइटें Pi चोरी होने का सबसे आम तरीका हैं।", lkNo:"❓ <b>{d}</b> Pi का आधिकारिक लिंक नहीं है। यह आम साइट हो सकती है, लेकिन वहाँ अपना 24 शब्दों वाला पासफ़्रेज़ कभी न लिखें।", lkMailOk:"✅ यह ईमेल Pi के आधिकारिक डोमेन ({d}) से है।", lkMailNo:"⛔ यह ईमेल <b>Pi का नहीं है</b>। Pi सिर्फ़ @pi.email, @picoreteam.org और @minepi.com से ईमेल भेजता है।", lkPass:"🔐 Pi Core Team कभी भी आपका 24 शब्दों वाला पासफ़्रेज़ नहीं माँगेगी। इसे सिर्फ़ Pi Browser के अंदर wallet.pinet.com में लिखें — इसे माँगने वाली कोई भी दूसरी साइट आपका सारा Pi ले सकती है, और वापस नहीं मिलेगा।", lkSrc:"Pi सेफ़्टी सेंटर", srcL:"स्रोत", exWallet:"✅ {x} असली Pi का ट्रेड करता है — हम व्हेल मूवमेंट में इसके Pi Mainnet वॉलेट को ट्रैक करते हैं। भेजने से पहले: अपने {x} अकाउंट से डिपॉज़िट पता (G + Memo, या M पता) कॉपी करें और जाँच के लिए यहाँ पेस्ट करें।", exPrice:"ℹ️ {x} हमारी दिखाई गई Pi क़ीमत सूची में है, लेकिन इसका वॉलेट हमारी ट्रैक की गई सूची में नहीं है। भेजने से पहले: वहाँ के अपने अकाउंट से डिपॉज़िट पता कॉपी करें और जाँच के लिए यहाँ पेस्ट करें।", exNone:"❓ हम जो डेटा पढ़ते हैं उसमें {x} पर Pi नहीं दिखता। अगर कोई कहे कि वह वहाँ आपको Pi बेच या ले सकता है, तो पहले {x} की आधिकारिक साइट पर जाँच करें।",
   board:"🔥 सबसे एक्टिव", boardHint:"CryptoNexus खोलने के दिनों के हिसाब से रैंकिंग",
   boardEmpty:"अभी कोई नहीं — पहले आप बनें!",
@@ -908,7 +930,7 @@ const M = html => hideMine ? `<span class="mut" style="letter-spacing:1px">${STA
 function toggleMine(ev){
   if(ev) ev.stopPropagation();
   hideMine = !hideMine; store.set("cn_hide", hideMine ? "1" : "0");
-  renderWallet(); renderHomeWallet(); renderSince(); saveHistory(); renderChain(); renderSummary(); eyeIcons();
+  renderWallet(); renderHomeWallet(); renderSince(); saveHistory(); renderChain(); renderSummary(); renderWatch(); eyeIcons();
 }
 // plain line icons (eye / eye with a slash) instead of emoji
 const EYE_ON = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
@@ -1786,9 +1808,30 @@ function renderExchanges(){
   el.innerHTML = list.map(x => {
     const tag = (diff ? (x === hi ? ` <span style="color:var(--up);font-size:11px">${t("tagHi")}</span>` : x === lo ? ` <span style="color:var(--pi);font-size:11px">${t("tagLo")}</span>` : "") : "") +
       (liq.has(x) ? "" : `<div class="mut" style="font-size:11px">${t("thinVol")}</div>`);
-    return `<div class="row"><div>${esc(x.name)}${tag}<div class="mut">${x.pair}</div></div>
-      <div class="end"><div class="num">$${fmtPx(x.price)}</div><div class="mut num">${t("vol")}: $${fmt(x.vol, 0)}</div></div></div>`;
+    const gt = gateTxt(x.name, true);
+    return `<div style="border-bottom:1px solid var(--line)"><div class="row" style="border:0"><div>${esc(x.name)}${tag}<div class="mut">${x.pair}</div></div>
+      <div class="end"><div class="num">$${fmtPx(x.price)}</div><div class="mut num">${t("vol")}: $${fmt(x.vol, 0)}</div></div></div>${gt}</div>`;
   }).join("");
+  const G = gateD, el2 = document.getElementById("gateInfo");
+  el2.innerHTML = !G ? "" : (G.notices && G.notices.length ? `<div style="font-weight:700;margin:12px 0 4px">${t("gNews")}</div>` + G.notices.map(n =>
+      `<a class="news-item" href="${esc(n.url)}" target="_blank" rel="noopener"><div class="t" dir="auto">${esc(n.title)}</div><div class="m">${esc(n.ex)} · ${trAgo(n.t)}</div></a>`).join("") : "") +
+    `<div class="mut" style="font-size:12px;margin-top:8px;line-height:1.7">${t("gNote", {x: trAgo(G.at)})}</div>`;
+}
+
+// ===== 🚦 Are deposits/withdrawals of Pi open on this exchange right now? (from the exchange's own API via /api/gates) =====
+let gateD = null;
+const exK = n => String(n).toLowerCase().replace(/\.(io|com)$/, "").replace(/[^a-z0-9]/g, "");
+function gateTxt(name, row){
+  if(!gateD) return "";
+  const k = exK(name), g = gateD.list.find(x => exK(x.name) === k), hid = (gateD.hidden || []).some(x => exK(x) === k);
+  if(!g && !hid) return "";
+  const key = !g ? "gHid" : g.err ? "gErr" : g.dep && g.wd ? "gOk" : !g.dep && !g.wd ? "gNone" : !g.dep ? "gNoDep" : "gNoWd";
+  const c = key === "gOk" ? "var(--up)" : key === "gHid" || key === "gErr" ? "var(--mut)" : key === "gNoWd" ? "var(--pi)" : "var(--dn)";
+  const extra = g && g.wd && g.min > 0 && g.fee >= 0 ? `<div class="mut" style="font-size:12px">${t("gMin", {m: `<bdi>${fmt(g.min, g.min < 10 ? 1 : 0)}</bdi>`, f: `<bdi>${fmt(g.fee, 2)}</bdi>`})}</div>` : "";
+  return `<div style="font-size:12.5px;line-height:1.7;color:${c};${row ? "margin:-6px 0 10px" : "margin-top:8px;font-weight:600"}">${t(key)}${extra}</div>`;
+}
+async function loadGates(){
+  try{ const d = await (await fetch(BACKEND + "/api/gates")).json(); if(!d.ok) return; gateD = d; if(exList) renderExchanges(); }catch(e){}
 }
 
 
@@ -2053,9 +2096,9 @@ function realPiHtml(raw){
   if(/^0x[0-9a-fA-F]{40}$/.test(v)) return `<div style="margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--card2);border-inline-start:4px solid var(--dn);line-height:1.85">${t("fakeTok")} <a class="link" href="${FAKE_SRC}" target="_blank" rel="noopener">${t("srcL")}</a></div>`;
   const k = exKey(v); if(k.length < 2) return "";
   const box = (c, m) => `<div style="margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--card2);border-inline-start:4px solid ${c};line-height:1.85">${m}</div>`;
-  if(EX_WALLET[k]) return box("var(--up)", t("exWallet", {x: esc(EX_WALLET[k])}));
+  if(EX_WALLET[k]) return box("var(--up)", t("exWallet", {x: esc(EX_WALLET[k])}) + gateTxt(EX_WALLET[k]));
   const inList = Array.isArray(exList) && exList.find(e => exKey(e.name) === k);
-  if(inList) return box("var(--pi)", t("exPrice", {x: esc(inList.name)}));
+  if(inList) return box("var(--pi)", t("exPrice", {x: esc(inList.name)}) + gateTxt(inList.name));
   if(EX_BIG[k] && Array.isArray(exList)) return box("var(--pi)", t("exNone", {x: esc(EX_BIG[k])}));
   return "";
 }
@@ -2087,7 +2130,7 @@ async function ckRun(a){
 function ckHtml(d){
   const col = {bad: "var(--dn)", danger: "var(--dn)", notfound: "var(--pi)", exShared: "var(--pi)", svcShared: "var(--pi)", warn: "var(--pi)"}[d.verdict] || "var(--up)";
   const head = {bad: "ckBad", notfound: "ckNotFound", exMux: "ckExMux", exShared: "ckExShared", svcShared: "ckSvcShared", svcMux: "ckSvcMux", ok: "ckOk", warn: "ckWarn", danger: "ckDanger"}[d.verdict];
-  let h = `<div style="margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--card2);border-inline-start:4px solid ${col};line-height:1.85">${t(head, {ex: esc(d.ex || "")})}`;
+  let h = `<div style="margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--card2);border-inline-start:4px solid ${col};line-height:1.85">${t(head, {ex: esc(d.ex || "")})}${d.ex ? gateTxt(d.ex) : ""}`;
   const f = d.facts || {};
   if(d.verdict === "warn" || d.verdict === "danger"){
     const lines = (d.flags || []).map(k => k === "young" ? t("ckYoung", {d: dur(Math.max(1, f.ageDays) * 1440)})
@@ -2169,6 +2212,56 @@ function trHtml(d){
   return h + `<div class="mut" style="margin-top:8px">${t("trNote")}</div>`;
 }
 
+// ===== 👀 Watch my addresses (idea 36): saved on this phone only; movements read through /api/tx like the transfer tracker =====
+const WT_MAX = 3, wtData = {}, wtBase = {};   // wtBase = "last visit" for this session, so new rows stay marked until the app is closed
+function wtGet(){ try{ const a = JSON.parse(store.get("cn_watch") || "[]"); return Array.isArray(a) ? a.filter(x => /^G[A-Z2-7]{55}$/.test(x.a)).slice(0, WT_MAX) : []; }catch(e){ return []; } }
+function wtSet(a){ store.set("cn_watch", JSON.stringify(a)); }
+const wtNew = a => ((wtData[a] && wtData[a].pays) || []).filter(p => p.t > (wtBase[a] ?? Infinity));
+const wtAmt = v => hideMine ? "•••" : trAmt(v);
+const wtLabel = w => w.n ? `<b>${esc(w.n)}</b>` : trWho(w.a);
+function wtRow(p, isNew){
+  const line = p.dir === "out" ? t("trSent", {amt: wtAmt(p.amt), to: trWho(p.to, p.toEx)}) : t("trGot", {amt: wtAmt(p.amt), from: trWho(p.from, p.fromEx)});
+  return `<div class="row"><span>${isNew ? `<span style="color:var(--pi)">●</span> ` : ""}${p.dir === "out" ? "⬆️" : "⬇️"} ${line}</span><span class="mut" style="flex:0 0 auto">${trAgo(p.t)}</span></div>`;
+}
+function renderWatch(){
+  const list = wtGet(), el = document.getElementById("watchList");
+  el.innerHTML = list.map((w, i) => {
+    const d = wtData[w.a], nw = wtNew(w.a);
+    const body = d === undefined ? skel(2) : d === null ? errBox("loadWatch()") : !d.found || !d.pays.length ? `<div class="mut">${t("wtNF")}</div>`
+      : `<div class="${nw.length ? "" : "mut"}" style="font-size:13px;${nw.length ? "color:var(--pi)" : ""}">${nw.length ? t("wtNew", {n: nw.length >= 5 ? "5+" : nw.length}) : t("wtNone")}</div>` +
+        d.pays.slice(0, Math.max(2, nw.length)).map(p => wtRow(p, nw.includes(p))).join("");
+    return `<div style="border-bottom:1px solid var(--line);padding:0 0 12px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${wtLabel(w)} ${w.n ? `<span class="mut">${trWho(w.a)}</span>` : ""}</span>
+      <button class="btn2" style="margin:0;padding:7px 12px;width:auto;font-size:12px" onclick="watchDel(${i})">${t("wtDel")}</button></div>${body}</div>`;
+  }).join("");
+  document.getElementById("watchForm").style.display = list.length >= WT_MAX ? "none" : "";
+  const home = document.getElementById("watchHome"), hot = list.filter(w => wtNew(w.a).length);
+  home.style.display = hot.length ? "" : "none";
+  home.innerHTML = hot.length ? `<h2><span>${t("wtHome")}</span><span class="link">${t("open")}</span></h2>` + hot.map(w => {
+    const nw = wtNew(w.a); return `<div style="margin-top:4px">${wtLabel(w)}${nw.length > 2 ? ` · <span class="mut">${t("wtNew", {n: nw.length >= 5 ? "5+" : nw.length})}</span>` : ""}</div>` + nw.slice(0, 2).map(p => wtRow(p, true)).join(""); }).join("") : "";
+}
+async function loadWatch(){
+  const list = wtGet(); if(!list.length){ renderWatch(); return; }
+  await Promise.all(list.map(async w => {
+    if(!(w.a in wtBase)) wtBase[w.a] = w.s;
+    try{ const d = await (await fetch(BACKEND + "/api/tx?q=" + w.a)).json(); if(!d.ok || d.kind !== "addr") throw 0; wtData[w.a] = {found: d.found, pays: d.pays || []}; }
+    catch(e){ if(!wtData[w.a]) wtData[w.a] = null; }
+  }));
+  // remember what has been shown, so the next visit starts from here
+  wtSet(wtGet().map(w => { const p = wtData[w.a] && wtData[w.a].pays[0]; return p ? {...w, s: Math.max(w.s, p.t)} : w; }));
+  renderWatch();
+}
+async function watchAdd(){
+  const inp = document.getElementById("wtIn"), nm = document.getElementById("wtNm"), msg = document.getElementById("wtMsg"), a = inp.value.replace(/\s/g, "").toUpperCase(), list = wtGet();
+  msg.textContent = "";
+  if(!/^G[A-Z2-7]{55}$/.test(a)){ msg.textContent = t("wtBad"); return; }
+  if(list.some(w => w.a === a)){ msg.textContent = t("wtDup"); return; }
+  if(list.length >= WT_MAX){ msg.textContent = t("wtMax"); return; }
+  try{ const d = await (await fetch(BACKEND + "/api/tx?q=" + a)).json(); if(d.kind === "bad"){ msg.textContent = t("wtBad"); return; } }catch(e){}   // checksum is verified by the server
+  const s = Date.now(); wtBase[a] = s; wtSet([...wtGet(), {a, n: nm.value.trim().slice(0, 20), s}]);
+  inp.value = nm.value = ""; renderWatch(); loadWatch();
+}
+function watchDel(i){ const l = wtGet(), w = l[i]; if(!w) return; delete wtData[w.a]; delete wtBase[w.a]; l.splice(i, 1); wtSet(l); renderWatch(); }
+
 // ===== 👋 First-open welcome (gentle, optional amount) =====
 function welcomeMaybe(){
   if(store.get("cn_welcomed") || getAmt()) return;
@@ -2219,7 +2312,7 @@ function rerenderAll(){
   renderPi(); convert(); renderWallet(); saveHistory(); renderChart(); renderSince();
   showStreak(); renderBoard(); renderExchanges(); renderMarket(); renderUpdated();
   renderHomeWallet(); renderHomeEx(); renderHomeChart(); if(newsItems !== undefined) renderNews();
-  renderWhales(); renderChain(); renderWeekly(); renderSummary();
+  renderWhales(); renderChain(); renderWeekly(); renderSummary(); renderWatch();
 }
 async function refresh(){
   await Promise.allSettled([loadPi(), loadExchanges(), LITE && !coinsOpen() ? null : loadMarket()]);
@@ -2249,6 +2342,8 @@ loadCal();
 later(loadWeekly);
 loadChain();
 every(loadWhales, 300000, 900000);
+every(loadGates, 600000, 1800000); later(loadGates);
+every(loadWatch, 300000, 900000); later(loadWatch);
 login(true);
 // ===== anonymous usage counts (numbers only, nothing about the person) =====
 // each event counts at most once per browser session, so numbers mean "sessions that did X"
@@ -2322,7 +2417,7 @@ document.addEventListener("click", (e) => {
     else if(fn === "openShare") ev("share:open_" + (arg || "gain"));
     else if(["saveShare", "copyShare"].includes(fn)) ev("share:" + fn.replace("Share", ""));
     else if(["mseg", "sseg", "tab", "setTopic"].includes(fn)) ev("f:" + fn + "_" + arg);
-    else if(["tip", "closeTip", "closeShare", "welDone", "labUsers", "admUsers", "admCall", "devPay", "if"].includes(fn)) { if(fn === "tip") ev("f:help"); }
+    else if(["tip", "closeTip", "closeShare", "welDone", "labUsers", "admUsers", "admCall", "devPay", "watchDel", "loadWatch", "if"].includes(fn)) { if(fn === "tip") ev("f:help"); }
     else ev("f:" + fn);
   }
 }, true);
