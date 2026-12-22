@@ -77,6 +77,9 @@ export class Stats extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS lab_preds(ts INTEGER PRIMARY KEY, p REAL, price REAL, ver TEXT, out REAL)`);
     // pv = chance of a >1% move (either way) in the next 4 h, added Dec 12 2026 (older rows stay NULL)
     try { this.sql.exec(`ALTER TABLE lab_preds ADD COLUMN pv REAL`); } catch (e) {}
+    // rng = expected price range at that hour, log moves [lo4, hi4, lo24, hi24] as JSON; out24 = the real 24 h move (Dec 22 2026)
+    try { this.sql.exec(`ALTER TABLE lab_preds ADD COLUMN rng TEXT`); } catch (e) {}
+    try { this.sql.exec(`ALTER TABLE lab_preds ADD COLUMN out24 REAL`); } catch (e) {}
     this.sql.exec(`CREATE TABLE IF NOT EXISTS lab_market(ts INTEGER PRIMARY KEY, mid REAL, spread REAL, bid1 REAL, ask1 REAL, bid2 REAL, ask2 REAL, bid5 REAL, ask5 REAL, span REAL, funding REAL, oi REAL, lsr REAL, mark REAL, okx_funding REAL)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS lab_users(username TEXT PRIMARY KEY, added_by TEXT, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS evs(day TEXT, name TEXT, n INTEGER, PRIMARY KEY(day, name))`);
@@ -89,15 +92,17 @@ export class Stats extends DurableObject {
   }
 
   // 🔮 lab: every hourly prediction is stored, then scored when its 4 hours have passed
-  labAdd(ts, p, price, ver, pv = null) {
-    this.sql.exec(`INSERT OR IGNORE INTO lab_preds(ts, p, price, ver, out, pv) VALUES(?,?,?,?,NULL,?)`, ts, p, price, ver, pv);
+  labAdd(ts, p, price, ver, pv = null, rng = null) {
+    this.sql.exec(`INSERT OR IGNORE INTO lab_preds(ts, p, price, ver, out, pv, rng) VALUES(?,?,?,?,NULL,?,?)`, ts, p, price, ver, pv, rng);
     return true;
   }
   labOpen() { return this.sql.exec(`SELECT ts, price FROM lab_preds WHERE out IS NULL ORDER BY ts`).toArray(); }
+  labOpen24() { return this.sql.exec(`SELECT ts, price FROM lab_preds WHERE rng IS NOT NULL AND out24 IS NULL ORDER BY ts`).toArray(); }
+  labScore24(pairs) { for (const [ts, out] of pairs) this.sql.exec(`UPDATE lab_preds SET out24=? WHERE ts=?`, out, ts); return pairs.length; }
   labScore(ts, out) { this.sql.exec(`UPDATE lab_preds SET out=? WHERE ts=?`, out, ts); return true; }
   labScoreMany(pairs) { for (const [ts, out] of pairs) this.sql.exec(`UPDATE lab_preds SET out=? WHERE ts=?`, out, ts); return pairs.length; }
-  labList(limit) { return this.sql.exec(`SELECT ts, p, price, ver, out, pv FROM lab_preds ORDER BY ts DESC LIMIT ?`, limit).toArray(); }
-  labAll() { return this.sql.exec(`SELECT ts, p, out, pv FROM lab_preds WHERE out IS NOT NULL ORDER BY ts`).toArray(); }
+  labList(limit) { return this.sql.exec(`SELECT ts, p, price, ver, out, pv, rng, out24 FROM lab_preds ORDER BY ts DESC LIMIT ?`, limit).toArray(); }
+  labAll() { return this.sql.exec(`SELECT ts, p, out, pv, rng, out24 FROM lab_preds WHERE out IS NOT NULL ORDER BY ts`).toArray(); }
   marketAdd(r) { this.sql.exec(`INSERT OR REPLACE INTO lab_market VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, r.ts, r.mid, r.spread, r.bid1, r.ask1, r.bid2, r.ask2, r.bid5, r.ask5, r.span, r.funding, r.oi, r.lsr, r.mark, r.okx_funding); }
   marketCount() { return this.sql.exec(`SELECT COUNT(*) AS n, MIN(ts) AS first, MAX(ts) AS last FROM lab_market`).toArray()[0]; }
   marketList(n) { return this.sql.exec(`SELECT * FROM lab_market ORDER BY ts DESC LIMIT ?`, n).toArray(); }
@@ -1055,9 +1060,20 @@ function labFeatures(pi, btc) {
 function labVolFeatures(pi) {
   const n = pi.length, i = n - 1, lc = pi.map((x) => Math.log(x.c)), r1 = lc.map((v, k) => (k ? v - lc[k - 1] : NaN));
   const std = (end, w) => { let s = 0, s2 = 0; for (let k = end - w + 1; k <= end; k++) { s += r1[k]; s2 += r1[k] * r1[k]; } const m = s / w; return Math.sqrt(Math.max(0, (s2 - w * m * m) / (w - 1))); };
-  let gk = 0; for (let k = i - 23; k <= i; k++) { const hl = Math.log(pi[k].h / pi[k].l), co = lc[k] - Math.log(pi[k].o); gk += 0.5 * hl * hl - (2 * Math.log(2) - 1) * co * co; }
+  const g = pi.map((x, k) => { const hl = Math.log(x.h / x.l), co = lc[k] - Math.log(x.o); return 0.5 * hl * hl - (2 * Math.log(2) - 1) * co * co; });
+  const gk = (w) => { let v = 0; for (let k = i - w + 1; k <= i; k++) v += g[k]; return Math.sqrt(Math.max(0, v / w)); };
   let ew = null; for (let k = 1; k <= i; k++) { const v = r1[k] * r1[k]; ew = ew === null ? v : 0.06 * v + 0.94 * ew; }
-  return { lv24: Math.log(std(i, 24)), lv168: Math.log(std(i, 168)), lgk: Math.log(Math.sqrt(gk / 24)), lewm: Math.log(Math.sqrt(ew)), lv4: Math.log(std(i, 4) + 1e-6) };
+  const f = { lv24: Math.log(std(i, 24)), lv168: Math.log(std(i, 168)), lgk: Math.log(gk(24)), lewm: Math.log(Math.sqrt(ew)), lv4: Math.log(std(i, 4) + 1e-6) };
+  for (const w of [1, 2, 4, 8, 72, 720]) f["gk" + w] = Math.log(gk(w) + 1e-6);
+  const d = new Date(pi[i].ts * 1000), hr = d.getUTCHours(), dw = (d.getUTCDay() + 6) % 7;   // Monday = 0, like pandas
+  for (const k of [1, 2, 3]) { f["s" + k] = Math.sin(2 * Math.PI * k * hr / 24); f["c" + k] = Math.cos(2 * Math.PI * k * hr / 24); }
+  f.we = dw >= 5 ? 1 : 0; f.fri = dw === 4 ? 1 : 0; f.sun = dw === 6 && hr >= 18 ? 1 : 0;
+  return f;
+}
+// expected range for the next H hours (log moves), meant to hold ~80% of the time: forecast volatility x fixed quantiles
+function labRange(m, f) {
+  let z = m.intercept; m.features.forEach((k, j) => { z += m.coef[j] * ((f[k] - m.mean[j]) / m.scale[j]); });
+  const s = Math.exp(z); return [m.zlo * s, m.zhi * s];
 }
 function labPredict(model, f) {
   let z = model.intercept;
@@ -1070,14 +1086,27 @@ async function gateCandles(pair) {
   // [ts, quote_vol, close, high, low, open, base_vol, closed] -> keep closed candles only
   return d.filter((k) => String(k[7]) === "true").map((k) => ({ ts: +k[0], o: +k[5], h: +k[3], l: +k[4], c: +k[2], vq: +k[1] }));
 }
+// Pi price history from exchange candles, used by the page only when CoinGecko refuses (its free API limits each network):
+// same shape as CoinGecko's market_chart ({prices: [[ms, usd]]}); each point = candle close at the candle's end
+async function piChart(days) {
+  const [iv, sec, limit] = { 1: ["5m", 300, 289], 7: ["1h", 3600, 169], 30: ["1h", 3600, 721], 365: ["1d", 86400, 366] }[days] || [];
+  if (!iv) return json({ ok: false, error: "bad" }, 400);
+  try {
+    const d = await gj(`https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=PI_USDT&interval=${iv}&limit=${limit}`);
+    const prices = d.map((k) => [Math.min(Date.now(), (+k[0] + sec) * 1000), +k[2]]).filter((x) => x[1] > 0);
+    if (prices.length < 2) throw new Error("no data");
+    return json({ ok: true, src: "Gate", prices });
+  } catch (e) { return json({ ok: false, error: "no data" }, 502); }
+}
 // hourly (from the cron): predict the next 4 h from the last closed candle, and score predictions whose 4 h have passed
 async function labTick(env) {
   const [pi, btc] = await Promise.all([gateCandles("PI_USDT"), gateCandles("BTC_USDT")]);
   if (pi.length < 900) return { ok: false, error: "not enough candles" };
   const db = store(env), last = pi[pi.length - 1];
   const p = labPredict(LAB_MODEL, labFeatures(pi, btc));
-  const pv = LAB_MODEL.vol ? labPredict(LAB_MODEL.vol, labVolFeatures(pi)) : NaN;
-  if (Number.isFinite(p)) await db.labAdd(last.ts, p, last.c, LAB_MODEL.version, Number.isFinite(pv) ? pv : null);
+  const vf = labVolFeatures(pi), pv = LAB_MODEL.vol ? labPredict(LAB_MODEL.vol, vf) : NaN;
+  const rg = LAB_MODEL.ranges ? LAB_MODEL.ranges.flatMap((m) => labRange(m, vf)) : [], rng = rg.length === 4 && rg.every(Number.isFinite) ? JSON.stringify(rg.map((x) => +x.toFixed(6))) : null;
+  if (Number.isFinite(p)) await db.labAdd(last.ts, p, last.c, LAB_MODEL.version, Number.isFinite(pv) ? pv : null, rng);
   const byTs = new Map(pi.map((x) => [x.ts, x.c])), H = LAB_MODEL.horizon * 3600;
   const done = [];
   for (const o of await db.labOpen()) {
@@ -1085,6 +1114,8 @@ async function labTick(env) {
     if (later) done.push([o.ts, Math.log(later / o.price)]);
   }
   if (done.length) await db.labScoreMany(done);   // one DO call instead of one per prediction
+  const d24 = []; for (const o of await db.labOpen24()) { const later = byTs.get(o.ts + 86400); if (later) d24.push([o.ts, Math.log(later / o.price)]); }
+  if (d24.length) await db.labScore24(d24);
   return { ok: true, ts: last.ts, p };
 }
 // hourly (from the cron): order-book depth and futures positioning, stored so the model can be tested on them later
@@ -1119,7 +1150,10 @@ function labStats(rows) {
   const V = LAB_MODEL.vol, vr = V ? rows.filter((r) => r.pv != null) : [];
   const vb = (rs) => rs.length ? { n: rs.length, big: rs.filter((r) => Math.abs(r.out) > 0.01).length / rs.length } : null;   // same target as training (log move)
   const vol = vr.length ? { all: vb(vr), calm: vb(vr.filter((r) => r.pv <= V.q20)), mid: vb(vr.filter((r) => r.pv > V.q20 && r.pv < V.q80)), wild: vb(vr.filter((r) => r.pv >= V.q80)) } : null;
-  return { vol, all: s(rows), hi: hi.length ? { n: hi.length, up: hi.filter((r) => r.out > 0).length / hi.length } : null,
+  // live record of the expected range: how often the real move stayed inside it
+  const rr = rows.filter((r) => r.rng).map((r) => ({ ...r, g: JSON.parse(r.rng) })), cov = (rs, k, o) => rs.length ? { n: rs.length, cover: rs.filter((r) => r[o] >= r.g[k] && r[o] <= r.g[k + 1]).length / rs.length } : null;
+  const range = { h4: cov(rr, 0, "out"), h24: cov(rr.filter((r) => r.out24 != null), 2, "out24") };
+  return { vol, range, all: s(rows), hi: hi.length ? { n: hi.length, up: hi.filter((r) => r.out > 0).length / hi.length } : null,
            lo: lo.length ? { n: lo.length, up: lo.filter((r) => r.out > 0).length / lo.length } : null };
 }
 async function lab(env, request) {
@@ -1137,7 +1171,8 @@ async function lab(env, request) {
   const m = LAB_MODEL;
   return json({ ok: true, user: uname, owner, users: owner ? await db.labUsers() : undefined,
     model: { version: m.version, horizon: m.horizon, q20: m.q20, q80: m.q80, trainedTo: m.trainedTo, nTrain: m.nTrain, backtest: m.backtest, nFeat: m.features.length,
-      vol: m.vol ? { nFeat: m.vol.features.length, q20: m.vol.q20, q80: m.vol.q80, backtest: m.vol.backtest } : undefined },
+      vol: m.vol ? { nFeat: m.vol.features.length, q20: m.vol.q20, q80: m.vol.q80, backtest: m.vol.backtest } : undefined,
+      ranges: m.ranges ? m.ranges.map((r) => ({ H: r.H, cover: r.cover, backtest: r.backtest })) : undefined },
     now: list[0] || null, recent: list, live: labStats(await db.labAll()), market: await db.marketCount() });
 }
 
@@ -1292,6 +1327,7 @@ export default {
         return await edgeCached(`fxhist-v1-${cur}-${days}`, 21600, () => fxHist(cur, days));
       }
       if (url.pathname === "/api/price") return await livePrice();
+      if (url.pathname === "/api/pichart") { const dd = +url.searchParams.get("days"); return await edgeCached(`pichart-v1-${[1, 7, 30, 365].includes(dd) ? dd : 0}`, 300, () => piChart(dd)); }
       if (url.pathname === "/api/tickers") return await liveTickers(url);
       if (url.pathname === "/api/books") return await books(url);
       if (url.pathname === "/api/newsdiag") return await newsDiag();

@@ -101,6 +101,7 @@
   @keyframes shim{from{background-position:200% 0}to{background-position:-200% 0}}
   .err{text-align:center;padding:10px 0;color:var(--mut);font-size:13px}
   .err button{display:inline-block;margin-top:8px;background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:999px;padding:7px 16px;font-family:inherit;font-weight:600}
+  .q{position:relative}.q::after{content:"";position:absolute;inset:-11px -3px}
   .q{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;border:1px solid var(--line);color:var(--mut);font-size:12px;font-weight:700;margin-inline-start:6px;cursor:pointer;vertical-align:middle}
   .tap{cursor:pointer;transition:transform .12s ease}
   .tap:active{transform:scale(.985)}
@@ -206,7 +207,7 @@
     <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px">
       <div style="font-weight:700;margin-bottom:6px" data-t="sellT"></div>
       <div class="mut" style="margin-bottom:10px;line-height:1.8" data-t="sellHint"></div>
-      <div class="conv"><input type="number" id="sellIn" dir="ltr" inputmode="decimal" min="0" data-tp="sellPh" onkeydown="if(event.key==='Enter')sellCalc()">
+      <div class="conv"><input type="number" id="sellIn" aria-label="Pi amount" dir="ltr" inputmode="decimal" min="0" data-tp="sellPh" onkeydown="if(event.key==='Enter')sellCalc()">
         <button class="btn" style="flex:0 0 auto;padding:11px 16px" onclick="sellCalc()" data-t="sellGo"></button></div>
       <div id="sellOut"></div>
     </div>
@@ -276,13 +277,13 @@
       <div class="mut" style="margin-bottom:6px;line-height:1.8" data-t="ckHint"></div>
       <div class="mut" style="margin-bottom:10px;line-height:1.8;font-size:12px" data-t="ckHint2"></div>
       <div class="mut" style="margin:-4px 0 10px;line-height:1.8;font-size:12px" data-t="ckHint3"></div>
-      <div class="conv"><input id="ckIn" dir="ltr" placeholder="G... / M... / 0x... / Gate / https://..." style="font-size:14px" autocomplete="off" autocapitalize="off" oninput="ckAuto(this.value)">
+      <div class="conv"><input id="ckIn" aria-label="Pi address, link or exchange" dir="ltr" placeholder="G... / M... / 0x... / Gate / https://..." style="font-size:14px" autocomplete="off" autocapitalize="off" oninput="ckAuto(this.value)">
         <button class="btn" style="flex:0 0 auto;padding:11px 16px" onclick="ckPaste()" data-t="chainPaste"></button></div>
       <div id="ckOut"></div>
     </div>
     <div data-s="tr" style="display:none">
       <div class="mut" style="margin-bottom:10px;line-height:1.8" data-t="trHint"></div>
-      <div class="conv"><input id="trIn" dir="ltr" placeholder="Transaction ID / G..." style="font-size:14px" autocomplete="off" oninput="trAuto(this.value)">
+      <div class="conv"><input id="trIn" aria-label="Transaction ID or address" dir="ltr" placeholder="Transaction ID / G..." style="font-size:14px" autocomplete="off" oninput="trAuto(this.value)">
         <button class="btn" style="flex:0 0 auto;padding:11px 16px" onclick="trPaste()" data-t="chainPaste"></button></div>
       <div id="trOut"></div>
     </div>
@@ -294,8 +295,8 @@
   <div class="card">
     <h2><span data-t="converter"></span></h2>
     <div class="conv">
-      <input type="number" id="amt" value="1" min="0" oninput="convert()">
-      <select id="from" onchange="convert()"></select>
+      <input type="number" id="amt" aria-label="Amount" value="1" min="0" oninput="convert()">
+      <select id="from" aria-label="From" onchange="convert()"></select>
     </div>
     <div class="res" id="convRes"></div>
   </div>
@@ -344,8 +345,8 @@
   </div>
   <div class="card">
     <h2><span data-t="settings"></span></h2>
-    <div class="setrow"><span data-t="language"></span><select class="sel" id="langSel" onchange="setLang(this.value)"></select></div>
-    <div class="setrow"><span data-t="currency"></span><select class="sel" id="curSel" onchange="setCur(this.value)"></select></div>
+    <div class="setrow"><span data-t="language"></span><select class="sel" id="langSel" aria-label="Language" onchange="setLang(this.value)"></select></div>
+    <div class="setrow"><span data-t="currency"></span><select class="sel" id="curSel" aria-label="Currency" onchange="setCur(this.value)"></select></div>
     <div id="instRow" style="display:none">
       <div class="setrow"><span data-t="inst"></span></div>
       <button class="btn2 instGo" style="margin-top:0" onclick="doInstall()" data-t="instBtn"></button>
@@ -849,7 +850,9 @@ const CHART_REQ = {};
 function chartData(days){
   const r = CHART_REQ[days];
   if(r && Date.now() - r.t < 60000) return r.p;
-  const p = fetch(`${API}/coins/pi-network/market_chart?vs_currency=usd&days=${days}`).then(x => x.json());
+  // CoinGecko's free API refuses busy networks (many phones behind one mobile IP) → same history from our server (Gate candles)
+  const p = fetch(`${API}/coins/pi-network/market_chart?vs_currency=usd&days=${days}`).then(x => x.json()).then(d => { if(!d.prices || d.prices.length < 2) throw 0; return d; })
+    .catch(() => fetch(`${BACKEND}/api/pichart?days=${days}`).then(x => x.json()).then(d => { if(!d.ok) throw 0; return d; }));
   CHART_REQ[days] = {t: Date.now(), p}; p.catch(() => { delete CHART_REQ[days]; });
   return p;
 }
@@ -974,7 +977,7 @@ function labMoves(now) {
   return `<div class="lnote" style="margin-top:10px">📏 <b>هيتحرك قد إيه؟</b> في المرات اللي النموذج قال فيها كده قبل كده (${m.n.toLocaleString("en-US")} مرة):
     نص المرات السعر اتحرك بين ${sg(m.q25)} و ${sg(m.q75)}، يعني من السعر ده تقريبًا بين ${px(m.q25)} و ${px(m.q75)}.
     نزل أكتر من 0.5% في ${pct(m.fell)} منهم، وطلع أكتر من 0.5% في ${pct(m.rose)}. المتوسط ${sg(m.mean)}.
-    <div class="mut" style="margin-top:4px">النموذج بيعرف الاتجاه أحسن من الحجم، فده مدى متوقع مش رقم مضبوط.</div></div>`;
+    <div class="mut" style="margin-top:4px">ده مدى من تجارب قديمة، مش رقم مضبوط. النطاق الأدق في كارت «هيوصل لكام؟» تحت.</div></div>`;
 }
 // 🌊 move-size reading: chance of a >1% move either way in the next 4 h (much easier to forecast than direction)
 function labVol(d) {
@@ -1000,6 +1003,23 @@ function labVol(d) {
   if (LV && LV.all) h += `<div class="mut" style="margin-top:6px">📡 من ساعة ما اشتغل (${LV.all.n} قراية اتحسمت): اتحرك أكتر من 1% بعد «هادية» ${LV.calm ? pct(LV.calm.big) + " من " + LV.calm.n : "—"} · «عادية» ${LV.mid ? pct(LV.mid.big) + " من " + LV.mid.n : "—"} · «عنيفة» ${LV.wild ? pct(LV.wild.big) + " من " + LV.wild.n : "—"}</div>`;
   return h + `</div>`;
 }
+// 🎯 expected price range: where Pi should stay ~80% of the time (4 h / 24 h). Says how far, never which way.
+function labRange(d) {
+  const R = LM.ranges; if (!R) return "";
+  const now = d.now || {}, g = now.rng ? JSON.parse(now.rng) : null, P = +now.price;
+  const LT = (t) => `<span style="direction:ltr;display:inline-block">${t}</span>`, lm = (x) => LT(`${x > 0 ? "+" : ""}${(Math.expm1(x) * 100).toFixed(1)}%`), px = (x) => LT(`$${(P * Math.exp(x)).toFixed(5)}`);
+  let h = `<div class="card"><h2>🎯 هيوصل لكام؟ النطاق المتوقع</h2>`;
+  if (g) h += R.map((r, i) => `<div style="padding:10px 0;${i ? "border-top:1px solid var(--line)" : ""}"><div class="mut">الـ ${r.H === 4 ? "4 ساعات" : r.H + " ساعة"} الجاية (لحد ${fmtT(now.ts + 3600 + r.H * 3600)})</div>
+      <div style="font-size:20px;font-weight:700;margin:4px 0">${px(g[i * 2])} — ${px(g[i * 2 + 1])}</div>
+      <div class="mut">من <span class="dn">${lm(g[i * 2])}</span> لـ <span class="up">${lm(g[i * 2 + 1])}</span> عن سعر ${LT("$" + P)}</div></div>`).join("");
+  else h += `<div class="mut">هيظهر مع التوقع الجاي (بيتحسب كل ساعة).</div>`;
+  h += `<div class="lnote" style="margin-top:6px">السعر المفروض يخلص جوه النطاق ده في حوالي ${pct(R[0].cover)} من المرات. يعني مرة من كل 5 هيخرج برّاه. النطاق بيضيق لما السوق يهدى ويوسع لما يتقلب، ومش بيقول طالع ولا نازل.</div>
+    <table class="ltab" style="margin-top:8px"><tr><th>اختبار على بيانات ما شافهاش</th><th>الكل</th><th>النص الأول</th><th>النص التاني</th><th>وقت الهدوء</th><th>وقت العنف</th></tr>
+    ${R.map(r => { const b = r.backtest; return `<tr><td>${r.H === 4 ? "4 ساعات" : r.H + " ساعة"}: خلص جوه النطاق</td>${[b.all, b.h1, b.h2, b.calm, b.wild].map(x => `<td class="n">${pct(x.cover)}</td>`).join("")}</tr><tr><td class="mut">عرض النطاق</td>${[b.all, b.h1, b.h2, b.calm, b.wild].map(x => `<td class="n mut">${x.width.toFixed(1)}%</td>`).join("")}</tr>`; }).join("")}</table>`;
+  const L = d.live && d.live.range, one = (x) => x ? `${pct(x.cover)} من ${x.n}` : "لسه";
+  if (L) h += `<div class="mut" style="margin-top:6px">📡 من ساعة ما اشتغل: 4 ساعات ${one(L.h4)} · 24 ساعة ${one(L.h24)}</div>`;
+  return h + `</div>`;
+}
 function labRender(d) {
   LM = d.model;
   const bt = LM.backtest, H = LM.horizon;
@@ -1016,6 +1036,7 @@ function labRender(d) {
       ${labMoves(d.now)}
     </div>`;
   }
+  h += labRange(d);
   h += labVol(d);
   const row = (lbl, s) => `<tr><td>${lbl}</td><td class="n">${s.n.toLocaleString("en-US")}</td><td class="n"><b class="${s.acc > s.base ? "up" : "dn"}">${pct(s.acc)}</b></td><td class="n">${pct(s.base)}</td><td class="n">${pct(s.upHi)}</td><td class="n">${pct(s.upLo)}</td><td class="n">${pct(s.upAll)}</td></tr>`;
   h += `<div class="card"><h2>النموذج اتقاس إزاي (على بيانات ما شافهاش)</h2>
@@ -1166,6 +1187,7 @@ async function loadPi(){
     d = (await r.json())["pi-network"];
     if(!d || !d.usd) throw new Error("no price");
   }catch(e){
+    if(await piFromServer()) return;
     const st = document.getElementById("piStale"), c = cache.get("pi_" + CURC);
     // old numbers on screen -> say how old, softly; nothing on screen -> friendly error box
     st.innerHTML = pi.usd && c
@@ -1186,6 +1208,21 @@ async function loadPi(){
   welPriceTxt();
   sinceLastVisit();
   saveHistory();
+}
+// CoinGecko refused: use the live exchange price from our server + today's USD→local rate, so price, wallet and converter keep working
+async function piFromServer(){
+  try{
+    const [p, f] = await Promise.all([fetch(BACKEND + "/api/price").then(r => r.json()),
+      CURC === "usd" ? null : fetch(`${BACKEND}/api/fxhist?cur=${CURC}&days=1`).then(r => r.json()).catch(() => null)]);
+    const fx = CURC === "usd" ? 1 : f && f.ok ? f.rates[f.rates.length - 1][1] : pi.fx;
+    if(!p.ok || !fx) return false;
+    live = {last: p.last, chg: p.chg, ex: p.ex, at: Date.now(), shown: true};
+    pi = {usd: p.last, loc: p.last * fx, chg: p.chg, fx};
+    applyLive(); cache.set("pi_" + CURC, pi);
+    document.getElementById("piStale").style.display = "none";
+    renderPi(); convert(); renderWallet(); renderHomeWallet(); renderSummary(); welPriceTxt(); sinceLastVisit(); saveHistory();
+    return true;
+  }catch(e){ return false; }
 }
 function renderPi(){
   if(!pi.usd) return;
@@ -1883,7 +1920,7 @@ function renderChain(){
   const errTxt = {bad_address: t("chainBad"), not_found: t("chainNotFound"), pi: t("chainPiFail")}[chainErr] || (chainErr ? t("unavail") : "");
   if(!a){
     el.innerHTML = `<div class="mut" style="margin-bottom:10px;line-height:1.8">${t("chainHint")}</div>
-      <div class="conv"><input id="chainIn" dir="ltr" placeholder="G..." style="font-size:14px" autocomplete="off" autocapitalize="characters" oninput="chainAuto(this.value)">
+      <div class="conv"><input id="chainIn" aria-label="Pi wallet address" dir="ltr" placeholder="G..." style="font-size:14px" autocomplete="off" autocapitalize="characters" oninput="chainAuto(this.value)">
       <button class="btn" style="flex:0 0 auto;padding:11px 16px" onclick="chainPaste()">${t("chainPaste")}</button></div>
       <button class="btn2" onclick="chainSet(document.getElementById('chainIn').value)">${t("chainShow")}</button>
       <div style="margin-top:8px"><a href="#" onclick="tip(event,'hAddr');return false" style="color:var(--pi);font-size:13.5px">❓ ${t("chainHow")}</a></div>
