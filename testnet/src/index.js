@@ -31,6 +31,29 @@ async function edgeCached(key, ttl, make) {
   if (res.ok) { res.headers.set("cache-control", `public, max-age=${ttl}`); await cache.put(k, res.clone()); }
   return res;
 }
+
+// 💱 Pi chart in my money (idea 49, Dec 22): daily USD→<cur> rates for the chart's range, from the free
+// fawazahmed0 currency-api (jsDelivr; one file per day, past days never change). CoinGecko has no EGP history,
+// so the page multiplies the USD Pi chart by these rates. Nothing about the visitor is sent or stored.
+const FX_CURS = new Set(["egp", "sar", "aed", "kwd", "eur", "gbp", "try", "vnd", "idr", "php", "krw", "cny", "inr", "ngn"]);
+async function fxRate(date, cur) {
+  const r = await fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${date}/v1/currencies/usd.min.json`,
+    { cf: { cacheTtl: date === "latest" ? 3600 : 2592000, cacheEverything: true } });
+  if (!r.ok) return null;
+  const d = await r.json(), v = d && d.usd && d.usd[cur];
+  return v > 0 ? [Date.parse(d.date + "T12:00:00Z"), v] : null;
+}
+async function fxHist(cur, days) {
+  if (!FX_CURS.has(cur) || ![1, 7, 30, 365].includes(days)) return json({ ok: false, error: "bad" }, 400);
+  const step = days === 365 ? 8 : 1, n = days === 1 ? 2 : Math.floor(days / step) + 1, now = Date.now(), dates = ["latest"];
+  for (let i = 1; i <= n; i++) dates.push(new Date(now - i * step * 86400000).toISOString().slice(0, 10));
+  const got = await Promise.all(dates.map(d => fxRate(d, cur).catch(() => null)));
+  const seen = new Set(), pts = [];
+  for (const g of got) if (g && !seen.has(g[0])) { seen.add(g[0]); pts.push(g); }
+  pts.sort((a, b) => a[0] - b[0]);
+  if (pts.length < 2) return json({ ok: false, error: "no data" }, 502);
+  return json({ ok: true, cur, src: "fawazahmed0/currency-api", rates: pts });
+}
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
     status,
@@ -1264,6 +1287,10 @@ export default {
       if (url.pathname === "/api/wallet") return await walletInfo(url);
       if (url.pathname === "/api/check") return await checkAddr(url);
       if (url.pathname === "/api/tx") return await trackTx(url);
+      if (url.pathname === "/api/fxhist") {
+        const cur = (url.searchParams.get("cur") || "").toLowerCase(), days = +url.searchParams.get("days");
+        return await edgeCached(`fxhist-v1-${cur}-${days}`, 21600, () => fxHist(cur, days));
+      }
       if (url.pathname === "/api/price") return await livePrice();
       if (url.pathname === "/api/tickers") return await liveTickers(url);
       if (url.pathname === "/api/books") return await books(url);

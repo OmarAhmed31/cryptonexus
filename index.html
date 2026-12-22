@@ -188,7 +188,7 @@
     <button data-seg="coins" onclick="mseg('coins')" data-t="segCoins"></button>
   </div>
   <div class="card" data-seg="pi">
-    <h2><span data-t="piMove"></span></h2>
+    <h2><span data-t="piMove"></span><span class="tabs" id="curTabs" style="display:none;margin:0;width:auto;padding:3px;gap:4px"><button data-cc="usd" onclick="setChCur('usd')" style="padding:4px 10px;font-size:12px;flex:none">$</button><button data-cc="loc" onclick="setChCur('loc')" style="padding:4px 10px;font-size:12px;flex:none"></button></span></h2>
     <div class="tabs" id="rangeTabs">
       <button onclick="setRange(1,this)" data-t="r1"></button>
       <button class="on" onclick="setRange(7,this)" data-t="r7"></button>
@@ -197,6 +197,7 @@
     </div>
     <div id="chart" style="height:180px"></div>
     <div id="chartInfo" class="mut" style="margin-top:8px;line-height:1.8"></div>
+    <div id="chartFx" class="mut" style="margin-top:4px;font-size:11.5px;line-height:1.6;display:none"></div>
   </div>
   <div class="card" id="exCard" data-seg="pi">
     <h2><span><span data-t="exchanges"></span><span class="q" onclick="tip(event,'hEx')">?</span></span></h2>
@@ -422,6 +423,7 @@ ar: {
   sub:"مركز الكريبتو", login:"دخول بحساب Pi", hello:"أهلًا @{n}",
   openPi:"افتح الأبليكيشن من Pi Browser عشان تسجل دخول", loginFail:"حصلت مشكلة في الدخول، جرب تاني",
   piNow:"سعر Pi الآن", chg24:"تغير 24 ساعة:", piMove:"حركة سعر Pi",
+  chFx:"الشارت ده بالعملة المحلية ({c}) = سعر Pi بالدولار × سعر الدولار في كل يوم · المصدر: currency-api", chFxErr:"مقدرناش نجيب أسعار الدولار القديمة دلوقتي — الشارت معروض بالدولار",
   r1:"يوم", r7:"أسبوع", r30:"شهر", r365:"سنة",
   l1:"آخر يوم", l7:"آخر أسبوع", l30:"آخر شهر", l365:"آخر سنة", high:"أعلى", low:"أقل",
   loading:"جاري التحميل...", noData:"مفيش بيانات دلوقتي", unavail:"مش متاح دلوقتي، جرب بعد شوية",
@@ -464,6 +466,7 @@ en: {
   sub:"Your crypto hub", login:"Sign in with Pi", hello:"Hi @{n}",
   openPi:"Open this app in Pi Browser to sign in", loginFail:"Sign-in failed, please try again",
   piNow:"Pi price now", chg24:"24h change:", piMove:"Pi price chart",
+  chFx:"This chart in {c} = Pi's dollar price × that day's dollar rate · source: currency-api", chFxErr:"Couldn't load past dollar rates right now — chart shown in USD",
   r1:"Day", r7:"Week", r30:"Month", r365:"Year",
   l1:"Last day", l7:"Last week", l30:"Last month", l365:"Last year", high:"High", low:"Low",
   loading:"Loading...", noData:"No data right now", unavail:"Not available now, try again later",
@@ -506,6 +509,7 @@ vi: {
   sub:"Trung tâm crypto của bạn", login:"Đăng nhập bằng Pi", hello:"Xin chào @{n}",
   openPi:"Hãy mở ứng dụng trong Pi Browser để đăng nhập", loginFail:"Đăng nhập thất bại, vui lòng thử lại",
   piNow:"Giá Pi hiện tại", chg24:"Thay đổi 24h:", piMove:"Biểu đồ giá Pi",
+  chFx:"Biểu đồ theo {c} = giá Pi bằng USD × tỷ giá USD của từng ngày · nguồn: currency-api", chFxErr:"Chưa tải được tỷ giá cũ — biểu đồ đang hiển thị bằng USD",
   r1:"Ngày", r7:"Tuần", r30:"Tháng", r365:"Năm",
   l1:"24 giờ qua", l7:"7 ngày qua", l30:"30 ngày qua", l365:"1 năm qua", high:"Cao nhất", low:"Thấp nhất",
   loading:"Đang tải...", noData:"Chưa có dữ liệu", unavail:"Hiện không khả dụng, thử lại sau",
@@ -548,6 +552,7 @@ id: {
   sub:"Pusat kripto Anda", login:"Masuk dengan Pi", hello:"Halo @{n}",
   openPi:"Buka aplikasi ini di Pi Browser untuk masuk", loginFail:"Gagal masuk, coba lagi",
   piNow:"Harga Pi sekarang", chg24:"Perubahan 24 jam:", piMove:"Grafik harga Pi",
+  chFx:"Grafik dalam {c} = harga Pi dalam dolar × kurs dolar hari itu · sumber: currency-api", chFxErr:"Kurs dolar lama belum bisa dimuat — grafik ditampilkan dalam USD",
   r1:"Hari", r7:"Minggu", r30:"Bulan", r365:"Tahun",
   l1:"1 hari terakhir", l7:"7 hari terakhir", l30:"30 hari terakhir", l365:"1 tahun terakhir", high:"Tertinggi", low:"Terendah",
   loading:"Memuat...", noData:"Belum ada data", unavail:"Tidak tersedia, coba lagi nanti",
@@ -590,6 +595,7 @@ fil: {
   sub:"Ang iyong crypto hub", login:"Mag-sign in gamit ang Pi", hello:"Kumusta @{n}",
   openPi:"Buksan ang app na ito sa Pi Browser para mag-sign in", loginFail:"Hindi nakapag-sign in, subukan ulit",
   piNow:"Presyo ng Pi ngayon", chg24:"Pagbabago sa 24 oras:", piMove:"Chart ng presyo ng Pi",
+  chFx:"Ang chart sa {c} = presyo ng Pi sa dolyar × palitan ng dolyar sa araw na iyon · source: currency-api", chFxErr:"Hindi ma-load ang dating palitan ng dolyar ngayon — USD muna ang chart",
   r1:"Araw", r7:"Linggo", r30:"Buwan", r365:"Taon",
   l1:"Nakaraang araw", l7:"Nakaraang linggo", l30:"Nakaraang buwan", l365:"Nakaraang taon", high:"Pinakamataas", low:"Pinakamababa",
   loading:"Naglo-load...", noData:"Walang data ngayon", unavail:"Hindi available ngayon, subukan mamaya",
@@ -632,6 +638,7 @@ ko: {
   sub:"나만의 크립토 허브", login:"Pi로 로그인", hello:"안녕하세요 @{n}",
   openPi:"로그인하려면 Pi Browser에서 앱을 여세요", loginFail:"로그인에 실패했습니다. 다시 시도해 주세요",
   piNow:"현재 Pi 가격", chg24:"24시간 변동:", piMove:"Pi 가격 차트",
+  chFx:"{c} 기준 차트 = Pi 달러 가격 × 그날의 달러 환율 · 출처: currency-api", chFxErr:"지난 달러 환율을 불러오지 못했어요 — 차트를 USD로 표시합니다",
   r1:"1일", r7:"1주", r30:"1개월", r365:"1년",
   l1:"최근 1일", l7:"최근 1주", l30:"최근 1개월", l365:"최근 1년", high:"최고", low:"최저",
   loading:"불러오는 중...", noData:"현재 데이터 없음", unavail:"지금은 사용할 수 없습니다. 잠시 후 다시 시도하세요",
@@ -674,6 +681,7 @@ zh: {
   sub:"你的加密货币中心", login:"使用 Pi 登录", hello:"你好 @{n}",
   openPi:"请在 Pi Browser 中打开本应用以登录", loginFail:"登录失败，请重试",
   piNow:"Pi 当前价格", chg24:"24小时涨跌：", piMove:"Pi 价格走势",
+  chFx:"{c} 图表 = Pi 美元价格 × 当日美元汇率 · 来源：currency-api", chFxErr:"暂时无法加载历史汇率——图表以美元显示",
   r1:"1天", r7:"1周", r30:"1月", r365:"1年",
   l1:"近1天", l7:"近1周", l30:"近1月", l365:"近1年", high:"最高", low:"最低",
   loading:"加载中...", noData:"暂无数据", unavail:"暂时无法使用，请稍后再试",
@@ -716,6 +724,7 @@ hi: {
   sub:"आपका क्रिप्टो हब", login:"Pi से साइन इन करें", hello:"नमस्ते @{n}",
   openPi:"साइन इन करने के लिए इस ऐप को Pi Browser में खोलें", loginFail:"साइन इन नहीं हो पाया, फिर से कोशिश करें",
   piNow:"Pi की मौजूदा कीमत", chg24:"24 घंटे में बदलाव:", piMove:"Pi कीमत चार्ट",
+  chFx:"{c} में चार्ट = Pi की डॉलर कीमत × उस दिन का डॉलर रेट · स्रोत: currency-api", chFxErr:"पुराने डॉलर रेट अभी लोड नहीं हुए — चार्ट USD में दिख रहा है",
   r1:"दिन", r7:"सप्ताह", r30:"महीना", r365:"साल",
   l1:"पिछला दिन", l7:"पिछला सप्ताह", l30:"पिछला महीना", l365:"पिछला साल", high:"उच्चतम", low:"न्यूनतम",
   loading:"लोड हो रहा है...", noData:"अभी कोई डेटा नहीं", unavail:"अभी उपलब्ध नहीं, बाद में कोशिश करें",
@@ -1260,33 +1269,77 @@ function drawLine(el, vals, color){
 }
 
 // ===== Pi price chart =====
-let range = 7, chartVals = null;
+let range = 7, chartVals = null, chartTs = null;
+// 💱 idea 49: show the chart in the user's own money. USD history × that day's USD→local rate (/api/fxhist,
+// fawazahmed0 currency-api — CoinGecko has no EGP history), scaled so the last point matches today's rate used above.
+let chCur = store.get("cn_chcur") === "loc" ? "loc" : "usd", fxHist = {}, fxFail = false;
+function setChCur(c){ chCur = c; fxFail = false; store.set("cn_chcur", c); if(c === "loc") ev("f:chloc"); renderChart(); }
+async function loadFx(){
+  const k = CURC + range;
+  if(CURC === "usd" || fxHist[k]) return;
+  const cc = cache.get("fx" + k);
+  if(cc && Date.now() - cc.t < 6 * 3600000){ fxHist[k] = cc.d; return; }
+  try{
+    const d = await (await fetch(`${BACKEND}/api/fxhist?cur=${CURC}&days=${range}`)).json();
+    if(!d.ok || !d.rates || d.rates.length < 2) throw 0;
+    fxHist[k] = d.rates; cache.set("fx" + k, d.rates); fxFail = false;
+  }catch(e){ fxFail = true; }
+}
+function fxAt(rates, ts){
+  if(ts <= rates[0][0]) return rates[0][1];
+  for(let i = 1; i < rates.length; i++) if(ts <= rates[i][0]){
+    const [a, x] = rates[i - 1], [b, y] = rates[i]; return x + (y - x) * (ts - a) / (b - a);
+  }
+  return rates[rates.length - 1][1];
+}
+// the values the chart draws, in USD or in local money (null = local wanted but rates not here)
+function chartSeries(){
+  const vals = withLive(chartVals);
+  if(chCur !== "loc" || CURC === "usd" || !vals || vals.length < 2) return {vals, loc: false};
+  const rates = fxHist[CURC + range];
+  if(!rates || !chartTs || chartTs.length !== chartVals.length || !pi.fx) return {vals, loc: false};
+  const k = pi.fx / rates[rates.length - 1][1];
+  const out = chartVals.map((v, i) => v * fxAt(rates, chartTs[i]) * k);
+  if(vals.length > chartVals.length) out.push(vals[vals.length - 1] * pi.fx);
+  return {vals: out, loc: true};
+}
 function setRange(d, b){
-  range = d;
+  range = d; fxFail = false;
   document.querySelectorAll("#rangeTabs button").forEach(x => x.classList.remove("on"));
   b.classList.add("on");
   loadChart();
 }
 async function loadChart(){
   const cc = cache.get("ch" + range);
-  if(cc){ chartVals = cc.d; renderChart(); } else document.getElementById("chart").innerHTML = skel(3);
+  if(cc){ chartVals = cc.d; chartTs = null; renderChart(); } else document.getElementById("chart").innerHTML = skel(3);
   try{
     const d = await chartData(range);
-    chartVals = (d.prices || []).map(p => p[1]).filter(v => v > 0);
+    const pts = (d.prices || []).filter(p => p[1] > 0);
+    chartVals = pts.map(p => p[1]); chartTs = pts.map(p => p[0]);
     if(chartVals.length > 1) cache.set("ch" + range, chartVals);
     renderChart();
+    if(CURC !== "usd" && chCur === "loc"){ await loadFx(); renderChart(); }
   }catch(e){ document.getElementById("chart").innerHTML = errBox("loadChart()"); }
 }
 // The chart (CoinGecko) lags by minutes; end it at the live exchange price so change/high/low agree with the price shown above
 function withLive(vals){ return vals && vals.length > 1 && live && Date.now() - live.at < 60000 ? [...vals, live.last] : vals; }
 function renderChart(){
-  const vals = withLive(chartVals);
+  const ct = document.getElementById("curTabs"), fxEl = document.getElementById("chartFx");
+  ct.style.display = CURC === "usd" ? "none" : "";
+  ct.querySelector('[data-cc="loc"]').textContent = curLabel();
+  ct.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.cc === (CURC === "usd" ? "usd" : chCur)));
+  if(chCur === "loc" && CURC !== "usd" && chartTs && !fxHist[CURC + range] && !fxFail) loadFx().then(renderChart);
+  const {vals, loc} = chartSeries();
   if(vals === null){ document.getElementById("chart").innerHTML = skel(3); return; }
   if(vals.length < 2){ document.getElementById("chart").innerHTML = `<div class="mut">${t("noData")}</div>`; return; }
   const c = (vals[vals.length - 1] - vals[0]) / vals[0] * 100;
   drawLine("chart", vals, c >= 0 ? "#3cc488" : "#ef6b73");
+  const px = v => loc ? `<span style="white-space:nowrap"><bdi class="num">${fmt(v)}</bdi> ${curLabel()}</span>` : `<span class="num">$${fmtPx(v)}</span>`;
   document.getElementById("chartInfo").innerHTML =
-    `${t("l" + range)}: ${chg(c)} · ${t("high")} <span class="num">$${fmtPx(Math.max(...vals))}</span> · ${t("low")} <span class="num">$${fmtPx(Math.min(...vals))}</span>`;
+    `${t("l" + range)}: ${chg(c)} · ${t("high")} ${px(Math.max(...vals))} · ${t("low")} ${px(Math.min(...vals))}`;
+  const wantLoc = chCur === "loc" && CURC !== "usd";
+  fxEl.style.display = wantLoc && (loc || fxFail) ? "" : "none";
+  fxEl.textContent = loc ? t("chFx", {c: curLabel()}) : wantLoc && fxFail ? t("chFxErr") : "";
 }
 
 // ===== Since last visit =====
