@@ -647,10 +647,18 @@ async function bigMoves() {
   const since = Date.now() - 24 * 3600000;
   await Promise.all(CEX.map(async ([name, addr]) => {
     try {
-      const r = await fetch(`${PI_MAIN}/accounts/${addr}/payments?order=desc&limit=200`, { signal: AbortSignal.timeout(6000) });
-      if (!r.ok) return;
-      const d = await r.json();
-      for (const p of d._embedded?.records || []) {
+      // one page (200 payments) covers 2-5 normal hours; in a burst (OKX and Gate reached 1,300-1,700 an hour) read up to
+      // 2 more pages so the half-hourly recorder still reaches the previous run
+      const recs = [];
+      for (let k = 0, cur = ""; k < 3; k++) {
+        const r = await fetch(`${PI_MAIN}/accounts/${addr}/payments?order=desc&limit=200${cur}`, { signal: AbortSignal.timeout(6000) });
+        if (!r.ok) break;
+        const page = (await r.json())._embedded?.records || []; recs.push(...page);
+        const old = page[page.length - 1];
+        if (page.length < 200 || Date.parse(old.created_at) < Date.now() - 45 * 60000) break;
+        cur = "&cursor=" + encodeURIComponent(old.paging_token);
+      }
+      for (const p of recs) {
         const t = Date.parse(p.created_at);
         if (t < since) break;
         let amt, from, to;
@@ -1252,14 +1260,16 @@ async function snapshotCex(env) {
 
 async function whales(env, ctx) {
   const cache = caches.default;
-  const key = new Request("https://cache.local/whales-v3");
+  const key = new Request("https://cache.local/whales-v4");
   const hit = await cache.match(key);
   if (hit) return hit;
-  const [b, all] = await Promise.all([cexBalances(), bigMoves().then(labelMoves)]);
-  const moves = all.slice(0, 15);
+  const [b, live] = await Promise.all([cexBalances(), bigMoves().then(labelMoves)]);
   const db = store(env);
+  // busy wallets push a transfer off the newest page within hours, so the last 24 h come from what the recorder stored (Dec 23 2026)
+  if (live.length) await db.addMoves(live);
+  const all = await db.movesBetween(Date.now() - 24 * 3600000, Date.now() + 60000);
+  const moves = all.slice(0, 15);
   if (b.ok) ctx.waitUntil(db.addSnap(b.total, b.per));
-  if (all.length) ctx.waitUntil(db.addMoves(all));
   const d24 = await db.snapAgo(24 * 3600000);
   const d7 = await db.snapAgo(7 * 86400000);
   const first = await db.firstSnap();
@@ -1269,7 +1279,7 @@ async function whales(env, ctx) {
   const res = json({
     ok: b.ok, at: Date.now(), total: b.total, per,
     ch24: d24 ? b.total - d24.total : null, ch7: d7 ? b.total - d7.total : null,
-    since: first ? first.ts : null, moves, n24: all.length, allLabeled: all.length <= 8, bigMove: BIG_MOVE,
+    since: first ? first.ts : null, moves, n24: all.length, allLabeled: all.length <= 15 && all.every((m) => m.kind), bigMove: BIG_MOVE,
   });
   res.headers.set("cache-control", "public, max-age=300");
   if (b.ok) ctx.waitUntil(cache.put(key, res.clone()));

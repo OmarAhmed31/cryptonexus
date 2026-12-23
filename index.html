@@ -1207,7 +1207,7 @@ async function loadPi(){
   try{
     const r = await fetch(`${API}/simple/price?ids=pi-network&vs_currencies=usd,${CURC}&include_24hr_change=true`);
     d = (await r.json())["pi-network"];
-    if(!d || !d.usd) throw new Error("no price");
+    if(!d || !d.usd || !d[CURC]) throw new Error("no price");
   }catch(e){
     if(await piFromServer()) return;
     const st = document.getElementById("piStale"), c = cache.get("pi_" + CURC);
