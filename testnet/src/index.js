@@ -109,6 +109,8 @@ export class Stats extends DurableObject {
     this.sql.exec(`INSERT OR REPLACE INTO lab_log(id, at, ok, err) VALUES(1,?,?,?)`, Date.now(), r.ok ? 1 : 0, r.ok ? null : r.error);
     return r;
   }
+  // second chance at :30 when the :05 run failed (e.g. Gate 429); does nothing if this hour's forecast is already stored
+  async labRetry() { return this.labHas(Math.floor(Date.now() / 3600000) * 3600 - 3600) ? { ok: true, skipped: true } : await this.labRun(); }
   // health: forecasts stored for the last 24 full hours (should be 24) + the last run
   labHealth() {
     const h = Math.floor(Date.now() / 3600000) * 3600, n = this.sql.exec(`SELECT COUNT(*) AS n FROM lab_preds WHERE ts >= ? AND ts < ?`, h - 25 * 3600, h - 3600).one().n;
@@ -1117,8 +1119,8 @@ function labPredict(model, f) {
 
 async function gateCandles(pair, limit = 1000) {
   let d, err;
-  for (let k = 0; k < 3 && !d; k++) {
-    if (k) await new Promise((r) => setTimeout(r, 1500 * k));
+  for (let k = 0; k < 4 && !d; k++) {   // only used by the hourly job, so it can wait out a rate limit (429)
+    if (k) await new Promise((r) => setTimeout(r, 3000 * k));
     try {
       const r = await fetch(`https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${pair}&interval=1h&limit=${limit}`, { signal: AbortSignal.timeout(8000), headers: { "user-agent": "CryptoNexus/1.0" } });
       if (!r.ok) throw new Error("Gate " + r.status);
@@ -1402,11 +1404,14 @@ export default {
     if (event.cron === "5 * * * *") {
       ctx.waitUntil(store(env).labRun().catch(() => {}));
       ctx.waitUntil(labSnapshot(env).catch(() => {}));
-      ctx.waitUntil(store(env).gateRun().catch(() => {}));
       return;
     }
     ctx.waitUntil(snapshotCex(env));
     ctx.waitUntil(recordMoves(env));
+    if (new Date(event.scheduledTime).getUTCMinutes() === 30) {   // away from the :05 job so they don't compete for Gate's rate limit
+      ctx.waitUntil(store(env).labRetry().catch(() => {}));
+      ctx.waitUntil(store(env).gateRun().catch(() => {}));
+    }
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
