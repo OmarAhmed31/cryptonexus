@@ -98,6 +98,8 @@ export class Stats extends DurableObject {
     return true;
   }
   labOpen() { return this.sql.exec(`SELECT ts, price FROM lab_preds WHERE out IS NULL ORDER BY ts`).toArray(); }
+  // live record, computed here (not in the Worker) because it grows with every forecast
+  labBoard() { const rows = this.labAll(); return { ...labStats(rows), score: labScore(rows, this.labOpen().length, this.labOpen24().length) }; }
   labHas(ts) { return this.sql.exec(`SELECT 1 FROM lab_preds WHERE ts=?`, ts).toArray().length > 0; }
   // hourly forecast, computed here because a Durable Object has seconds of CPU instead of milliseconds; the outcome is kept so a failure is visible
   async labRun() {
@@ -1232,6 +1234,23 @@ function labStats(rows) {
   return { vol, range, all: s(rows), hi: hi.length ? { n: hi.length, up: hi.filter((r) => r.out > 0).length / hi.length } : null,
            lo: lo.length ? { n: lo.length, up: lo.filter((r) => r.out > 0).length / lo.length } : null };
 }
+// 🏁 success / failure counter: every settled forecast is counted once, nothing is left out (Omar 23/12)
+// dir = up/down call; r4 / r24 = did the price end inside the expected range (lo = ended below it, hi = above it)
+const cairoDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" });
+function labScore(rows, wait4, wait24) {
+  const mk = () => ({ ok: 0, bad: 0 }), dir = mk(), r4 = { ...mk(), lo: 0, hi: 0 }, r24 = { ...mk(), lo: 0, hi: 0 }, days = new Map();
+  const from = Date.now() / 1000 - 7 * 86400;
+  for (const r of rows) {
+    let D = null; if (r.ts + 3600 >= from) { const d = cairoDay.format((r.ts + 3600) * 1000); if (!days.has(d)) days.set(d, { d, dir: mk(), r4: mk(), r24: mk() }); D = days.get(d); }
+    const hit = (k, tot, ok) => { tot[ok ? "ok" : "bad"]++; if (D) D[k][ok ? "ok" : "bad"]++; };
+    if (r.out != null) hit("dir", dir, (r.p > 0.5) === (r.out > 0));
+    if (!r.rng) continue;
+    const g = JSON.parse(r.rng);
+    if (r.out != null) { hit("r4", r4, r.out >= g[0] && r.out <= g[1]); if (r.out < g[0]) r4.lo++; if (r.out > g[1]) r4.hi++; }
+    if (r.out24 != null) { hit("r24", r24, r.out24 >= g[2] && r.out24 <= g[3]); if (r.out24 < g[2]) r24.lo++; if (r.out24 > g[3]) r24.hi++; }
+  }
+  return { dir: { ...dir, wait: wait4 }, r4: { ...r4, wait: wait4 }, r24: { ...r24, wait: wait24 }, days: [...days.values()].sort((a, b) => b.d.localeCompare(a.d)).slice(0, 7) };
+}
 async function lab(env, request) {
   const body = await request.json().catch(() => ({}));
   let user; try { user = await getUser(body.accessToken); } catch (e) { return json({ ok: false, error: "login" }, 401); }
@@ -1249,7 +1268,7 @@ async function lab(env, request) {
     model: { version: m.version, horizon: m.horizon, q20: m.q20, q80: m.q80, trainedTo: m.trainedTo, nTrain: m.nTrain, backtest: m.backtest, nFeat: m.features.length,
       vol: m.vol ? { nFeat: m.vol.features.length, q20: m.vol.q20, q80: m.vol.q80, backtest: m.vol.backtest } : undefined,
       ranges: m.ranges ? m.ranges.map((r) => ({ H: r.H, cover: r.cover, backtest: r.backtest })) : undefined },
-    now: list[0] || null, recent: list, live: labStats(await db.labAll()), market: await db.marketCount() });
+    now: list[0] || null, recent: list, live: await db.labBoard(), market: await db.marketCount() });
 }
 
 async function snapshotCex(env) {

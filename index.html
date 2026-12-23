@@ -1038,9 +1038,32 @@ function labRange(d) {
   h += `<div class="lnote" style="margin-top:6px">السعر المفروض يخلص جوه النطاق ده في حوالي ${pct(R[0].cover)} من المرات. يعني مرة من كل 5 هيخرج برّاه. النطاق بيضيق لما السوق يهدى ويوسع لما يتقلب، ومش بيقول طالع ولا نازل.</div>
     <table class="ltab" style="margin-top:8px"><tr><th>اختبار على بيانات ما شافهاش</th><th>الكل</th><th>النص الأول</th><th>النص التاني</th><th>وقت الهدوء</th><th>وقت العنف</th></tr>
     ${R.map(r => { const b = r.backtest; return `<tr><td>${r.H === 4 ? "4 ساعات" : r.H + " ساعة"}: خلص جوه النطاق</td>${[b.all, b.h1, b.h2, b.calm, b.wild].map(x => `<td class="n">${pct(x.cover)}</td>`).join("")}</tr><tr><td class="mut">عرض النطاق</td>${[b.all, b.h1, b.h2, b.calm, b.wild].map(x => `<td class="n mut">${x.width.toFixed(1)}%</td>`).join("")}</tr>`; }).join("")}</table>`;
-  const L = d.live && d.live.range, one = (x) => x ? `${pct(x.cover)} من ${x.n}` : "لسه";
-  if (L) h += `<div class="mut" style="margin-top:6px">📡 من ساعة ما اشتغل: 4 ساعات ${one(L.h4)} · 24 ساعة ${one(L.h24)}</div>`;
   return h + `</div>`;
+}
+// 🏁 how many times each forecast was right / wrong since it went live
+const labIn = (r) => { if (!r.rng || r.out == null) return null; const g = JSON.parse(r.rng); return r.out >= g[0] && r.out <= g[1] ? 1 : 0; };
+function labBoard(d) {
+  const S = d.live && d.live.score; if (!S) return "";
+  const A = d.live.all, dots = (f) => { const x = d.recent.slice(0, 24).reverse().map(f).filter(v => v !== undefined);
+    return `<div style="display:flex;gap:3px;margin-top:8px" aria-hidden="true">${x.map(v => `<i style="flex:1;max-width:14px;height:14px;border-radius:4px;background:${v === 1 ? "var(--up)" : v === 0 ? "var(--dn)" : "var(--line)"}"></i>`).join("")}</div>`; };
+  const block = (title, x, goal, verdict, strip, extra) => { const n = x.ok + x.bad, q = n ? x.ok / n : 0;
+    return `<div style="padding:12px 0;border-top:1px solid var(--line)">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>${title}</b><span class="mut">${n ? `نجح ${pct(q)}` : ""}</span></div>
+      <div style="display:flex;gap:18px;margin-top:6px;font-size:17px;font-weight:700"><span class="up">✅ ${x.ok} <small>نجح</small></span><span class="dn">❌ ${x.bad} <small>فشل</small></span><span class="mut" style="font-weight:400">⏳ ${x.wait} <small>مستني</small></span></div>
+      <div style="position:relative;height:8px;border-radius:6px;background:${n ? "var(--dn)" : "var(--line)"};margin-top:8px;overflow:hidden"><i style="position:absolute;inset-inline-start:0;top:0;bottom:0;width:${(q * 100).toFixed(1)}%;background:var(--up)"></i></div>
+      ${strip}<div class="mut" style="margin-top:6px">${goal}${extra || ""}</div><div style="margin-top:4px;font-weight:600">${verdict}</div></div>`; };
+  const few = (x) => x.ok + x.bad < 100;
+  const vR = (x) => { const q = x.ok / (x.ok + x.bad || 1); return few(x) ? `<span class="mut">⏳ لسه بدري نحكم (محتاج 100 على الأقل)</span>` : q >= .77 ? `<span class="up">شغال زي ما المفروض</span>` : `<span class="dn">أقل من المطلوب</span>`; };
+  const side = (x) => x.bad ? ` · لما فشل: ${x.lo} نزل تحت النطاق، ${x.hi} طلع فوقه` : "";
+  const D = S.dir, good = A && A.acc > A.base;
+  let h = `<div class="card"><h2>🏁 العدّاد: نجح كام وفشل كام</h2><div class="mut">كل توقع اتسجل واتحسمت نتيجته بيتعدّ هنا، من غير ما نشيل حاجة.</div>`;
+  h += block("🎯 النطاق — 4 ساعات", S.r4, "المطلوب: حوالي 80%", vR(S.r4), dots(r => r.rng ? labIn(r) : undefined), side(S.r4));
+  h += block("🎯 النطاق — 24 ساعة", S.r24, "المطلوب: حوالي 80%", vR(S.r24), "", side(S.r24));
+  h += block("↕️ طالع ولا نازل — 4 ساعات", D, A ? `المطلوب: أكتر من التخمين الساذج (${pct(A.base)})` : "", few(D) || !A ? `<span class="mut">⏳ لسه بدري نحكم</span>` : good ? `<span class="up">أحسن من التخمين</span>` : `<span class="dn">مش أحسن من التخمين، ما تعتمدش عليه</span>`,
+    dots(r => r.out == null ? null : (r.p > .5) === (r.out > 0) ? 1 : 0));
+  const c = (x) => x.ok + x.bad ? `<span class="up">${x.ok}</span> / <span class="dn">${x.bad}</span>` : "—";
+  if (S.days.length) h += `<table class="ltab" style="margin-top:6px"><tr><th>اليوم (نجح / فشل)</th><th>نطاق 4س</th><th>نطاق 24س</th><th>الاتجاه</th></tr>${S.days.map(x => `<tr><td dir="ltr" style="text-align:right">${x.d.slice(8)}/${x.d.slice(5, 7)}</td><td class="n">${c(x.r4)}</td><td class="n">${c(x.r24)}</td><td class="n">${c(x.dir)}</td></tr>`).join("")}</table>`;
+  return h + `<div class="mut" style="margin-top:6px;font-size:12px">المربعات = آخر 24 توقع (أخضر نجح، أحمر فشل، رمادي مستني). النطاق بدأ يتسجل 22/12.</div></div>`;
 }
 function labRender(d) {
   LM = d.model;
@@ -1058,7 +1081,7 @@ function labRender(d) {
       ${labMoves(d.now)}
     </div>`;
   }
-  h += labRange(d);
+  h = labBoard(d) + h + labRange(d);
   h += labVol(d);
   const row = (lbl, s) => `<tr><td>${lbl}</td><td class="n">${s.n.toLocaleString("en-US")}</td><td class="n"><b class="${s.acc > s.base ? "up" : "dn"}">${pct(s.acc)}</b></td><td class="n">${pct(s.base)}</td><td class="n">${pct(s.upHi)}</td><td class="n">${pct(s.upLo)}</td><td class="n">${pct(s.upAll)}</td></tr>`;
   h += `<div class="card"><h2>النموذج اتقاس إزاي (على بيانات ما شافهاش)</h2>
@@ -1068,20 +1091,10 @@ function labRender(d) {
     <div class="lnote">📌 <b>إزاي تقرا الجدول:</b> التخمين الساذج هو إنك تقول دايمًا الاتجاه الأكتر حصولًا، ودقته ${pct(bt.all.base)}. النموذج دقته ${pct(bt.all.acc)}، يعني بيغلبه بحوالي ${((bt.all.acc - bt.all.base) * 100).toFixed(1)} نقطة، وغلبه في النصّين. ولما قال «صعود واضح» Pi طلع ${pct(bt.all.upHi)} من المرات، ولما قال «هبوط واضح» طلع ${pct(bt.all.upLo)} بس، والعادي إنه بيطلع ${pct(bt.all.upAll)}.</div>
     <div class="lnote">⚠️ <b>بصراحة:</b> متوسط حركة السعر في ${H} ساعات بعد «صعود واضح» كان ${bt.all.retHi >= 0 ? "+" : ""}${bt.all.retHi}% بس، وده أقل من رسوم الشراء والبيع (حوالي 0.2%). يعني التوقع ده لوحده مش طريقة تكسب بيها. فايدته الأكبر في «هبوط واضح»: بيقولك إمتى الشراء غالبًا مش في وقته.</div>
   </div>`;
-  const L = d.live;
-  h += `<div class="card"><h2>الدقة الحقيقية من ساعة ما اشتغل</h2>`;
-  if (L && L.all) {
-    h += `<div class="lgrid"><div class="lkpi"><span class="mut">توقعات اتحسمت</span><b>${L.all.n}</b></div>
-      <div class="lkpi"><span class="mut">دقته</span><b class="${L.all.acc > L.all.base ? "up" : "dn"}">${pct(L.all.acc)}</b></div>
-      <div class="lkpi"><span class="mut">التخمين الساذج</span><b>${pct(L.all.base)}</b></div></div>
-      <div class="mut" style="margin-top:8px">لما قال «صعود واضح»: طلع ${L.hi ? pct(L.hi.up) + " من " + L.hi.n : "—"} · لما قال «هبوط واضح»: طلع ${L.lo ? pct(L.lo.up) + " من " + L.lo.n : "—"}</div>
-      ${L.all.n < 100 ? `<div class="mut">العدد لسه صغير، والرقم هيبقى له معنى بعد حوالي 100 توقع (4 أيام تقريبًا).</div>` : ""}`;
-  } else h += `<div class="mut">لسه مفيش توقعات اتحسمت. كل توقع بيتحسم بعد ${H} ساعات من وقته.</div>`;
-  h += `</div>`;
-  h += `<div class="card"><h2>آخر التوقعات</h2><table class="ltab"><tr><th>الوقت</th><th>احتمال الصعود</th><th>التوقع</th><th>اللي حصل فعلًا بعد 4 ساعات</th></tr>
+  h += `<div class="card"><h2>آخر التوقعات</h2><table class="ltab"><tr><th>الوقت</th><th>احتمال الصعود</th><th>التوقع</th><th>اللي حصل فعلًا بعد 4 ساعات</th><th>النطاق</th></tr>
     ${d.recent.slice(0, 24).map(r => { const b = labBucket(r.p);
       const res = r.out == null ? '<span class="mut">⏳ مستني</span>' : `<span class="${r.out > 0 ? "up" : "dn"}" style="direction:ltr;display:inline-block">${r.out > 0 ? "▲" : "▼"} ${(Math.abs(Math.expm1(r.out)) * 100).toFixed(2)}%</span> ${((r.p > 0.5) === (r.out > 0)) ? "✅" : "❌"}`;
-      return `<tr><td>${fmtT(r.ts)}</td><td class="n">${pct(r.p)}</td><td class="${b.c}">${b.t}</td><td>${res}</td></tr>`; }).join("")}</table></div>`;
+      return `<tr><td>${fmtT(r.ts)}</td><td class="n">${pct(r.p)}</td><td class="${b.c}">${b.t}</td><td>${res}</td><td>${r.rng ? ({1: "✅", 0: "❌"}[labIn(r)] || "⏳") : "—"}</td></tr>`; }).join("")}</table></div>`;
   h += `<div class="card"><h2>عن النموذج</h2><div class="mut"><b>الاتجاه:</b> انحدار لوجستي على ${LM.nFeat || 31} مؤشر من سعر Pi وحجم تداوله وبيتكوين (اتجاهات وتقلب وRSI وبُعد السعر عن متوسطاته وساعة اليوم). ${LM.vol ? `<b>الحركة المتوقعة:</b> نموذج تاني على ${LM.vol.nFeat || 5} مقاييس للتذبذب. ` : ""}الاتنين بيتدربوا كل يوم على ${LM.nTrain.toLocaleString("en-US")} ساعة لحد ${LM.trainedTo.slice(0, 10)}، والإصدار ${LM.version}، وأي تحديث لازم يكسب في النصّين قبل ما يتركب. جرّبنا كمان مدة 24 ساعة وأسبوع، ومقدرتش تغلب التخمين الساذج في النص الأخير، فما عرضناهاش.</div>${d.market && d.market.n ? `<div class="mut" style="margin-top:6px">📥 بنسجّل كل ساعة دفتر الأوامر وبيانات العقود (التمويل والعقود المفتوحة) عشان نجربها في النموذج: ${d.market.n.toLocaleString("en-US")} ساعة متسجلة لحد دلوقتي.</div>` : ""}</div>`;
   if (d.owner) {
     h += `<div class="card"><h2>مين يقدر يدخل الصفحة دي</h2>
