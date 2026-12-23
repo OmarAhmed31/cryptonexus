@@ -82,6 +82,8 @@ export class Stats extends DurableObject {
     try { this.sql.exec(`ALTER TABLE lab_preds ADD COLUMN rng TEXT`); } catch (e) {}
     try { this.sql.exec(`ALTER TABLE lab_preds ADD COLUMN out24 REAL`); } catch (e) {}
     this.sql.exec(`CREATE TABLE IF NOT EXISTS lab_market(ts INTEGER PRIMARY KEY, mid REAL, spread REAL, bid1 REAL, ask1 REAL, bid2 REAL, ask2 REAL, bid5 REAL, ask5 REAL, span REAL, funding REAL, oi REAL, lsr REAL, mark REAL, okx_funding REAL)`);
+    // 📋 hourly open/closed reading of each exchange's Pi deposits and withdrawals (idea 51, Dec 23 2026); a failed read leaves no row
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS gate_log(h INTEGER, ex TEXT, dep INTEGER, wd INTEGER, PRIMARY KEY(h, ex))`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS lab_users(username TEXT PRIMARY KEY, added_by TEXT, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS evs(day TEXT, name TEXT, n INTEGER, PRIMARY KEY(day, name))`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS opens(day TEXT, kind TEXT, n INTEGER, PRIMARY KEY(day, kind))`);
@@ -112,6 +114,13 @@ export class Stats extends DurableObject {
     const h = Math.floor(Date.now() / 3600000) * 3600, n = this.sql.exec(`SELECT COUNT(*) AS n FROM lab_preds WHERE ts >= ? AND ts < ?`, h - 25 * 3600, h - 3600).one().n;
     return { last24: n, run: this.sql.exec(`SELECT at, ok, err FROM lab_log WHERE id=1`).toArray()[0] || null };
   }
+  async gateRun() {
+    const h = Math.floor(Date.now() / 3600000) * 3600, list = await gateList();
+    for (const x of list) if (!x.err) this.sql.exec(`INSERT OR IGNORE INTO gate_log(h, ex, dep, wd) VALUES(?,?,?,?)`, h, x.name, x.dep ? 1 : 0, x.wd ? 1 : 0);
+    this.sql.exec(`DELETE FROM gate_log WHERE h < ?`, h - 400 * 86400);
+    return list.filter((x) => !x.err).length;
+  }
+  gateRec() { return gateRecord(this.sql.exec(`SELECT h, ex, dep, wd FROM gate_log WHERE h >= ? ORDER BY h`, Math.floor(Date.now() / 1000) - 30 * 86400).toArray()); }
   labOpen24() { return this.sql.exec(`SELECT ts, price FROM lab_preds WHERE rng IS NOT NULL AND out24 IS NULL ORDER BY ts`).toArray(); }
   labScore24(pairs) { for (const [ts, out] of pairs) this.sql.exec(`UPDATE lab_preds SET out24=? WHERE ts=?`, out, ts); return pairs.length; }
   labScore(ts, out) { this.sql.exec(`UPDATE lab_preds SET out=? WHERE ts=?`, out, ts); return true; }
@@ -1153,10 +1162,22 @@ async function gateNotices() {
     if (PI_TITLE.test(n.title) && Date.now() - n.t < 45 * 86400000 && /^https:\/\/(www\.)?(okx|bitget)\.com\//.test(n.url)) out.push({ ex, title: String(n.title).slice(0, 160), url: n.url, t: n.t }); } catch (e) { /* unreadable → nothing shown */ } })));
   return out.sort((a, b) => b.t - a.t).slice(0, 4);
 }
-async function gates() {
-  const [list, notices] = await Promise.all([Promise.all(Object.keys(GATES).map(async (name) => {
-    try { return { name, ...(await GATES[name]()) }; } catch (e) { return { name, err: String(e.message || e).slice(0, 80) }; } })), gateNotices()]);
-  return json({ ok: list.some((x) => !x.err), at: Date.now(), list, hidden: GATES_HIDDEN, notices });
+const gateList = () => Promise.all(Object.keys(GATES).map(async (name) => {
+  try { return { name, ...(await GATES[name]()) }; } catch (e) { return { name, err: String(e.message || e).slice(0, 80) }; } }));
+// last 30 days per exchange: n = hours read, off = hours found closed, p = times it closed (already closed at the first reading counts once)
+function gateRecord(rows) {
+  const out = {}, last = {};
+  for (const r of rows) {
+    const o = out[r.ex] = out[r.ex] || { since: r.h * 1000, n: 0, dep: { off: 0, p: 0 }, wd: { off: 0, p: 0 } }, l = last[r.ex];
+    o.n++;
+    for (const k of ["dep", "wd"]) if (!r[k]) { o[k].off++; if (!l || l[k]) o[k].p++; }
+    last[r.ex] = r;
+  }
+  return out;
+}
+async function gates(env) {
+  const [list, notices, rec] = await Promise.all([gateList(), gateNotices(), store(env).gateRec().catch(() => ({}))]);
+  return json({ ok: list.some((x) => !x.err), at: Date.now(), list, hidden: GATES_HIDDEN, notices, rec });
 }
 // Pi price history from exchange candles, used by the page only when CoinGecko refuses (its free API limits each network):
 // same shape as CoinGecko's market_chart ({prices: [[ms, usd]]}); each point = candle close at the candle's end
@@ -1381,6 +1402,7 @@ export default {
     if (event.cron === "5 * * * *") {
       ctx.waitUntil(store(env).labRun().catch(() => {}));
       ctx.waitUntil(labSnapshot(env).catch(() => {}));
+      ctx.waitUntil(store(env).gateRun().catch(() => {}));
       return;
     }
     ctx.waitUntil(snapshotCex(env));
@@ -1424,7 +1446,7 @@ export default {
         return await edgeCached(`fxhist-v1-${cur}-${days}`, 21600, () => fxHist(cur, days));
       }
       if (url.pathname === "/api/price") return await livePrice();
-      if (url.pathname === "/api/gates") return await edgeCached("gates-v1", 300, gates);
+      if (url.pathname === "/api/gates") return await edgeCached("gates-v2", 300, () => gates(env));
       if (url.pathname === "/api/pichart") { const dd = +url.searchParams.get("days"); return await edgeCached(`pichart-v1-${[1, 7, 30, 365].includes(dd) ? dd : 0}`, 300, () => piChart(dd)); }
       if (url.pathname === "/api/tickers") return await liveTickers(url);
       if (url.pathname === "/api/books") return await books(url);
