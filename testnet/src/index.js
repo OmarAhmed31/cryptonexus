@@ -78,6 +78,7 @@ export class Stats extends DurableObject {
     // pv = chance of a >1% move (either way) in the next 4 h, added Dec 12 2026 (older rows stay NULL)
     try { this.sql.exec(`ALTER TABLE lab_preds ADD COLUMN pv REAL`); } catch (e) {}
     // rng = expected price range at that hour, log moves [lo4, hi4, lo24, hi24] as JSON; out24 = the real 24 h move (Dec 22 2026)
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS lab_log(id INTEGER PRIMARY KEY, at INTEGER, ok INTEGER, err TEXT)`);
     try { this.sql.exec(`ALTER TABLE lab_preds ADD COLUMN rng TEXT`); } catch (e) {}
     try { this.sql.exec(`ALTER TABLE lab_preds ADD COLUMN out24 REAL`); } catch (e) {}
     this.sql.exec(`CREATE TABLE IF NOT EXISTS lab_market(ts INTEGER PRIMARY KEY, mid REAL, spread REAL, bid1 REAL, ask1 REAL, bid2 REAL, ask2 REAL, bid5 REAL, ask5 REAL, span REAL, funding REAL, oi REAL, lsr REAL, mark REAL, okx_funding REAL)`);
@@ -97,6 +98,18 @@ export class Stats extends DurableObject {
     return true;
   }
   labOpen() { return this.sql.exec(`SELECT ts, price FROM lab_preds WHERE out IS NULL ORDER BY ts`).toArray(); }
+  labHas(ts) { return this.sql.exec(`SELECT 1 FROM lab_preds WHERE ts=?`, ts).toArray().length > 0; }
+  // hourly forecast, computed here because a Durable Object has seconds of CPU instead of milliseconds; the outcome is kept so a failure is visible
+  async labRun() {
+    let r; try { r = await labTick(this); } catch (e) { r = { ok: false, error: String(e && e.message || e).slice(0, 80) }; }
+    this.sql.exec(`INSERT OR REPLACE INTO lab_log(id, at, ok, err) VALUES(1,?,?,?)`, Date.now(), r.ok ? 1 : 0, r.ok ? null : r.error);
+    return r;
+  }
+  // health: forecasts stored for the last 24 full hours (should be 24) + the last run
+  labHealth() {
+    const h = Math.floor(Date.now() / 3600000) * 3600, n = this.sql.exec(`SELECT COUNT(*) AS n FROM lab_preds WHERE ts >= ? AND ts < ?`, h - 25 * 3600, h - 3600).one().n;
+    return { last24: n, run: this.sql.exec(`SELECT at, ok, err FROM lab_log WHERE id=1`).toArray()[0] || null };
+  }
   labOpen24() { return this.sql.exec(`SELECT ts, price FROM lab_preds WHERE rng IS NOT NULL AND out24 IS NULL ORDER BY ts`).toArray(); }
   labScore24(pairs) { for (const [ts, out] of pairs) this.sql.exec(`UPDATE lab_preds SET out24=? WHERE ts=?`, out, ts); return pairs.length; }
   labScore(ts, out) { this.sql.exec(`UPDATE lab_preds SET out=? WHERE ts=?`, out, ts); return true; }
@@ -1083,8 +1096,17 @@ function labPredict(model, f) {
   return 1 / (1 + Math.exp(-z));
 }
 
-async function gateCandles(pair) {
-  const d = await gj(`https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${pair}&interval=1h&limit=1000`);
+async function gateCandles(pair, limit = 1000) {
+  let d, err;
+  for (let k = 0; k < 3 && !d; k++) {
+    if (k) await new Promise((r) => setTimeout(r, 1500 * k));
+    try {
+      const r = await fetch(`https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${pair}&interval=1h&limit=${limit}`, { signal: AbortSignal.timeout(8000), headers: { "user-agent": "CryptoNexus/1.0" } });
+      if (!r.ok) throw new Error("Gate " + r.status);
+      d = await r.json();
+    } catch (e) { err = e; }
+  }
+  if (!d) throw err;
   // [ts, quote_vol, close, high, low, open, base_vol, closed] -> keep closed candles only
   return d.filter((k) => String(k[7]) === "true").map((k) => ({ ts: +k[0], o: +k[5], h: +k[3], l: +k[4], c: +k[2], vq: +k[1] }));
 }
@@ -1139,14 +1161,20 @@ async function piChart(days) {
   } catch (e) { return json({ ok: false, error: "no data" }, 502); }
 }
 // hourly (from the cron): predict the next 4 h from the last closed candle, and score predictions whose 4 h have passed
-async function labTick(env) {
-  const [pi, btc] = await Promise.all([gateCandles("PI_USDT"), gateCandles("BTC_USDT")]);
-  if (pi.length < 900) return { ok: false, error: "not enough candles" };
-  const db = store(env), last = pi[pi.length - 1];
-  const p = labPredict(LAB_MODEL, labFeatures(pi, btc));
-  const vf = labVolFeatures(pi), pv = LAB_MODEL.vol ? labPredict(LAB_MODEL.vol, vf) : NaN;
-  const rg = LAB_MODEL.ranges ? LAB_MODEL.ranges.flatMap((m) => labRange(m, vf)) : [], rng = rg.length === 4 && rg.every(Number.isFinite) ? JSON.stringify(rg.map((x) => +x.toFixed(6))) : null;
-  if (Number.isFinite(p)) await db.labAdd(last.ts, p, last.c, LAB_MODEL.version, Number.isFinite(pv) ? pv : null, rng);
+// Runs inside the Durable Object (labRun): a cron Worker on the free plan gets ~10 ms of CPU, which this work no longer fits (Dec 23 2026)
+async function labTick(db) {
+  const [all, btc] = await Promise.all([gateCandles("PI_USDT"), gateCandles("BTC_USDT")]);
+  if (all.length < 900) throw new Error("not enough candles");
+  let pi = all, p; const last = all[all.length - 1];
+  // this hour + any of the 3 hours before it that were missed: their 4 h result isn't known yet, so they are still real forecasts
+  for (let back = 3; back >= 0; back--) {
+    pi = back ? all.slice(0, -back) : all; const x = pi[pi.length - 1];
+    if (back && await db.labHas(x.ts)) continue;
+    p = labPredict(LAB_MODEL, labFeatures(pi, btc));
+    const vf = labVolFeatures(pi), pv = LAB_MODEL.vol ? labPredict(LAB_MODEL.vol, vf) : NaN;
+    const rg = LAB_MODEL.ranges ? LAB_MODEL.ranges.flatMap((m) => labRange(m, vf)) : [], rng = rg.length === 4 && rg.every(Number.isFinite) ? JSON.stringify(rg.map((v) => +v.toFixed(6))) : null;
+    if (Number.isFinite(p)) await db.labAdd(x.ts, p, x.c, LAB_MODEL.version, Number.isFinite(pv) ? pv : null, rng);
+  }
   const byTs = new Map(pi.map((x) => [x.ts, x.c])), H = LAB_MODEL.horizon * 3600;
   const done = [];
   for (const o of await db.labOpen()) {
@@ -1207,7 +1235,7 @@ async function lab(env, request) {
     if (u && u !== LAB_OWNER) await db.labUserSet(u, uname, body.action === "add");
   }
   let list = await db.labList(48);
-  if (!list.length || Date.now() / 1000 - list[0].ts > 3 * 3600) { try { await labTick(env); list = await db.labList(48); } catch (e) {} }
+  if (!list.length || Date.now() / 1000 - list[0].ts > 3 * 3600) { try { await db.labRun(); list = await db.labList(48); } catch (e) {} }
   const m = LAB_MODEL;
   return json({ ok: true, user: uname, owner, users: owner ? await db.labUsers() : undefined,
     model: { version: m.version, horizon: m.horizon, q20: m.q20, q80: m.q80, trainedTo: m.trainedTo, nTrain: m.nTrain, backtest: m.backtest, nFeat: m.features.length,
@@ -1322,7 +1350,7 @@ export default {
     // lab jobs run in their own hourly invocation (:05) so they get their own subrequest budget
     // and Gate has already closed the last hourly candle
     if (event.cron === "5 * * * *") {
-      ctx.waitUntil(labTick(env).catch(() => {}));
+      ctx.waitUntil(store(env).labRun().catch(() => {}));
       ctx.waitUntil(labSnapshot(env).catch(() => {}));
       return;
     }
@@ -1349,7 +1377,7 @@ export default {
       if (url.pathname === "/api/admin" && request.method === "POST") return await admin(env, request);
       if (url.pathname === "/api/lab" && request.method === "POST") return await lab(env, request);
       // public heartbeat for monitoring only: counts and time, never the predictions themselves
-      if (url.pathname === "/api/labstatus") return await edgeCached("labstatus-v1", 60, async () => { const db = store(env), [c, m] = await Promise.all([db.labCount(), db.marketCount()]); return json({ ok: true, n: c.n || 0, scored: c.scored || 0, last: c.last || null, model: LAB_MODEL.version, market: { n: m.n || 0, first: m.first || null, last: m.last || null } }); });
+      if (url.pathname === "/api/labstatus") return await edgeCached("labstatus-v2", 60, async () => { const db = store(env), [c, m, h] = await Promise.all([db.labCount(), db.marketCount(), db.labHealth()]); return json({ ok: true, ...h, n: c.n || 0, scored: c.scored || 0, last: c.last || null, model: LAB_MODEL.version, market: { n: m.n || 0, first: m.first || null, last: m.last || null } }); });
       if (url.pathname === "/api/img" && request.method === "POST") return await imgUpload(env, request, url.origin);
       if (url.pathname.startsWith("/api/img/")) return await imgGet(env, url.pathname.slice(9).replace(/[^a-z0-9]/g, ""));
       if (url.pathname === "/api/ics") return icsFile(url);
