@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-20",
+ "updated": "2026-12-24",
  "note": "Edit this file to add/remove events. date = ISO day (UTC). approx = shown as a period, not a day. Every event needs a source URL.",
  "events": [
   {
@@ -84,7 +84,13 @@
    },
    "note": {
     "ar": "معاد مبدئي أعلنته Pi في قمة الـ Ecosystem (17 نوفمبر 2026)",
-    "en": "Tentative window announced at the Pi Ecosystem Summit (Nov 17, 2026)"
+    "en": "Tentative window announced at the Pi Ecosystem Summit (Nov 17, 2026)",
+    "vi": "Thời gian dự kiến, công bố tại Pi Ecosystem Summit (17/11/2026)",
+    "id": "Perkiraan waktu yang diumumkan di Pi Ecosystem Summit (17 Nov 2026)",
+    "fil": "Pansamantalang petsa na inanunsyo sa Pi Ecosystem Summit (Nob 17, 2026)",
+    "ko": "Pi Ecosystem Summit(2026년 11월 17일)에서 발표된 잠정 일정",
+    "zh": "在 Pi Ecosystem Summit（2026年11月17日）上公布的暂定时间",
+    "hi": "Pi Ecosystem Summit (17 नवंबर 2026) में बताया गया संभावित समय"
    },
    "src": "https://coinpedia.org/news/pi-network-news-dex-launchpad-and-new-mainnet-tokens-planned-for-q1-2027/"
   },
@@ -117,6 +123,56 @@
     "hi": "Pi2Day"
    },
    "src": "https://minepi.com/blog/pi2day2025/"
+  },
+  {
+   "date": "2026-12-28",
+   "type": "deadline",
+   "title": {
+    "ar": "منصة CEX.IO تبدأ تحويل رصيد Pi لـ USDC",
+    "en": "CEX.IO starts converting Pi balances to USDC",
+    "vi": "CEX.IO bắt đầu chuyển số dư Pi sang USDC",
+    "id": "CEX.IO mulai mengonversi saldo Pi ke USDC",
+    "fil": "Sisimulan ng CEX.IO ang pag-convert ng Pi sa USDC",
+    "ko": "CEX.IO, Pi 잔액을 USDC로 전환 시작",
+    "zh": "CEX.IO 开始将 Pi 余额兑换为 USDC",
+    "hi": "CEX.IO Pi बैलेंस को USDC में बदलना शुरू करेगा"
+   },
+   "note": {
+    "ar": "تلقائي من 28 ديسمبر لـ 11 يناير بسعر السوق وقتها، من غير سعر مضمون. بيخص رصيد Pi اللي على CEX.IO بس.",
+    "en": "Automatic from Dec 28 to Jan 11 at the market rate at that time, no guaranteed rate. Only affects Pi held on CEX.IO.",
+    "vi": "Tự động từ 28/12 đến 11/1 theo giá thị trường lúc đó, không đảm bảo giá. Chỉ áp dụng cho Pi trên CEX.IO.",
+    "id": "Otomatis dari 28 Des sampai 11 Jan dengan harga pasar saat itu, tanpa jaminan harga. Hanya untuk Pi di CEX.IO.",
+    "fil": "Awtomatiko mula Dis 28 hanggang Ene 11 sa presyo ng merkado sa oras na iyon, walang garantisadong presyo. Para lang sa Pi na nasa CEX.IO.",
+    "ko": "12월 28일~1월 11일 자동 전환, 당시 시장가 적용, 가격 보장 없음. CEX.IO에 있는 Pi만 해당돼요.",
+    "zh": "12月28日至1月11日自动按当时市价兑换，不保证价格。仅影响存放在 CEX.IO 的 Pi。",
+    "hi": "28 दिसंबर से 11 जनवरी तक अपने-आप, उस समय के बाज़ार भाव पर, कोई तय भाव नहीं। सिर्फ़ CEX.IO पर रखे Pi के लिए।"
+   },
+   "src": "https://support.cex.io/en/articles/18594237-pi-delisting-notice-january-11-2027"
+  },
+  {
+   "date": "2027-01-11",
+   "type": "deadline",
+   "title": {
+    "ar": "CEX.IO تشيل Pi نهائيًا",
+    "en": "CEX.IO removes Pi for good",
+    "vi": "CEX.IO gỡ bỏ hoàn toàn Pi",
+    "id": "CEX.IO menghapus Pi sepenuhnya",
+    "fil": "Tuluyang aalisin ng CEX.IO ang Pi",
+    "ko": "CEX.IO, Pi 완전 상장 폐지",
+    "zh": "CEX.IO 正式下架 Pi",
+    "hi": "CEX.IO Pi को पूरी तरह हटाएगा"
+   },
+   "note": {
+    "ar": "أي رصيد Pi باقي هناك بيكون اتحول لـ USDC.",
+    "en": "Any Pi still held there will have been converted to USDC.",
+    "vi": "Số Pi còn lại ở đó sẽ được chuyển sang USDC.",
+    "id": "Sisa Pi di sana akan sudah dikonversi ke USDC.",
+    "fil": "Ang natitirang Pi doon ay mako-convert na sa USDC.",
+    "ko": "남아 있는 Pi는 USDC로 전환돼요.",
+    "zh": "仍存放在该平台的 Pi 将已兑换为 USDC。",
+    "hi": "वहाँ बचा हुआ Pi USDC में बदल दिया जाएगा।"
+   },
+   "src": "https://support.cex.io/en/articles/18594237-pi-delisting-notice-january-11-2027"
   }
  ]
 }
