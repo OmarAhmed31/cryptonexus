@@ -1030,25 +1030,28 @@ async function liveTickers(url) {
 
 // ---------- 💸 Sell calculator: live bids from each exchange's public order book (client walks them for the amount) ----------
 // Exchanges that refuse our server (OKX 429, Bitget 403) are reported in `fail` and shown as unknown — never guessed.
+// each feed returns the raw {bids, asks} of the exchange (bids for "how much would I get", asks too for the buy/sell walls picture)
 const BOOK_FEEDS = {
-  Gate: async () => (await gj("https://api.gateio.ws/api/v4/spot/order_book?currency_pair=PI_USDT&limit=100")).bids,
-  MEXC: async () => (await gj("https://api.mexc.com/api/v3/depth?symbol=PIUSDT&limit=500")).bids,
-  LBank: async () => (await gj("https://api.lbkex.com/v2/depth.do?symbol=pi_usdt&size=200")).data.bids,
-  "XT.COM": async () => (await gj("https://sapi.xt.com/v4/public/depth?symbol=pi_usdt&limit=500")).result.bids,
-  DigiFinex: async () => (await gj("https://openapi.digifinex.com/v3/order_book?symbol=pi_usdt&limit=150")).bids,
-  OKX: async () => (await gj("https://www.okx.com/api/v5/market/books?instId=PI-USDT&sz=400")).data[0].bids,
-  Bitget: async () => (await gj("https://api.bitget.com/api/v2/spot/market/orderbook?symbol=PIUSDT&type=step0&limit=150")).data.bids,
+  Gate: async () => await gj("https://api.gateio.ws/api/v4/spot/order_book?currency_pair=PI_USDT&limit=100"),
+  MEXC: async () => await gj("https://api.mexc.com/api/v3/depth?symbol=PIUSDT&limit=500"),
+  LBank: async () => (await gj("https://api.lbkex.com/v2/depth.do?symbol=pi_usdt&size=200")).data,
+  "XT.COM": async () => (await gj("https://sapi.xt.com/v4/public/depth?symbol=pi_usdt&limit=500")).result,
+  DigiFinex: async () => await gj("https://openapi.digifinex.com/v3/order_book?symbol=pi_usdt&limit=150"),
+  OKX: async () => (await gj("https://www.okx.com/api/v5/market/books?instId=PI-USDT&sz=400")).data[0],
+  Bitget: async () => (await gj("https://api.bitget.com/api/v2/spot/market/orderbook?symbol=PIUSDT&type=step0&limit=150")).data,
 };
 async function books(url) {
-  const cache = caches.default, key = new Request("https://cache.local/books-v1");
+  const cache = caches.default, key = new Request("https://cache.local/books-v2");
   const diag = url.searchParams.get("diag");
   if (!diag) { const hit = await cache.match(key); if (hit) return hit; }
   const names = Object.keys(BOOK_FEEDS), fail = [], why = {};
+  const side = (arr, desc) => (Array.isArray(arr) ? arr : []).map((x) => [+x[0], +x[1]]).filter((x) => x[0] > 0 && x[1] > 0)
+    .sort((a, b) => (desc ? b[0] - a[0] : a[0] - b[0])).slice(0, 500);
   const got = await Promise.all(names.map(async (n) => {
     try {
       const raw = await BOOK_FEEDS[n]();
-      const bids = raw.map((x) => [+x[0], +x[1]]).filter((x) => x[0] > 0 && x[1] > 0).sort((a, b) => b[0] - a[0]).slice(0, 500);
-      if (bids.length) return { name: n, bids };
+      const bids = side(raw.bids, true), asks = side(raw.asks, false);
+      if (bids.length) return { name: n, bids, asks };
       why[n] = "empty";
     } catch (e) { why[n] = String(e.message || e); }
     fail.push(n); return null;

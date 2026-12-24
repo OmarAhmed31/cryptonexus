@@ -216,6 +216,11 @@
     <div id="exchanges"></div>
     <div id="gateInfo"></div>
     <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px">
+      <div style="font-weight:700;margin-bottom:6px" data-t="wallT"></div>
+      <div class="mut" style="margin-bottom:10px;line-height:1.8" data-t="wallHint"></div>
+      <div id="wallOut"></div>
+    </div>
+    <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px">
       <div style="font-weight:700;margin-bottom:6px" data-t="sellT"></div>
       <div class="mut" style="margin-bottom:10px;line-height:1.8" data-t="sellHint"></div>
       <div class="conv"><input type="number" id="sellIn" aria-label="Pi amount" dir="ltr" inputmode="decimal" min="0" data-tp="sellPh" onkeydown="if(event.key==='Enter')sellCalc()">
@@ -461,7 +466,7 @@ ar: {
   sinceW:"<br>ومحفظتك {dir} {amt}",
   mins:"{n} دقيقة", hrs:"{n} ساعة", days:"{n} يوم", ago:"من {x}",
   exchanges:"سعر Pi على المنصات", highestNow:"أعلى سعر دلوقتي", lowestNow:"أقل سعر", gap:"الفرق بينهم",
-  tagHi:"⬆ الأعلى", thinVol:"تداول قليل — السعر أقل دقة", sellT:"💸 لو بعت Pi هتاخد كام فعلًا؟", sellHint:"اكتب عدد الـ Pi ونحسبلك من الطلبات المعروضة دلوقتي في كل منصة: متوسط السعر اللي هتبيع بيه، والمبلغ اللي هتاخده، والسعر هينزل قد إيه.", sellPh:"مثلًا 10000", sellGo:"احسب", sellAvg:"متوسط السعر {p}", sellImp:"السعر هينزل {x}", sellShort:"الطلبات اللي قدرنا نحسبها (لحد 10% تحت السعر) بتكفي {amt} Pi بس، والمبلغ ده ليهم — الباقي هيتباع بسعر أقل", sellNo:"مش بنقدر نقرا الطلبات في: {ex}", sellNote:"محسوبة من دفتر الطلبات في اللحظة دي وقبل رسوم المنصة — الطلبات بتتغير كل ثانية. معلومات بس، مش نصيحة بيع.", tagLo:"⬇ الأقل", vol:"حجم",
+  tagHi:"⬆ الأعلى", thinVol:"تداول قليل — السعر أقل دقة", sellT:"💸 لو بعت Pi هتاخد كام فعلًا؟", sellHint:"اكتب عدد الـ Pi ونحسبلك من الطلبات المعروضة دلوقتي في كل منصة: متوسط السعر اللي هتبيع بيه، والمبلغ اللي هتاخده، والسعر هينزل قد إيه.", sellPh:"مثلًا 10000", sellGo:"احسب", sellAvg:"متوسط السعر {p}", sellImp:"السعر هينزل {x}", sellShort:"الطلبات اللي قدرنا نحسبها (لحد 10% تحت السعر) بتكفي {amt} Pi بس، والمبلغ ده ليهم — الباقي هيتباع بسعر أقل", sellNo:"مش بنقدر نقرا الطلبات في: {ex}", sellNote:"محسوبة من دفتر الطلبات في اللحظة دي وقبل رسوم المنصة — الطلبات بتتغير كل ثانية. معلومات بس، مش نصيحة بيع.", wallT:"🧱 فين طلبات الشرا والبيع الكبيرة؟", wallHint:"كل الطلبات المعروضة دلوقتي على المنصات لحد 5% فوق وتحت السعر، متجمعة في شرايح. الشريحة الأطول = طلبات أكتر عند السعر ده.", wallBuyL:"🟢 أكبر طلبات شرا", wallSellL:"🔴 أكبر طلبات بيع", wallNone:"مفيش تجمّع واضح — الطلبات متوزعة", wallLv:"عند {p}", wallNow:"السعر دلوقتي {p}", wallSum:"كل طلبات الشرا لحد 5% تحت السعر {b}<br>كل طلبات البيع لحد 5% فوقه {s}", wallNote:"صورة من دفتر الطلبات الساعة {h} من: {ex}. الطلبات ممكن تتلغي في أي لحظة، وبعض المنصات بتعرض أول 100–500 طلب بس. معلومات بس، مش نصيحة شرا أو بيع.", tagLo:"⬇ الأقل", vol:"حجم",
   converter:"المحوّل", usdName:"دولار أمريكي",
   market:"السوق النهارده", top:"الأكبر", gainers:"الأكثر صعودًا", losers:"الأكثر هبوطًا",
   inst:"حمّل CryptoNexus على موبايلك", instHint:"أيقونة على الشاشة الرئيسية، وآخر الأسعار تفضل ظاهرة حتى من غير نت", instBtn:"تثبيت", instIos:"على آيفون: دوس زرار المشاركة ⬆️ وبعدين «إضافة إلى الشاشة الرئيسية»",
@@ -505,7 +510,7 @@ en: {
   sinceW:"<br>Your wallet {dir} {amt}",
   mins:"{n} min", hrs:"{n} h", days:"{n} days", ago:"{x} ago",
   exchanges:"Pi price on exchanges", highestNow:"Highest now", lowestNow:"Lowest", gap:"Gap",
-  tagHi:"⬆ highest", thinVol:"low volume — less reliable", sellT:"💸 How much would you really get for your Pi?", sellHint:"Type an amount of Pi and we check the buy orders on each exchange right now: your average selling price, what you'd receive, and how far the price would drop.", sellPh:"e.g. 10000", sellGo:"Calculate", sellAvg:"Average price {p}", sellImp:"Price drops {x}", sellShort:"The orders we can count (down to 10% below the price) cover only {amt} Pi; the amount shown is for those — the rest would sell lower", sellNo:"Can't read the orders on: {ex}", sellNote:"From the order book at this moment, before exchange fees — orders change every second. Information only, not selling advice.", tagLo:"⬇ lowest", vol:"Vol",
+  tagHi:"⬆ highest", thinVol:"low volume — less reliable", sellT:"💸 How much would you really get for your Pi?", sellHint:"Type an amount of Pi and we check the buy orders on each exchange right now: your average selling price, what you'd receive, and how far the price would drop.", sellPh:"e.g. 10000", sellGo:"Calculate", sellAvg:"Average price {p}", sellImp:"Price drops {x}", sellShort:"The orders we can count (down to 10% below the price) cover only {amt} Pi; the amount shown is for those — the rest would sell lower", sellNo:"Can't read the orders on: {ex}", sellNote:"From the order book at this moment, before exchange fees — orders change every second. Information only, not selling advice.", wallT:"🧱 Where are the big buy and sell orders?", wallHint:"All orders on the exchanges right now, up to 5% above and below the price, grouped in slices. A longer bar = more orders waiting at that price.", wallBuyL:"🟢 Biggest buy orders", wallSellL:"🔴 Biggest sell orders", wallNone:"no clear cluster — orders are spread out", wallLv:"at {p}", wallNow:"Price now {p}", wallSum:"All buy orders down to 5% below the price {b}<br>all sell orders up to 5% above it {s}", wallNote:"Order-book snapshot at {h} from: {ex}. Orders can be cancelled at any moment, and some exchanges show only their first 100–500 orders. Information only, not buying or selling advice.", tagLo:"⬇ lowest", vol:"Vol",
   converter:"Converter", usdName:"US dollar",
   market:"Market today", top:"Top", gainers:"Gainers", losers:"Losers",
   inst:"Install CryptoNexus on your phone", instHint:"An icon on your home screen, and the last prices stay visible even without internet", instBtn:"Install", instIos:"On iPhone: tap the Share button ⬆️, then “Add to Home Screen”",
@@ -549,7 +554,7 @@ vi: {
   sinceW:"<br>Ví của bạn {dir} {amt}",
   mins:"{n} phút", hrs:"{n} giờ", days:"{n} ngày", ago:"{x} trước",
   exchanges:"Giá Pi trên các sàn", highestNow:"Cao nhất hiện tại", lowestNow:"Thấp nhất", gap:"Chênh lệch",
-  tagHi:"⬆ cao nhất", thinVol:"khối lượng thấp — kém tin cậy", sellT:"💸 Bán Pi thì thực nhận bao nhiêu?", sellHint:"Nhập số Pi, chúng tôi xem lệnh mua hiện có trên từng sàn: giá bán trung bình, số tiền nhận được và giá sẽ giảm bao nhiêu.", sellPh:"vd. 10000", sellGo:"Tính", sellAvg:"Giá trung bình {p}", sellImp:"Giá giảm {x}", sellShort:"Lệnh mua tính được (đến 10% dưới giá) chỉ đủ cho {amt} Pi; số tiền là cho phần này — phần còn lại sẽ bán giá thấp hơn", sellNo:"Không đọc được lệnh trên: {ex}", sellNote:"Tính từ sổ lệnh tại thời điểm này, chưa trừ phí sàn — lệnh thay đổi từng giây. Chỉ là thông tin, không phải lời khuyên bán.", tagLo:"⬇ thấp nhất", vol:"KL",
+  tagHi:"⬆ cao nhất", thinVol:"khối lượng thấp — kém tin cậy", sellT:"💸 Bán Pi thì thực nhận bao nhiêu?", sellHint:"Nhập số Pi, chúng tôi xem lệnh mua hiện có trên từng sàn: giá bán trung bình, số tiền nhận được và giá sẽ giảm bao nhiêu.", sellPh:"vd. 10000", sellGo:"Tính", sellAvg:"Giá trung bình {p}", sellImp:"Giá giảm {x}", sellShort:"Lệnh mua tính được (đến 10% dưới giá) chỉ đủ cho {amt} Pi; số tiền là cho phần này — phần còn lại sẽ bán giá thấp hơn", sellNo:"Không đọc được lệnh trên: {ex}", sellNote:"Tính từ sổ lệnh tại thời điểm này, chưa trừ phí sàn — lệnh thay đổi từng giây. Chỉ là thông tin, không phải lời khuyên bán.", wallT:"🧱 Lệnh mua và bán lớn đang nằm ở đâu?", wallHint:"Tất cả lệnh trên các sàn lúc này, trong khoảng 5% trên và dưới giá, gom theo từng khoảng. Thanh dài hơn = nhiều lệnh chờ ở mức giá đó hơn.", wallBuyL:"🟢 Lệnh mua lớn nhất", wallSellL:"🔴 Lệnh bán lớn nhất", wallNone:"không có cụm rõ ràng — lệnh trải đều", wallLv:"ở mức {p}", wallNow:"Giá hiện tại {p}", wallSum:"Tổng lệnh mua đến 5% dưới giá {b}<br>tổng lệnh bán đến 5% trên giá {s}", wallNote:"Ảnh chụp sổ lệnh lúc {h} từ: {ex}. Lệnh có thể bị hủy bất cứ lúc nào, và một số sàn chỉ hiển thị 100–500 lệnh đầu. Chỉ là thông tin, không phải lời khuyên mua hay bán.", tagLo:"⬇ thấp nhất", vol:"KL",
   converter:"Quy đổi", usdName:"Đô la Mỹ",
   market:"Thị trường hôm nay", top:"Hàng đầu", gainers:"Tăng mạnh", losers:"Giảm mạnh",
   inst:"Cài CryptoNexus lên điện thoại", instHint:"Biểu tượng trên màn hình chính, giá gần nhất vẫn xem được khi không có mạng", instBtn:"Cài đặt", instIos:"Trên iPhone: bấm nút Chia sẻ ⬆️ rồi chọn “Thêm vào MH chính”",
@@ -593,7 +598,7 @@ id: {
   sinceW:"<br>Dompet Anda {dir} {amt}",
   mins:"{n} menit", hrs:"{n} jam", days:"{n} hari", ago:"{x} lalu",
   exchanges:"Harga Pi di bursa", highestNow:"Tertinggi sekarang", lowestNow:"Terendah", gap:"Selisih",
-  tagHi:"⬆ tertinggi", thinVol:"volume rendah — kurang akurat", sellT:"💸 Kalau jual Pi, dapat berapa sebenarnya?", sellHint:"Ketik jumlah Pi dan kami cek order beli di tiap bursa saat ini: harga jual rata-rata, uang yang kamu terima, dan seberapa jauh harga turun.", sellPh:"mis. 10000", sellGo:"Hitung", sellAvg:"Harga rata-rata {p}", sellImp:"Harga turun {x}", sellShort:"Order yang bisa kami hitung (sampai 10% di bawah harga) hanya cukup untuk {amt} Pi; jumlah ini untuk bagian itu — sisanya terjual lebih murah", sellNo:"Tidak bisa membaca order di: {ex}", sellNote:"Dari buku order saat ini, sebelum biaya bursa — order berubah tiap detik. Hanya informasi, bukan saran menjual.", tagLo:"⬇ terendah", vol:"Vol",
+  tagHi:"⬆ tertinggi", thinVol:"volume rendah — kurang akurat", sellT:"💸 Kalau jual Pi, dapat berapa sebenarnya?", sellHint:"Ketik jumlah Pi dan kami cek order beli di tiap bursa saat ini: harga jual rata-rata, uang yang kamu terima, dan seberapa jauh harga turun.", sellPh:"mis. 10000", sellGo:"Hitung", sellAvg:"Harga rata-rata {p}", sellImp:"Harga turun {x}", sellShort:"Order yang bisa kami hitung (sampai 10% di bawah harga) hanya cukup untuk {amt} Pi; jumlah ini untuk bagian itu — sisanya terjual lebih murah", sellNo:"Tidak bisa membaca order di: {ex}", sellNote:"Dari buku order saat ini, sebelum biaya bursa — order berubah tiap detik. Hanya informasi, bukan saran menjual.", wallT:"🧱 Di mana order beli dan jual yang besar?", wallHint:"Semua order di bursa saat ini, sampai 5% di atas dan di bawah harga, dikelompokkan per rentang. Batang lebih panjang = lebih banyak order menunggu di harga itu.", wallBuyL:"🟢 Order beli terbesar", wallSellL:"🔴 Order jual terbesar", wallNone:"tidak ada tumpukan jelas — order tersebar", wallLv:"di {p}", wallNow:"Harga sekarang {p}", wallSum:"Semua order beli sampai 5% di bawah harga {b}<br>semua order jual sampai 5% di atasnya {s}", wallNote:"Potret buku order pukul {h} dari: {ex}. Order bisa dibatalkan kapan saja, dan beberapa bursa hanya menampilkan 100–500 order pertama. Hanya informasi, bukan saran membeli atau menjual.", tagLo:"⬇ terendah", vol:"Vol",
   converter:"Konverter", usdName:"Dolar AS",
   market:"Pasar hari ini", top:"Teratas", gainers:"Naik", losers:"Turun",
   inst:"Pasang CryptoNexus di ponselmu", instHint:"Ikon di layar utama, dan harga terakhir tetap terlihat walau tanpa internet", instBtn:"Pasang", instIos:"Di iPhone: ketuk tombol Bagikan ⬆️, lalu “Tambah ke Layar Utama”",
@@ -637,7 +642,7 @@ fil: {
   sinceW:"<br>Ang wallet mo ay {dir} ng {amt}",
   mins:"{n} minuto", hrs:"{n} oras", days:"{n} araw", ago:"{x} na ang nakalipas",
   exchanges:"Presyo ng Pi sa mga exchange", highestNow:"Pinakamataas ngayon", lowestNow:"Pinakamababa", gap:"Agwat",
-  tagHi:"⬆ pinakamataas", thinVol:"mababang volume — hindi gaanong tumpak", sellT:"💸 Magkano talaga ang makukuha mo sa Pi mo?", sellHint:"I-type kung ilang Pi at titingnan namin ang mga buy order sa bawat exchange ngayon: average na presyo ng benta, matatanggap mo, at gaano bababa ang presyo.", sellPh:"hal. 10000", sellGo:"Kalkulahin", sellAvg:"Average na presyo {p}", sellImp:"Bababa ang presyo ng {x}", sellShort:"Ang mga order na nabilang namin (hanggang 10% sa ibaba ng presyo) ay para lang sa {amt} Pi; para doon ang halagang ito — mas mababa ang presyo ng natitira", sellNo:"Hindi mabasa ang mga order sa: {ex}", sellNote:"Mula sa order book sa sandaling ito, bago ang fee ng exchange — nagbabago ang mga order bawat segundo. Impormasyon lang, hindi payo sa pagbenta.", tagLo:"⬇ pinakamababa", vol:"Vol",
+  tagHi:"⬆ pinakamataas", thinVol:"mababang volume — hindi gaanong tumpak", sellT:"💸 Magkano talaga ang makukuha mo sa Pi mo?", sellHint:"I-type kung ilang Pi at titingnan namin ang mga buy order sa bawat exchange ngayon: average na presyo ng benta, matatanggap mo, at gaano bababa ang presyo.", sellPh:"hal. 10000", sellGo:"Kalkulahin", sellAvg:"Average na presyo {p}", sellImp:"Bababa ang presyo ng {x}", sellShort:"Ang mga order na nabilang namin (hanggang 10% sa ibaba ng presyo) ay para lang sa {amt} Pi; para doon ang halagang ito — mas mababa ang presyo ng natitira", sellNo:"Hindi mabasa ang mga order sa: {ex}", sellNote:"Mula sa order book sa sandaling ito, bago ang fee ng exchange — nagbabago ang mga order bawat segundo. Impormasyon lang, hindi payo sa pagbenta.", wallT:"🧱 Nasaan ang malalaking buy at sell order?", wallHint:"Lahat ng order sa mga exchange ngayon, hanggang 5% sa itaas at ibaba ng presyo, nakagrupo sa mga hiwa. Mas mahabang bar = mas maraming order na naghihintay sa presyong iyon.", wallBuyL:"🟢 Pinakamalaking buy order", wallSellL:"🔴 Pinakamalaking sell order", wallNone:"walang malinaw na tumpok — kalat ang mga order", wallLv:"sa {p}", wallNow:"Presyo ngayon {p}", wallSum:"Lahat ng buy order hanggang 5% sa ibaba ng presyo {b}<br>lahat ng sell order hanggang 5% sa itaas {s}", wallNote:"Kuha ng order book noong {h} mula sa: {ex}. Puwedeng kanselahin ang mga order anumang oras, at ang ilang exchange ay nagpapakita lang ng unang 100–500 order. Impormasyon lang, hindi payo sa pagbili o pagbenta.", tagLo:"⬇ pinakamababa", vol:"Vol",
   converter:"Converter", usdName:"US dollar",
   market:"Market ngayon", top:"Top", gainers:"Tumaas", losers:"Bumaba",
   inst:"I-install ang CryptoNexus sa phone mo", instHint:"Icon sa home screen, at makikita pa rin ang huling presyo kahit walang internet", instBtn:"I-install", instIos:"Sa iPhone: pindutin ang Share ⬆️, tapos “Add to Home Screen”",
@@ -681,7 +686,7 @@ ko: {
   sinceW:"<br>내 지갑 {dir}: {amt}",
   mins:"{n}분", hrs:"{n}시간", days:"{n}일", ago:"{x} 전",
   exchanges:"거래소별 Pi 가격", highestNow:"현재 최고가", lowestNow:"최저가", gap:"차이",
-  tagHi:"⬆ 최고", thinVol:"거래량 적음 — 정확도 낮음", sellT:"💸 Pi를 팔면 실제로 얼마를 받을까?", sellHint:"Pi 수량을 입력하면 지금 각 거래소의 매수 주문으로 평균 매도가, 받는 금액, 가격이 얼마나 떨어지는지 계산합니다.", sellPh:"예: 10000", sellGo:"계산", sellAvg:"평균 가격 {p}", sellImp:"가격 하락 {x}", sellShort:"계산 가능한 주문(가격 10% 아래까지)은 {amt} Pi까지만; 표시 금액은 그 부분 — 나머지는 더 낮게 팔립니다", sellNo:"주문을 읽을 수 없음: {ex}", sellNote:"현재 시점의 호가창 기준, 거래소 수수료 제외 — 주문은 매초 바뀝니다. 정보일 뿐 매도 권유가 아닙니다.", tagLo:"⬇ 최저", vol:"거래량",
+  tagHi:"⬆ 최고", thinVol:"거래량 적음 — 정확도 낮음", sellT:"💸 Pi를 팔면 실제로 얼마를 받을까?", sellHint:"Pi 수량을 입력하면 지금 각 거래소의 매수 주문으로 평균 매도가, 받는 금액, 가격이 얼마나 떨어지는지 계산합니다.", sellPh:"예: 10000", sellGo:"계산", sellAvg:"평균 가격 {p}", sellImp:"가격 하락 {x}", sellShort:"계산 가능한 주문(가격 10% 아래까지)은 {amt} Pi까지만; 표시 금액은 그 부분 — 나머지는 더 낮게 팔립니다", sellNo:"주문을 읽을 수 없음: {ex}", sellNote:"현재 시점의 호가창 기준, 거래소 수수료 제외 — 주문은 매초 바뀝니다. 정보일 뿐 매도 권유가 아닙니다.", wallT:"🧱 큰 매수·매도 주문은 어디에 있을까?", wallHint:"지금 거래소에 걸린 모든 주문을 가격 위아래 5%까지 구간별로 묶었습니다. 막대가 길수록 그 가격에 대기 중인 주문이 많습니다.", wallBuyL:"🟢 가장 큰 매수 주문", wallSellL:"🔴 가장 큰 매도 주문", wallNone:"뚜렷한 밀집 없음 — 주문이 고르게 분포", wallLv:"{p} 가격대", wallNow:"현재 가격 {p}", wallSum:"가격 5% 아래까지 전체 매수 주문 {b}<br>5% 위까지 전체 매도 주문 {s}", wallNote:"{h} 기준 호가창 스냅샷: {ex}. 주문은 언제든 취소될 수 있고, 일부 거래소는 처음 100–500개 주문만 보여줍니다. 정보일 뿐 매수·매도 권유가 아닙니다.", tagLo:"⬇ 최저", vol:"거래량",
   converter:"환산기", usdName:"미국 달러",
   market:"오늘의 시장", top:"시가총액", gainers:"상승", losers:"하락",
   inst:"휴대폰에 CryptoNexus 설치", instHint:"홈 화면 아이콘, 인터넷이 없어도 마지막 가격을 볼 수 있어요", instBtn:"설치", instIos:"아이폰: 공유 버튼 ⬆️ 을 누른 뒤 “홈 화면에 추가”",
@@ -725,7 +730,7 @@ zh: {
   sinceW:"<br>你的钱包{dir} {amt}",
   mins:"{n}分钟", hrs:"{n}小时", days:"{n}天", ago:"{x}前",
   exchanges:"各交易所 Pi 价格", highestNow:"当前最高", lowestNow:"最低", gap:"价差",
-  tagHi:"⬆ 最高", thinVol:"成交量低——参考性较弱", sellT:"💸 卖出 Pi 实际能拿到多少？", sellHint:"输入 Pi 数量，我们按各交易所当前的买单计算：平均卖出价、实际到手金额，以及价格会下跌多少。", sellPh:"例如 10000", sellGo:"计算", sellAvg:"平均价格 {p}", sellImp:"价格下跌 {x}", sellShort:"可计算的买单（价格下方 10% 以内）只够 {amt} Pi，金额仅为这部分——其余会以更低价格成交", sellNo:"无法读取以下交易所的订单：{ex}", sellNote:"按此刻的订单簿计算，未扣交易所手续费——订单每秒都在变。仅供参考，不是卖出建议。", tagLo:"⬇ 最低", vol:"成交额",
+  tagHi:"⬆ 最高", thinVol:"成交量低——参考性较弱", sellT:"💸 卖出 Pi 实际能拿到多少？", sellHint:"输入 Pi 数量，我们按各交易所当前的买单计算：平均卖出价、实际到手金额，以及价格会下跌多少。", sellPh:"例如 10000", sellGo:"计算", sellAvg:"平均价格 {p}", sellImp:"价格下跌 {x}", sellShort:"可计算的买单（价格下方 10% 以内）只够 {amt} Pi，金额仅为这部分——其余会以更低价格成交", sellNo:"无法读取以下交易所的订单：{ex}", sellNote:"按此刻的订单簿计算，未扣交易所手续费——订单每秒都在变。仅供参考，不是卖出建议。", wallT:"🧱 大额买单和卖单在哪里？", wallHint:"各交易所此刻在价格上下 5% 以内的全部挂单，按区间汇总。条越长 = 该价位等待的挂单越多。", wallBuyL:"🟢 最大买单", wallSellL:"🔴 最大卖单", wallNone:"没有明显的集中区——挂单分散", wallLv:"价位 {p}", wallNow:"当前价格 {p}", wallSum:"价格下方 5% 以内全部买单 {b}<br>上方 5% 以内全部卖单 {s}", wallNote:"{h} 的订单簿快照，来源：{ex}。挂单随时可能撤销，部分交易所只显示前 100–500 笔挂单。仅供参考，不是买卖建议。", tagLo:"⬇ 最低", vol:"成交额",
   converter:"换算器", usdName:"美元",
   market:"今日市场", top:"市值", gainers:"涨幅", losers:"跌幅",
   inst:"把 CryptoNexus 装到手机上", instHint:"主屏幕图标，没网时也能看到最近的价格", instBtn:"安装", instIos:"iPhone：点分享按钮 ⬆️，再选“添加到主屏幕”",
@@ -769,7 +774,7 @@ hi: {
   sinceW:"<br>आपके वॉलेट में {dir}: {amt}",
   mins:"{n} मिनट", hrs:"{n} घंटे", days:"{n} दिन", ago:"{x} पहले",
   exchanges:"एक्सचेंजों पर Pi की कीमत", highestNow:"अभी सबसे ऊँचा", lowestNow:"सबसे कम", gap:"अंतर",
-  tagHi:"⬆ सबसे ऊँचा", thinVol:"कम वॉल्यूम — कम भरोसेमंद", sellT:"💸 Pi बेचें तो असल में कितना मिलेगा?", sellHint:"Pi की संख्या लिखें, हम हर एक्सचेंज पर अभी के खरीद ऑर्डर देखकर बताएँगे: औसत बिक्री भाव, आपको मिलने वाली रकम, और भाव कितना गिरेगा।", sellPh:"जैसे 10000", sellGo:"गणना करें", sellAvg:"औसत भाव {p}", sellImp:"भाव गिरेगा {x}", sellShort:"जो ऑर्डर हम गिन पाए (भाव से 10% नीचे तक) वे सिर्फ़ {amt} Pi के लिए हैं; रकम उतने की है — बाकी कम भाव पर बिकेगा", sellNo:"इन पर ऑर्डर नहीं पढ़ पाए: {ex}", sellNote:"इस पल की ऑर्डर बुक से, एक्सचेंज फ़ीस से पहले — ऑर्डर हर सेकंड बदलते हैं। सिर्फ़ जानकारी, बेचने की सलाह नहीं।", tagLo:"⬇ सबसे कम", vol:"वॉल्यूम",
+  tagHi:"⬆ सबसे ऊँचा", thinVol:"कम वॉल्यूम — कम भरोसेमंद", sellT:"💸 Pi बेचें तो असल में कितना मिलेगा?", sellHint:"Pi की संख्या लिखें, हम हर एक्सचेंज पर अभी के खरीद ऑर्डर देखकर बताएँगे: औसत बिक्री भाव, आपको मिलने वाली रकम, और भाव कितना गिरेगा।", sellPh:"जैसे 10000", sellGo:"गणना करें", sellAvg:"औसत भाव {p}", sellImp:"भाव गिरेगा {x}", sellShort:"जो ऑर्डर हम गिन पाए (भाव से 10% नीचे तक) वे सिर्फ़ {amt} Pi के लिए हैं; रकम उतने की है — बाकी कम भाव पर बिकेगा", sellNo:"इन पर ऑर्डर नहीं पढ़ पाए: {ex}", sellNote:"इस पल की ऑर्डर बुक से, एक्सचेंज फ़ीस से पहले — ऑर्डर हर सेकंड बदलते हैं। सिर्फ़ जानकारी, बेचने की सलाह नहीं।", wallT:"🧱 बड़े ख़रीद और बिक्री ऑर्डर कहाँ हैं?", wallHint:"एक्सचेंजों पर अभी के सभी ऑर्डर, भाव से 5% ऊपर और नीचे तक, हिस्सों में जोड़े गए। लंबी पट्टी = उस भाव पर ज़्यादा ऑर्डर इंतज़ार में।", wallBuyL:"🟢 सबसे बड़े ख़रीद ऑर्डर", wallSellL:"🔴 सबसे बड़े बिक्री ऑर्डर", wallNone:"कोई साफ़ जमावड़ा नहीं — ऑर्डर फैले हुए हैं", wallLv:"{p} पर", wallNow:"अभी का भाव {p}", wallSum:"भाव से 5% नीचे तक सभी ख़रीद ऑर्डर {b}<br>5% ऊपर तक सभी बिक्री ऑर्डर {s}", wallNote:"{h} पर ऑर्डर बुक की तस्वीर, स्रोत: {ex}। ऑर्डर कभी भी रद्द हो सकते हैं, और कुछ एक्सचेंज सिर्फ़ पहले 100–500 ऑर्डर दिखाते हैं। सिर्फ़ जानकारी, ख़रीदने या बेचने की सलाह नहीं।", tagLo:"⬇ सबसे कम", vol:"वॉल्यूम",
   converter:"कन्वर्टर", usdName:"अमेरिकी डॉलर",
   market:"आज का बाज़ार", top:"टॉप", gainers:"बढ़त", losers:"गिरावट",
   inst:"CryptoNexus को अपने फ़ोन में इंस्टॉल करें", instHint:"होम स्क्रीन पर आइकन, और इंटरनेट न होने पर भी आख़िरी कीमतें दिखती रहें", instBtn:"इंस्टॉल करें", instIos:"iPhone पर: शेयर बटन ⬆️ दबाएँ, फिर “Add to Home Screen”",
@@ -858,11 +863,13 @@ function mseg(name){
   document.querySelectorAll("#mSeg button").forEach(b => b.classList.toggle("on", b.dataset.seg === name));
   store.set("cn_mseg", name);
   if(name === "coins" && LITE) loadMarket();
+  if(name === "pi" && document.getElementById("p-market").classList.contains("on")) loadWalls();
 }
 function go(tab, anchor){
   if(tab === "lab"){ const el = document.getElementById("labApp"); if(!el.innerHTML) el.innerHTML = skel(6); labCall(); }
   if(tab === "admin"){ const el = document.getElementById("admApp"); if(!el.innerHTML) el.innerHTML = skel(6); admCall(); }
   if(tab === "market"){ const c = anchor && document.getElementById(anchor); mseg(c && c.dataset.seg ? c.dataset.seg : (anchor ? "pi" : (store.get("cn_mseg") || "pi"))); }
+  if(tab === "market" && document.getElementById("exCard").style.display !== "none") setTimeout(loadWalls, 0);
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + tab));
   document.querySelectorAll("nav.bar button").forEach(b => b.classList.toggle("on", b.dataset.go === tab));
   store.set("cn_tab", tab);
@@ -1850,6 +1857,65 @@ async function sellCalc(){
   }catch(e){ el.innerHTML = `<div style="margin-top:12px">${errBox("sellCalc()")}</div>`; }
   sellBusy = false;
 }
+// ===== 🧱 Buy/sell walls: where the big orders sit right now (all readable order books, ±5% around the price) =====
+let wallAt = 0, wallBusy = false;
+// slices of 1% of the price: sell slice i = +i%…+(i+1)% above the price, buy slice i = −i%…−(i+1)% below it (i = 0…4)
+function wallCalc(d, mid){
+  const buy = new Map(), sell = new Map(), names = [], lb = new Map(), ls = new Map();
+  const lvl = (m, p, ex, v) => { const k = p.toFixed(5), o = m.get(k) || {p: +k, v: 0, ex: {}}; o.v += v; o.ex[ex] = (o.ex[ex] || 0) + v; m.set(k, o); };
+  const add = (m, k, ex, v) => { if(k < 0 || k > 4) return; const o = m.get(k) || {v: 0, ex: {}}; o.v += v; o.ex[ex] = (o.ex[ex] || 0) + v; m.set(k, o); };
+  let tb = 0, ts = 0;
+  for(const b of d.books){
+    names.push(b.name);
+    for(const [p, q] of b.bids || []){ if(p < mid * 0.95) break; if(p >= mid) continue; const v = p * q; tb += v; lvl(lb, p, b.name, v); add(buy, Math.min(4, Math.floor((1 - p / mid) * 100)), b.name, v); }
+    for(const [p, q] of b.asks || []){ if(p > mid * 1.05) break; if(p <= mid) continue; const v = p * q; ts += v; lvl(ls, p, b.name, v); add(sell, Math.min(4, Math.floor((p / mid - 1) * 100)), b.name, v); }
+  }
+  // a "wall" = one price level (all exchanges together) at least 3× the typical level on that side; top 2 per side
+  const walls = m => { const a = [...m.values()]; if(a.length < 5) return [];
+    const vs = a.map(x => x.v).sort((x, y) => x - y), med = vs[Math.floor(vs.length / 2)];
+    return a.filter(x => x.v >= 3 * med).sort((x, y) => y.v - x.v).slice(0, 2)
+      .map(x => ({p: x.p, v: x.v, ex: Object.entries(x.ex).sort((a, b) => b[1] - a[1]).filter((e, i) => i === 0 || e[1] >= x.v * 0.25).map(e => e[0]).slice(0, 2)})); };
+  return {buy, sell, tb, ts, wB: walls(lb), wS: walls(ls), names};
+}
+async function loadWalls(force){
+  const el = document.getElementById("wallOut");
+  if(!el || wallBusy || (!force && Date.now() - wallAt < 55000)) return;
+  wallBusy = true; if(!el.innerHTML) el.innerHTML = skel(4);
+  try{
+    const d = await (await fetch(BACKEND + "/api/books")).json();
+    if(!d.ok || !d.books.some(b => b.asks && b.asks.length)) throw new Error("x");
+    const bb = Math.max(...d.books.map(b => b.bids[0][0])), aa = Math.min(...d.books.filter(b => b.asks && b.asks.length).map(b => b.asks[0][0]));
+    const mid = pi.usd && pi.usd > bb * 0.97 && pi.usd < aa * 1.03 ? pi.usd : (bb + aa) / 2;
+    const w = wallCalc(d, mid), fx = pi.usd && pi.loc ? pi.loc / pi.usd : null;
+    const usd = v => `<bdi class="num">$${fmt(v, 0)}</bdi>`;
+    const loc = v => fx && CURC !== "usd" ? `<span style="white-space:nowrap">≈ <bdi class="num">${fmt(v * fx, 0)}</bdi> ${curLabel()}</span>` : "";
+    const line = (lab, ws) => `<div style="font-weight:700;margin-top:6px">${lab}</div>` + (ws.length
+      ? ws.map(x => `<div class="row" style="padding:6px 0"><div>${t("wallLv", {p: `<bdi class="num">$${fmtPx(x.p)}</bdi>`})}<div class="mut" style="font-size:12px">${x.ex.map(esc).join(" + ")}</div></div>
+          <div class="end"><b>${usd(x.v)}</b>${loc(x.v) ? `<div class="mut" style="font-size:12px">${loc(x.v)}</div>` : ""}</div></div>`).join("")
+      : `<div class="mut" style="padding:4px 0">${t("wallNone")}</div>`);
+    let mx = 1; for(const m of [w.buy, w.sell]) for(const o of m.values()) mx = Math.max(mx, o.v);
+    const bar = (k, side) => { const m = side === "s" ? w.sell : w.buy, o = m.get(k), v = o ? o.v : 0, pct = Math.max(1.5, v / mx * 100);
+      const hot = (side === "s" ? w.wS : w.wB).some(x => Math.min(4, Math.floor(Math.abs(x.p / mid - 1) * 100)) === k);
+      return `<div style="display:flex;align-items:center;gap:8px;font-size:11.5px;line-height:1.25;margin:3px 0">
+        <bdi dir="ltr" class="num mut" style="flex:0 0 40px">${side === "s" ? "+" : "−"}${k + 1}%</bdi>
+        <div style="flex:1;direction:ltr"><div style="height:10px;border-radius:3px;background:var(--${side === "s" ? "dn" : "up"});width:${pct.toFixed(1)}%;opacity:${hot ? 1 : .5}"></div></div>
+        <bdi dir="ltr" class="num ${hot ? "" : "mut"}" style="flex:0 0 62px;text-align:end">$${fmt(v, 0)}</bdi></div>`; };
+    let ladder = "";
+    for(let k = 4; k >= 0; k--) ladder += bar(k, "s");
+    ladder += `<div style="border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);margin:5px 0;padding:3px 0;font-size:12px;text-align:center">${t("wallNow", {p: `<bdi class="num">$${fmtPx(mid)}</bdi>`})}</div>`;
+    for(let k = 0; k <= 4; k++) ladder += bar(k, "b");
+    const hh = new Date(d.at).toLocaleTimeString(LANGS[LANG].locale, {hour: "2-digit", minute: "2-digit"});
+    el.innerHTML = `<div class="res" style="line-height:1.7">${line(t("wallSellL"), w.wS)}${line(t("wallBuyL"), w.wB)}
+      <div style="margin:10px 0 6px">${ladder}</div>
+      <div class="mut" style="font-size:12px">${t("wallSum", {b: usd(w.tb), s: usd(w.ts)})}</div>
+      ${d.fail && d.fail.length ? `<div class="mut" style="font-size:12px;margin-top:4px">${t("sellNo", {ex: d.fail.map(esc).join(LANG === "ar" ? "، " : ", ")})}</div>` : ""}
+      <div class="mut" style="font-size:12px;margin-top:6px">ℹ️ ${t("wallNote", {h: `<bdi>${hh}</bdi>`, ex: w.names.map(esc).join(LANG === "ar" ? "، " : ", ")})}</div></div>`;
+    wallAt = Date.now();
+  }catch(e){ el.innerHTML = errBox("loadWalls(true)"); }
+  wallBusy = false;
+}
+// refresh every minute, only while the Pi price part of Market is on screen
+setInterval(() => { const c = document.getElementById("exCard"); if(c && c.style.display !== "none" && document.getElementById("p-market").classList.contains("on") && !document.hidden) loadWalls(); }, 15000);
 // ===== Converter =====
 function convert(){
   if(!pi.usd) return;
