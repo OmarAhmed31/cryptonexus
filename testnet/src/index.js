@@ -35,7 +35,7 @@ async function edgeCached(key, ttl, make) {
 // 💱 Pi chart in my money (idea 49, Dec 22): daily USD→<cur> rates for the chart's range, from the free
 // fawazahmed0 currency-api (jsDelivr; one file per day, past days never change). CoinGecko has no EGP history,
 // so the page multiplies the USD Pi chart by these rates. Nothing about the visitor is sent or stored.
-const FX_CURS = new Set(["egp", "sar", "aed", "kwd", "eur", "gbp", "try", "vnd", "idr", "php", "krw", "cny", "inr", "ngn"]);
+const FX_CURS = new Set(["egp", "sar", "aed", "kwd", "eur", "gbp", "try", "vnd", "idr", "php", "krw", "cny", "inr", "ngn", "bdt", "pkr"]);
 async function fxRate(date, cur) {
   const r = await fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${date}/v1/currencies/usd.min.json`,
     { cf: { cacheTtl: date === "latest" ? 3600 : 2592000, cacheEverything: true } });
@@ -494,6 +494,8 @@ const BN = {
   ko: ["ko", "KR", "비트코인 OR 암호화폐", "Pi Network OR 파이코인"],
   zh: ["zh-Hant", "TW", "比特幣 OR 加密貨幣", "Pi Network OR 派幣"],
   hi: ["hi", "IN", "बिटकॉइन OR क्रिप्टो", "Pi Network"],
+  bn: ["bn", "BD", "বিটকয়েন OR ক্রিপ্টো", "Pi Network OR পাই নেটওয়ার্ক"],
+  ur: ["ur", "PK", "بٹ کوائن OR کرپٹو", "Pi Network OR پائی نیٹ ورک"],
 };
 const bnUrl = (lang, q) => {
   const g = BN[lang] || BN.en;
@@ -545,12 +547,12 @@ async function fetchFeed(url, diag) {
 //  - "كريبتو" is also an Egyptian film title -> drop cinema stories
 //  - "Pi Network" searches also return "Network International" etc. -> the title must really mention Pi
 const PRICE_PAGE = /^[\w .-]+ price \([A-Z]{2,6}\)( in [\w ,&]+)?$|\([A-Z]{2,6} ?- ?[A-Z]{2,6}\)$|live price|price chart|price today|سعر .* (اليوم|الآن|مباشر)$/i;
-const NOT_CRYPTO = /فيلم|سينما|السينما|إيرادات|شباك التذاكر|مسلسل|العرض الأول|box office|movie|film/i;
+const NOT_CRYPTO = /فيلم|فلم|سینما|সিনেমা|চলচ্চিত্র|ছবির|سينما|السينما|إيرادات|شباك التذاكر|مسلسل|العرض الأول|box office|movie|film/i;
 const PROMO = /gambling|casino|plinko|promo code|bonus code|sportsbook|betting site|كازينو|قمار|مراهنات|도박|赌博|博彩|sòng bạc|cờ bạc|\bjudi\b|kasino|\bsugal\b|जुआ|कैसीनो/i; // gambling ads aren't news
 // forex headlines ("the dollar rises against major currencies") match the Arabic word for currencies but aren't crypto
 const FOREX = /الدولار|اليورو|الإسترليني|الين الياباني|العملات الرئيسية|سعر الصرف|أسعار الصرف|forex|dollar index|\bDXY\b|exchange rates?\b/i;
 const CRYPTO_WORD = /بيتكوين|بتكوين|كريبتو|مشف|رقمي|بلوكتشين|بلوك تشين|إيثريوم|إيثيريوم|ستيبل|bitcoin|\bbtc\b|crypto|ethereum|blockchain|token|stablecoin|usdt|coin|(^|[^A-Za-z])pi([^A-Za-z]|$)/i;
-const IS_PI = /(^|[^A-Za-z])pi([^A-Za-z]|$)|باي نتورك|بي نتورك|عملة باي|파이|派币|派幣/i;
+const IS_PI = /(^|[^A-Za-z])pi([^A-Za-z]|$)|باي نتورك|بي نتورك|عملة باي|파이|派币|派幣|পাই নেটওয়ার্ক|پائی نیٹ ورک/i;
 function newsOk(x, topic) {
   const maxAge = (topic === "pi" ? 21 : 10) * 86400000;
   if (!x.date || Date.now() - x.date > maxAge) return false;
@@ -563,7 +565,7 @@ function newsOk(x, topic) {
 }
 // 📣 Official only: Pi Core Team's own blog (minepi.com RSS), same for every language (posts are in English)
 async function officialNews(ctx, debug) {
-  const cache = caches.default, key = new Request("https://cache.local/news-v11-official");
+  const cache = caches.default, key = new Request("https://cache.local/news-v12-official");
   if (!debug) { const hit = await cache.match(key); if (hit) return hit; }
   const diag = [];
   const items = (await fetchFeed("https://minepi.com/feed/", diag))
@@ -579,7 +581,7 @@ async function news(ctx, lang, topic, debug) {
   if (!BN[lang]) lang = "en";
   topic = topic === "pi" ? "pi" : "all";
   const cache = caches.default;
-  const key = new Request(`https://cache.local/news-v11-${lang}-${topic}`);
+  const key = new Request(`https://cache.local/news-v12-${lang}-${topic}`);
   if (!debug) { const hit = await cache.match(key); if (hit) return hit; }
   const diag = [];
   const dedupe = (arr) => {
@@ -1175,7 +1177,10 @@ function gateRecord(rows) {
   for (const r of rows) {
     const o = out[r.ex] = out[r.ex] || { since: r.h * 1000, n: 0, dep: { off: 0, p: 0 }, wd: { off: 0, p: 0 } }, l = last[r.ex];
     o.n++;
-    for (const k of ["dep", "wd"]) if (!r[k]) { o[k].off++; if (!l || l[k]) o[k].p++; }
+    for (const k of ["dep", "wd"]) {
+      if (!r[k]) { o[k].off++; if (!l || l[k]) o[k].p++; }
+      if (l && !l[k] !== !r[k]) o[k].ch = r.h * 1000;   // first hourly reading after the latest open/close change (idea 56)
+    }
     last[r.ex] = r;
   }
   return out;
